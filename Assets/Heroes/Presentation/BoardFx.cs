@@ -482,10 +482,10 @@ namespace Heroes.Presentation
             var spc = BoardLook.Gem(c >= 0 ? c : 0, sg);
             if (spc != null && c >= 0 && c < 5)
             {
-                float end = gather + Mathf.Max(tk.slamTime, flashLife, tk.slamBurst.y), size = tk.specialSize; int jj = j;
+                float slammed = gather + Mathf.Max(tk.slamTime, flashLife), end = gather + Abilities.ElementFx.Life(Mathf.Max(tk.slamBurst.y, Tuning<ElementFxTuning>.I.lightLife)); end = Mathf.Max(end, slammed); float size = tk.specialSize; int jj = j;
                 var copy = S.Sprite(FxLayer.BoardFx, spc, at, Vector2.one * size, Color.white, FxMat.Alpha(1f), end + 0.1f, (it, p) =>
                 {
-                    bool on = slamT[jj] < end;
+                    bool on = slamT[jj] < end; if (on && slamT[jj] >= slammed) { var n = fx.G; on = n != null && n.gems[jj] == c && n.sg[jj] == sg; }   // gone from here already: a swap, or the next link of the chain
                     it.rt.anchoredPosition = at + Offset(jj);
                     var sc = Scale(jj); it.rt.localScale = new Vector3(sc.x, sc.y, 1);
                     it.img.color = new Color(1, 1, 1, on ? 1 : 0);
