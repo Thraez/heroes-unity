@@ -60,6 +60,27 @@ Then choose which switches become the normal game, with boss hits raised to matc
 About ten short fights that bring in one thing at a time: matches, blasts, fusions, hero pieces, casts, the counter, then one board
 rule per boss. A marked hard fight near the end and stars on each. Built from bosses, health and contracts we already have.
 
+## Round 4: less waiting, and an easier way to hear from players
+
+Written 22 December, after rounds 1 to 3 landed. No new mechanics, because the owner has yet to play the last ones. Rules
+changes sit behind Lab switches, off.
+
+**1. Casts wait for the end of the chain** (`castfinale`). In the logs, chains of 8 links and more take 5.2 s, and about 2.4 s of
+that is hero casts that stop the chain. Heroes that fill up during a chain glow and hold, the chain runs through, then they cast one
+after another as its finish. Serves anticipation. Measure first how damage, wins and chain length change with the bots. Keep it if a long
+chain with casts takes at least 25% less time and wins stay within 3 points. Drop it if it cuts chains that casts used to
+extend by more than 5%, or if the finish reads as a queue instead of a finale.
+
+**2. Blast + blast leaves one blast behind** (`fuseleft`). It is the best move on 39% of the boards where it is possible, against 90% and
+more for the other two fusions. Keep it if that rises to 55 to 75% and wins stay within 3 points. More than that makes it the only
+right answer, and it should then be dropped.
+
+**3. Share play logs from the phone.** A button in Settings opens Android's own share sheet with the logs. The player starts it and picks
+where it goes. Nothing is sent by the game itself, and the logs are checked for anything personal first.
+
+**4. Smooth on a phone.** Measure frame time and garbage in the heaviest scenes (a long chain, a prism fusion, a mega, the ice wall smash) and fix
+the worst spikes without changing how anything looks. Only a real phone can confirm it.
+
 ## Results
 
 Each round writes what was measured, what passed and what was dropped here.
