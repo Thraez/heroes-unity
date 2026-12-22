@@ -9,7 +9,7 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Touching specials reach for each other (rules switch fuselink, needs fusion): every two neighbouring special gems the
-    /// rules would let you fuse lean a little toward each other, and a thin arc of light in their two colours joins them. It
+    /// rules would let you fuse lean a little toward each other, and a thin arc of light joins them, one thread in each gem's colour. It
     /// states a fact, so every pair looks alike whatever the two gems are. The arcs go when the board moves and come back when
     /// it rests. A held swap does not count as moving: the arc follows the gem. Display only.
     /// </summary>
@@ -148,40 +148,45 @@ namespace Heroes.Presentation
             for (int i = 0; i < links.Length; i++)
             {
                 if (links[i].alpha <= 0) continue;
-                Path(links[i], i * 7.31f, 1); Strip(vh, links[i], k.haze, k.hazeAlpha, 0, true); Strip(vh, links[i], k.width.x, k.alpha, k.white, false);
-                Path(links[i], i * 7.31f + 40, 1.35f); Strip(vh, links[i], k.width.y, k.alpha * 0.6f, k.white * 0.6f, false);
+                // one thread in each gem's own colour, wandering round each other: one thread in both colours burnt out to white
+                ref var l = ref links[i];
+                Path(l, i * 7.31f); Strip(vh, l, l.colA, k.haze, k.hazeAlpha, 0, 1.2f); Strip(vh, l, l.colA, k.width, k.alpha, k.pale, 3);
+                Path(l, i * 7.31f + 40); Strip(vh, l, l.colB, k.haze, k.hazeAlpha, 0, 1.2f); Strip(vh, l, l.colB, k.width, k.alpha, k.pale, 3);
             }
         }
 
         static float Noise(float x, float y) => Mathf.Clamp01(Mathf.PerlinNoise(x, y)) * 2 - 1;
 
-        void Path(in Link l, float seed, float loose)
+        void Path(in Link l, float seed)
         {
             Vector2 d = (l.b - l.a).normalized, n = new Vector2(-d.y, d.x);
-            float slow = clock * k.speed.x, fast = clock * k.speed.y;
-            Vector2 p = l.a + Turn(d, n, Noise(seed, slow) * k.anchorDrift * loose) * k.anchor, q = l.b - Turn(d, n, Noise(seed + 9, slow) * k.anchorDrift * loose) * k.anchor;
-            float bow = Mathf.Clamp(Noise(seed + 17, slow) * 1.8f, -1, 1) * k.bow * loose;
+            // the hop: time jumps ahead for a moment, at uneven gaps, so the arc springs to another shape and wanders on from there
+            float w = clock / Mathf.Max(0.05f, k.hop.x) + seed; w += 0.4f * Mathf.Sin(w * 1.7f);
+            float hop = Mathf.Floor(w) + Mathf.SmoothStep(0, 1, (w - Mathf.Floor(w)) * k.hop.x / Mathf.Max(0.01f, k.hop.y));
+            float slow = clock * k.speed.x + hop * 0.6f, fast = clock * k.speed.y + hop * 1.1f;
+            Vector2 p = l.a + Turn(d, n, Noise(seed, slow) * k.anchorDrift) * k.anchor, q = l.b - Turn(d, n, Noise(seed + 9, slow) * k.anchorDrift) * k.anchor;
+            float bow = Mathf.Clamp(Noise(seed + 17, slow) * 1.8f, -1, 1) * k.bow;
             for (int i = 0; i < Points; i++)
             {
                 float u = i / (Points - 1f), env = Mathf.Sin(Mathf.PI * u);
                 float kink = Noise(u * 3.2f + seed, fast) + 0.5f * Noise(u * 7.5f - seed, fast * 1.9f + 5);
-                path[i] = Vector2.Lerp(p, q, u) + n * (env * (bow + kink * k.crackle * loose));
+                path[i] = Vector2.Lerp(p, q, u) + n * (env * (bow + kink * k.crackle));
             }
         }
 
         static Vector2 Turn(Vector2 d, Vector2 n, float degrees) { float r = degrees * Mathf.Deg2Rad; return d * Mathf.Cos(r) + n * Mathf.Sin(r); }
 
         // Three points across: clear, full, clear, so both the thread and the light round it have soft sides.
-        void Strip(VertexHelper vh, in Link l, float width, float alpha, float white, bool haze)
+        void Strip(VertexHelper vh, in Link l, int col, float width, float alpha, float pale, float ends)
         {
             int from = vh.currentVertCount;
-            Color ca = haze ? HeroesPalette.Core(l.colA) : Color.Lerp(HeroesPalette.Glow(l.colA), Color.white, white), cb = haze ? HeroesPalette.Core(l.colB) : Color.Lerp(HeroesPalette.Glow(l.colB), Color.white, white);
+            Color body = Color.Lerp(HeroesPalette.Core(col), HeroesPalette.Glow(col), pale);
             for (int i = 0; i < Points; i++)
             {
                 float u = i / (Points - 1f), mid = Mathf.Sin(Mathf.PI * u);
                 var t = path[Mathf.Min(Points - 1, i + 1)] - path[Mathf.Max(0, i - 1)]; t = t.sqrMagnitude < 1e-6f ? Vector2.right : t.normalized;
                 var n = new Vector2(-t.y, t.x) * (width * 0.5f * Mathf.Lerp(1, Mathf.Lerp(k.thinMiddle, 1, l.breath), mid));
-                var c = Color.Lerp(ca, cb, Mathf.SmoothStep(0, 1, u)); c.a = alpha * l.alpha * Mathf.Clamp01(mid * (haze ? 1.2f : 3f)); var e = c; e.a = 0;
+                var c = body; c.a = alpha * l.alpha * Mathf.Clamp01(mid * ends); var e = c; e.a = 0;
                 vh.AddVert(path[i] - n, e, Vector2.zero); vh.AddVert(path[i], c, Vector2.zero); vh.AddVert(path[i] + n, e, Vector2.zero);
                 if (i == 0) continue;
                 int v = from + i * 3;
