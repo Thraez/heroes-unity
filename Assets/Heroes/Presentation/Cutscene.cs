@@ -559,7 +559,7 @@ namespace Heroes.Presentation
             awaitingHit = true;
             try { ability.Impact(shot, e); }
             catch (Exception ex) { Debug.LogException(ex); }
-            HeroesAudio.Cast(shot.c);   // and again as it hits
+            HeroesAudio.Cast(shot.c); Haptics.Hit(5);   // and again as it hits
             if (shot.finisher) Teamup(new GameEvent("teamup").Add("n", 5).Add("finisher", true));
         }
 

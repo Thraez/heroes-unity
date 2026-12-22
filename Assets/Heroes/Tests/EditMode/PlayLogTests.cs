@@ -132,6 +132,49 @@ namespace Heroes.Tests.EditMode
             try { Directory.CreateDirectory("_run"); File.Copy(path, Path.Combine("_run", "playlog-sample.jsonl"), true); } catch (System.Exception) { }   // a sample to read (git-ignored)
         }
 
+        static Game NewFight(int seed, out GameOptions o)
+        {
+            o = new GameOptions { Seed = seed, Team = TeamPick.Picks(0, 1, 2, 1, 0), Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = null, Level = 1, Rank = 0 };
+            return Rules.NewGame(o);
+        }
+
+        [Test]
+        public void Several_fights_in_a_row_each_get_a_complete_file()
+        {
+            PlayLog.Force = true; PlayLog.FolderOverride = dir;
+            try
+            {
+                for (int i = 0; i < 4; i++) { var g = NewFight(500 + i, out var o); PlayLog.Begin(g, o, 1.0 / 60); Assert.IsNotNull(PlayLog.Current, "fight " + i + " began a log"); }
+                PlayLog.End("quit");
+            }
+            finally { PlayLog.Force = false; PlayLog.FolderOverride = null; }
+            var files = Directory.GetFiles(dir, "*.jsonl");
+            Assert.AreEqual(4, files.Length, "one file a fight");
+            foreach (var f in files)
+            {
+                var lines = File.ReadAllLines(f);
+                Assert.That(lines.First(), Does.StartWith("{\"k\":\"head\""), f);
+                Assert.That(lines.Last(), Does.StartWith("{\"k\":\"end\""), f + " has its end line");
+            }
+        }
+
+        [Test]
+        public void A_script_reload_mid_fight_closes_the_file_and_says_why()
+        {
+            PlayLog.Force = true; PlayLog.FolderOverride = dir;
+            try
+            {
+                var g = NewFight(77, out var o); PlayLog.Begin(g, o, 1.0 / 60);
+                PlayLog.Reloading();
+                Assert.IsNull(PlayLog.Current, "nothing is left half open");
+            }
+            finally { PlayLog.Force = false; PlayLog.FolderOverride = null; }
+            var lines = File.ReadAllLines(Directory.GetFiles(dir, "*.jsonl").Single());
+            Assert.That(lines.Last(), Does.StartWith("{\"k\":\"end\""));
+            Assert.That(lines.Last(), Does.Contain("\"reason\":\"reload\""));
+            Assert.IsTrue(lines.Any(l => l.Contains("\"k\":\"note\"") && l.Contains("\"what\":\"reload\"")), "a note marks the reload");
+        }
+
         [Test]
         public void Replay_reads_a_log_cut_off_mid_line()
         {

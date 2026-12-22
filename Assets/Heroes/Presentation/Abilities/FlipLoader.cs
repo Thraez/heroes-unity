@@ -53,10 +53,13 @@ namespace Heroes.Presentation.Abilities
             { "banish", new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" } }, // Wren: EclipseMoon.cs, ShatterSig.cs and ShadeCut.cs
         };
 
-        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive).</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false)
+        /// <summary>Lab 'fuselink': the three fusions (FusionFx).</summary>
+        static readonly string[] fusions = { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" };
+
+        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive). <paramref name="fuse"/>: Lab 'fuselink' is on.</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false, bool fuse = false)
         {
-            var need = new HashSet<string>(always); var u = HeroHits.Looks;
+            var need = new HashSet<string>(always); if (fuse) need.UnionWith(fusions); var u = HeroHits.Looks;
             foreach (var kind in kinds)
             {
                 need.UnionWith(u.Sheets(kind));
@@ -87,16 +90,18 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, g.lab != null && (g.lab.revive || g.lab.wounded))); }
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, StandUp(g), FuseOn(g))); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }
 
+        static bool StandUp(Game g) => g.lab != null && (g.lab.revive || g.lab.wounded);
+        static bool FuseOn(Game g) => g.lab != null && g.lab.fuselink;
         static object lastTeam, lastBoss; static string lastKey;
         static string Key(Game g)
         {
             if (ReferenceEquals(g.team, lastTeam) && ReferenceEquals(g.boss.D, lastBoss)) return lastKey;
-            lastTeam = g.team; lastBoss = g.boss.D; lastKey = g.boss.D.El + ":"; foreach (var h in g.team) lastKey += h.Sp.Kind + ",";
+            lastTeam = g.team; lastBoss = g.boss.D; lastKey = g.boss.D.El + (FuseOn(g) ? "f" : "") + (StandUp(g) ? "r:" : ":"); foreach (var h in g.team) lastKey += h.Sp.Kind + ",";
             return lastKey;
         }
 

@@ -372,3 +372,10 @@ next to the flipbook `flip-bark-plate`) and `vessa-anvil.png` (anvil and hammer,
 
 The older sheets the Rares still play: `cast-fire` and `ring` (Vessa), `cast-water` and `heal-bloom` (Mirel), `smoke` (Thorne),
 `slash-arc` (Sola and Wren) and `shadow-wisp` (Wren). `orb` and `water-wave` are still played nowhere in a fight.
+
+## Fusions (Lab `fuselink`, round 1)
+
+Three sheets, simulated in Blender (`Tools/flipbooks/fuse_sim.py`) and drawn by `fuse_pack.py`: `flip-fuse-cross` (liquid
+thrown to one side, one arm of the cross), `flip-fuse-rain` (particles under gravity) and `flip-fuse-wave` (a ring of water
+over a wet floor, from above). All are grey light and take the colours of the two gems. `Presentation/FusionFx.cs` plays
+them, numbers in `FusionTuning`. They add 3.6 MB and load only in a fight with the switch on.

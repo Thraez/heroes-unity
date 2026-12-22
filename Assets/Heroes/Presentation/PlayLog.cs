@@ -152,6 +152,25 @@ namespace Heroes.Presentation
         /// <summary>The fight is over: write the end line now (the results screen and a restart come later).</summary>
         public static void Over(Game g) { if (Current != null && ReferenceEquals(Current.G, g)) End(); }
 
-        static void Safe(Action a) { try { a(); } catch (Exception) { Current = null; } }
+        /// <summary>Scripts are about to reload (Editor). A reload wipes every static, so the fight in play would lose the rest of
+        /// its log with no end line. Close it now with a note and the reason "reload". `PlayReloadLock` (Editor) holds reloads
+        /// back while playing, so this is the fallback for a reload that happens anyway.</summary>
+        public static void Reloading() { Note("reload"); End("reload"); }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        static void HookReload() { UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Reloading; }
+#endif
+
+        /// <summary>Nothing here throws into the game, but a log that stops must say so: one warning in the console, once per fight.</summary>
+        static void Safe(Action a)
+        {
+            try { a(); }
+            catch (Exception e)
+            {
+                if (Current != null) Debug.LogWarning("Play log stopped for this fight: " + e.GetType().Name + ": " + e.Message);
+                Current = null;
+            }
+        }
     }
 }

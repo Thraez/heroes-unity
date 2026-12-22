@@ -177,6 +177,8 @@ namespace Heroes.Tests.PlayMode
                 }
             cand.Sort((x, y) => y.Key.CompareTo(x.Key));
             foreach (var c in cand) if (hg.TrySwap(c.Value / 100, c.Value % 100)) return true;
+            // no match on the board: a hero piece may step without one, and the rules shuffle only when that is gone too
+            for (int j = 0; j < G.Length; j++) { if (j % C != C - 1 && hg.TrySwap(j, j + 1)) return true; if (j + C < G.Length && hg.TrySwap(j, j + C)) return true; }
             return false;
         }
 

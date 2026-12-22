@@ -50,6 +50,7 @@ namespace Heroes.VFX
             "flip-kiln-jet",
             "flip-corona",
             "flip-rise",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -60,6 +61,7 @@ namespace Heroes.VFX
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
             "flip-rise",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -112,6 +114,10 @@ namespace Heroes.VFX
             { "flip-tide-surge", new FlipSheet(2, 6, 12, 24, false, 6, true) },       // 432 x 144: High Tide's wave, foot melted away (BoardFx.Tide)
             { "flip-tide-crown", new FlipSheet(4, 3, 12, 20, false, 5, true, 7, 11) },  // 184 x 108: the splash Mirel's piece sits in, front half only (BuoyWater)
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
+            // Lab 'fuselink': two special gems fused, simulated in Blender (Tools/flipbooks/fuse_sim.py, fuse_pack.py), played by FusionFx
+            { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
+            { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling
+            { "flip-fuse-wave", new FlipSheet(5, 4, 20, 48, false, 11) },            // 288 px: one wave over the whole board
         };
 
         /// <summary>Every flipbook by name.</summary>
