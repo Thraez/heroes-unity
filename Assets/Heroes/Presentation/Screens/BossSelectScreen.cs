@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     public sealed class BossSelectScreen : MenuScreen
     {
         RectTransform list; MenuSheet quitSheet; int[] picked = new int[0];
-        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every;
+        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink;
         public BossSelectScreen(HeroesApp app) : base(app) { }
 
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -33,6 +33,8 @@ namespace Heroes.Presentation
             var row = UiParts.RowBox(Card, "SettingsRow");
             UiParts.Button(row, "Settings", UiStyle.Secondary, () => app.OpenSettings(), UiIcon.Gear);
             UiParts.Button(row, "Lab and advanced", UiStyle.Secondary, () => app.OpenLab(), UiIcon.Flask);
+            // a quiet link under the two buttons, there only while the setting "Discoveries" is on (no count, no badge)
+            discoveriesLink = UiParts.Button(Card, "Discoveries", UiStyle.Quiet, () => app.OpenDiscoveries()); discoveriesLink.rt.name = "DiscoveriesLink";
             quitSheet = MakeSheet("QuitSheet", "Quit the game?", "Your team, settings and best results are saved.", "Stay");
             UiParts.Button(quitSheet.Content, "Quit", UiStyle.Danger, Application.Quit);
             Rebuild();
@@ -53,7 +55,12 @@ namespace Heroes.Presentation
 
         protected override void OnShow() { LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
-        public void Rebuild() { if (list == null) return; picked = Store.Bosses; Draw(); }
+        public void Rebuild() { if (list == null) return; picked = Store.Bosses; Draw(); ShowLink(); }
+
+        void ShowLink() { if (discoveriesLink != null) discoveriesLink.rt.gameObject.SetActive(Discoveries.On); }
+
+        /// <summary>Whether the Discoveries link is on this page now.</summary>
+        public bool LinkShown => discoveriesLink != null && discoveriesLink.rt.gameObject.activeSelf;
 
         void Draw()
         {
