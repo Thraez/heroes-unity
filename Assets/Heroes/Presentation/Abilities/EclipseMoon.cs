@@ -58,7 +58,8 @@ namespace Heroes.Presentation.Abilities
             // the light comes up as the last of the sun goes, flares at the hit and breathes while it waits
             light = s.Win(0.8f, 0.9f) * 0.5f; if (hitAt >= 0) light = Mathf.Lerp(u.moonLight.x, u.moonLight.y, Mathf.Clamp01(hit / 0.35f)) * Mathf.Clamp01(0.5f + hit / 0.08f);
             if (hitAt >= 0 && !calm) size *= 1 + 0.05f * Mathf.Exp(-hit * 9);
-            float dark = k * on, face = on;
+            // the board goes dark only as the moon closes, and clears again while the gems wait to break: a dim board on every cast is a cost
+            float dark = hitAt < 0 ? s.Win(0.78f, 0.9f) : Mathf.Lerp(1, 0.55f, Mathf.Clamp01(hit / 0.3f)), face = on;
 
             if (goAt >= 0)
             {

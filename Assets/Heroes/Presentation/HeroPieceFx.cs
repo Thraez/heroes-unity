@@ -48,12 +48,15 @@ namespace Heroes.Presentation
                     if (!AnvilStrike.Play(fx, j)) Open(at, col, k.burstSize * 1.3f, k);
                     break;
                 case "buoy" when Cell(j) && BuoyWater.Play(fx, g, j, k.healColour, k.figureGlowTime): break;
+                case "shortfuse" when Cell(j) && ShortFuse.Lay(fx, j): break;
                 case "spring":
                 case "buoy":
                     Open(at, k.healColour, k.burstSize, k);
                     foreach (var h in Rules.Living(g))
                         if (h.Slot >= 0 && h.Slot < 5) fx.FigureGlow(h.Slot, k.healColour, k.figureGlowTime, p => 0.7f * Ease.Bump(p, 0.3f), 1f, false, true, 1.2f);
                     break;
+                case "cover": Open(at, col, k.burstSize, k); OrrinShield.Take(fx, e); break;   // the stone shield in front of the hero he guards
+                case "seedpod" when SeedBed.Drop(fx, j): From(slot, at, col, k); break;   // Linnea: the seed itself is drawn from the rules' state
                 case "shade":
                     BandShot.Burst(FxLayer.BoardFx, at, "dusk-sigil", 0, k.cellGlow, 0.45f);
                     break;
@@ -75,9 +78,10 @@ namespace Heroes.Presentation
                         foreach (int b in cells) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "dusk-sigil", 0, k.cellGlow, 0.45f);
                         break;
                     }
+                case "dive" when DiveShark.Play(fx, g, e): break;   // her shark, down the column and through the gems
                 case "dive":
                     {
-                        // he lands in a splash, and the gems he breaks splash with him
+                        // without the sheet: she lands in a splash, and the gems she breaks splash with her
                         BandShot.Burst(FxLayer.BoardFx, at, "tide-splash", 0, k.cellGlow * 1.4f, 0.5f);
                         var cells = e.Ints("cells"); if (cells == null) break;
                         foreach (int b in cells) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "tide-splash", 0, k.cellGlow, 0.45f);
@@ -178,6 +182,7 @@ namespace Heroes.Presentation
                         {
                             if (!Cell(b)) continue;
                             var p = HeroesFx.Cell(b);
+                            if (Briar.Graft(at, p, d, b < j)) { d += 0.04f; continue; }   // a vine runs to it and thorns shut round the gem
                             Strip(at, p, "grove-vine", k.stripWidth.x * 0.6f, k.stripTime, d);
                             Fx.Glow(FxLayer.BoardFx, p, nc, k.cellGlow, 0.45f, 2f, d + k.stripTime * 0.3f);
                             Paint(FxLayer.BoardFx, p, "grove-bloom", 3, 92, 0.5f, 0, Color.white, d + k.stripTime * 0.3f);
@@ -232,11 +237,11 @@ namespace Heroes.Presentation
                     {
                         // the match flies again: a shard of night from Quill, and the mark of the copied match on the boss in its own colour
                         var boss = fx.BossCentre; var mc = Glow(e.Int("c")); int by = e.Int("by");
-                        From(slot, at, col, k);
+                        From(slot, at, col, k); if (by >= 0 && by < 5) fx.CardGlow(by, 0.4f);
+                        if (Ink.Again(fx, at, e.Int("c"))) break;   // the copied match as a gem in ink
                         BandShot.Burst(FxLayer.BoardFx, at, "dusk-sigil", 0, k.cellGlow, 0.45f);
                         for (int i = 0; i < 2; i++) BandShot.Dart(FxLayer.Travel, at, boss, 30 + 60 * i, 0.07f * i, k.moteTime * 1.3f, "dusk-shard", i, 80, null);
                         for (int i = 0; i < 2; i++) Paint(FxLayer.Impact, boss + new Vector2(50 * i - 25, 30 * i - 15), "fx-impact", 1 + i, 240 + 90 * i, 0.45f, 25 * i, mc, k.moteTime * 1.3f + 0.1f * i);
-                        if (by >= 0 && by < 5) fx.CardGlow(by, 0.4f);
                         break;
                     }
                 default:

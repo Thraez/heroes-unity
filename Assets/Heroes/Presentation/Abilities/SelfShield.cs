@@ -24,20 +24,26 @@ namespace Heroes.Presentation.Abilities
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            var u = Tuning<SelfShieldTuning>.I; var k = Tuning<BandShotTuning>.I;
-            BandShot.Mark(s, k.orrin, HeroHits.Looks.orrin);
+            var u = Tuning<SelfShieldTuning>.I;
+            BandShot.Mark(s, Tuning<BandShotTuning>.I.orrin, HeroHits.Looks.orrin);
             s.S.HitStop(1); s.S.PostPulse(0.6f);
             var chips = Fx.Shards(u.sandDark, u.sand).Count(u.bossChips); chips.sizeMin = u.bossChipSizeMin; chips.sizeMax = u.bossChipSizeMax;
             if (!ElementFx.Live(ElementFx.Light)) Fx.Emit(FxLayer.Impact, s.Boss, chips);
+            Raise(s, 0);
+            s.S.Shake(3, Vector2.down);
+        }
 
-            Guard(s, s.slot, 0);
-            BandShot.Open(s.fx, s.slot, "sun-dome", 0, k.guardDome, 0, s.Calm);
+        /// <summary>His own shield goes up <paramref name="wait"/> seconds from now, and the light runs on to the neighbours he guards. Shield Bash ends with it too.</summary>
+        internal static void Raise(CineShot s, float wait)
+        {
+            var u = Tuning<SelfShieldTuning>.I; var k = Tuning<BandShotTuning>.I;
+            Guard(s, s.slot, wait);
+            BandShot.Open(s.fx, s.slot, "sun-dome", 0, k.guardDome, wait, s.Calm);
             for (int side = -1; side <= 1; side += 2)
             {
                 var grit = Fx.Shards(u.sandDark, u.sand).Count(u.chipCount); grit.angle = side > 0 ? 35 : 145; grit.arc = u.chipArc; grit.sizeMin = u.chipSizeMin; grit.sizeMax = u.chipSizeMax; grit.speedMin = u.chipSpeedMin; grit.speedMax = u.chipSpeedMax;
-                Fx.Emit(FxLayer.Impact, HeroesFx.CardFeet(s.slot) + new Vector2(side * u.dustSpread, 0), grit);
+                var foot = HeroesFx.CardFeet(s.slot) + new Vector2(side * u.dustSpread, 0); s.S.After(wait, () => Fx.Emit(FxLayer.Impact, foot, grit), true);
             }
-            s.S.Shake(3, Vector2.down);
             s.S.Punch(s.Card, 0.5f);
 
             // the guard passive holds above 30% health (Rules.cs, guard)
@@ -46,8 +52,8 @@ namespace Heroes.Presentation.Abilities
             {
                 int n = s.slot + d;
                 if (!KindsBKit.Standing(s.G, n)) continue;
-                BandShot.Carry(s, s.Card, n, 40, 0.05f, 0.2f, "sun-dome", 0, k.guardDome * 0.75f);
-                Guard(s, n, 0.25f);
+                BandShot.Carry(s, s.Card, n, 40, wait + 0.05f, 0.2f, "sun-dome", 0, k.guardDome * 0.75f);
+                Guard(s, n, wait + 0.25f);
             }
         }
 

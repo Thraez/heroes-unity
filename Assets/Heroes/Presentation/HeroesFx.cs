@@ -612,7 +612,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
-            Abilities.BarkPlates.Clear();
+            Abilities.BarkPlates.Clear(); Abilities.OrrinShield.Clear();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Fuse.Reset();
@@ -733,7 +733,7 @@ namespace Heroes.Presentation
                     abilityStopped = FxClock.StopRequest != stopBefore;
                     break;
                 }
-                case "blocked": CardGlow(e.Int("slot"), 0.8f); break;   // Shield Bash (Orrin) keeps one more block
+                case "blocked": Abilities.OrrinShield.Blocked(this, e); break;   // Shield Bash (Orrin) keeps one more block
                 case "longshot": Abilities.Longshot.Grow(this, e); break;   // Lio's arrow turns the gem at the end of a match
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":
@@ -915,6 +915,7 @@ namespace Heroes.Presentation
                 waveBend = () => { if (Boss.View == view) view.BendOnHit(d, c, CardTop(slot), BossCentre); };
             }
             float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend);   // Vessa's kiln: its fire has to get there
+            if (wave <= 0) wave = Abilities.Countdown.TakeHit(e, waveBend);   // Tamsin's bomb: the last of its fuse has to burn
             if (wave > 0)
             {
                 HoldBoss(wave);
@@ -1150,7 +1151,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             Cine.Tick();
             // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
-            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); UpdateShown(rdt); });
+            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); Abilities.OrrinShield.Tick(this, rdt); UpdateShown(rdt); });
             Numbers.Tick(rdt);
         }
 

@@ -152,7 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j) + TideOffset(j) + reachLean[j];
+            o += AimOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -211,7 +211,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s * NextGemScale(j) * TideScale(j);
+            return s * NextGemScale(j) * TideScale(j) * NetScale(j);
         }
 
         public void Tick(float dt)
@@ -224,7 +224,7 @@ namespace Heroes.Presentation
             pendingBorn.Clear(); pops.Clear(); lastFall = null;
             // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
             if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
-            TideTick(dt);
+            TideTick(dt); NetTick(dt);
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -342,7 +342,7 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
-            TideRound(fall);
+            if (!NetRound(fall)) TideRound(fall);
             LightNextAfterFall();
         }
 

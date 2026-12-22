@@ -120,6 +120,7 @@ namespace Heroes.Presentation.Abilities
             var g = fx.G; Sprite plate = null;
             if (g != null && slot >= 0 && slot < g.team.Length) { var art = HeroArtLibrary.HeroArt(g.team[slot].Name); plate = art != null ? art.fx : null; }
             var boss = fx.BossCentre;
+            Shark(boss, W, H, w, u);
             NukexSig.Sweep(boss, W, H, claws, plate, w, u);
 
             // when the front reaches the boss centre: x(p) = lerp(start, end, 0.8p + 0.2p^2), solved for p
@@ -141,6 +142,21 @@ namespace Heroes.Presentation.Abilities
                 Fx.Glow(FxLayer.Impact, at, Fx.Hdr(u.sea, k.landGlowAlpha), k.landGlowSize, 0.45f, 0.9f);
                 NukexSig.NumberBacking(at, u);
             }, true);
+        }
+
+        /// <summary>The shark of her piece rides in the wave as it lands: its head out of the front, its jaws shut on the boss. Behind the wave's own water.</summary>
+        static void Shark(Vector2 boss, float W, float H, float w, NukexTuning u)
+        {
+            if (S.feel != null && S.feel.reducedMotion) return;
+            float endX = 1080 + u.frontExit * W, life = Mathf.Max(0.1f, u.sweepLife), wide = Mathf.Lerp(200, 300, w);
+            var it0 = Fx.Flip(FxLayer.Impact, "flip-oska-shark", new Vector2(u.frontStart, u.waveBottom), wide, life, null, 90, 1, 0, false, (it, f, p) =>
+            {
+                // the sweep's own path, a little ahead of it, in one low leap that peaks on the boss
+                float x = Mathf.Lerp(u.frontStart, endX, p * 0.8f + 0.2f * p * p) + W * 0.30f, q = Mathf.Clamp01((x - u.frontStart) / Mathf.Max(1, boss.x + 60 - u.frontStart)), after = Mathf.Max(0, x - boss.x - 60) / 500;
+                it.rt.anchoredPosition = new Vector2(x, Mathf.Lerp(u.waveBottom + H * 0.25f, boss.y + 10, Ease.OutQuad(q)) - 260 * after * after); it.rt.localRotation = Quaternion.Euler(0, 0, 90 + 26 * (1 - q) - 48 * Mathf.Clamp01(after));
+                f.Rate = 1; f.Show(5 * Ease.InQuad(q)); f.color = new Color(1, 1, 1, Ease.Win(p, 0, 0.08f) * (1 - Ease.Win(after, 0.35f, 0.95f)));
+            });
+            if (it0 != null) it0.rt.pivot = new Vector2(0.5f, 0.115f);
         }
 
         /// <summary>

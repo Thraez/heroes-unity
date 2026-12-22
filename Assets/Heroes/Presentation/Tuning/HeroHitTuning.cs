@@ -45,11 +45,11 @@ namespace Heroes.Presentation
         [Tooltip("The largest fire hit there is: her own cast sheet. Match shots keep the smaller fire-burst.")]
         public Look[] vessa = { new Look { sheet = "flip-cast-fire", width = 640, bright = 1f, foot = 0.48f } };
         public Look[] pyra = { new Look { sheet = "flip-fire-burst", width = 420, turn = 12, bright = 1.15f, bits = "ember-coal", count = 16, bitSize = new Vector2(16, 34), bitSpeed = new Vector2(60, 300), bitLife = new Vector2(0.8f, 1.4f), bitWay = new Vector2(90, 110), bitFall = -220 } };
-        [Tooltip("Tamsin: the charge goes off, black powder smoke first and the fire inside it.")]
+        [Tooltip("Tamsin: the charge goes off, a cloud of black powder with the fire inside it. Widths are for the middle of what it can hold; Countdown sizes it.")]
         public Look[] tamsin =
         {
-            new Look { sheet = "flip-smoke", tint = C(0.5f, 0.36f, 0.32f), width = 470, bright = 1f, life = 0.8f },
-            new Look { sheet = "flip-fire-burst", width = 505, turn = -20, mirror = true, bright = 1.2f, bits = "ember-coal", count = 12, bitSize = new Vector2(14, 30), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.6f, 1.1f), bitWay = new Vector2(90, 180), bitFall = 260 },
+            new Look { sheet = "flip-powder", width = 560, bright = 1f, life = 0.85f },
+            new Look { sheet = "flip-fire-burst", width = 430, turn = -20, mirror = true, bright = 1f, life = 0.5f, bits = "ember-coal", count = 14, bitSize = new Vector2(14, 32), bitSpeed = new Vector2(200, 720), bitLife = new Vector2(0.5f, 1f), bitWay = new Vector2(90, 220), bitFall = 1100 },
         };
         [Tooltip("A tall flame that stands on the boss for a moment, with ash.")]
         public Look[] brann = { new Look { sheet = "flip-fire-stream", width = 320, life = 0.75f, bright = 1.1f, foot = 0.1f, offset = new Vector2(0, -130), swell = new Vector2(0.7f, 1.1f), bits = "fx-dust", count = 8, bitTint = C(0.34f, 0.28f, 0.28f), bitSize = new Vector2(30, 64), bitSpeed = new Vector2(60, 240), bitLife = new Vector2(0.7f, 1.1f), bitWay = new Vector2(90, 120), bitFall = -60 } };
@@ -77,8 +77,10 @@ namespace Heroes.Presentation
         public Look thorneRoots = new Look { sheet = "flip-root-burst", width = 270, bright = 1f, foot = 0.11f, life = 0.9f };
         [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
         public Look[] lio = { new Look { sheet = "flip-cast-leaf", width = 500, bright = 1f } };
-        [Tooltip("Linnea: petals whirl round the boss and burst.")]
-        public Look[] linnea = { new Look { sheet = "flip-leaf-swirl", width = 480, bright = 1.1f, bits = "grove-bloom", count = 16, bitSize = new Vector2(30, 62), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.8f, 1.4f), bitWay = new Vector2(90, 180), bitFall = 120 } };
+        [Tooltip("Lio, Longshot: canes whip round the boss, shut and burst (the older kits keep his leaves).")]
+        public Look[] lioThorns = { new Look { sheet = "flip-briar-snap", width = 600, bright = 1.05f, life = 0.6f } };
+        [Tooltip("Linnea: petals are drawn into a knot with a flower in it, and burst (FullBloom.cs throws more of them, nearer to us).")]
+        public Look[] linnea = { new Look { sheet = "flip-spring-burst", width = 512, bright = 1.05f, life = 0.8f } };
         public Look[] moss = { new Look { sheet = "flip-leaf-swirl", width = 350, mirror = true, bright = 1f, bits = "grove-bloom", count = 7, bitSize = new Vector2(34, 58), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.7f, 1f), bitFall = 360 } };
         [Tooltip("Moss: leaves that turn round each hero he waters.")]
         public Look mossWatered = new Look { sheet = "flip-leaf-swirl", width = 220, bright = 1f, foot = 0.12f, life = 0.8f };
@@ -130,7 +132,7 @@ namespace Heroes.Presentation
             {
                 case "nuke": case "kiln": return vessa; case "countdown": return tamsin; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
                 case "swell": case "healx": case "hightide": return mirel; case "fathom": return halda; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
-                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "blossom": return linnea; case "rally": return moss;
+                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": return lio; case "longshot": return lioThorns; case "blossom": return linnea; case "rally": return moss;
                 case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": case "riposte": return orrin; case "frenzy": case "doublestep": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;

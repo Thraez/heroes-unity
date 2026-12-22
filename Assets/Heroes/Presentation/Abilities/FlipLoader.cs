@@ -46,11 +46,17 @@ namespace Heroes.Presentation.Abilities
         static readonly Dictionary<string, string[]> cast = new Dictionary<string, string[]>
         {
             { "nuke", new[] { "flip-ring" } },                                        // the shock ring under Vessa's cast (Nuke.cs)
+            { "countdown", new[] { "flip-bomb", "flip-powder", "flip-ring" } },       // Tamsin: BombProp.cs, Countdown.cs and ShortFuse.cs
             { "kiln", new[] { "flip-ring", "flip-kiln", "flip-kiln-jet" } },          // Vessa: KilnProp.cs and KilnPressure.cs
             { "hightide", new[] { "flip-tide-surge", "flip-tide-crown" } },           // Mirel's wave (BoardFx.Tide.cs) and her piece's splash (BuoyWater.cs)
             { "wall", new[] { "flip-bark-plate", "flip-bark-root" } },                // Thorne's plates and roots (LivingWall.cs)
             { "doublestep", new[] { "flip-sun-step", "flip-sun-orbit" } },            // Sola: SolaTwin.cs
+            { "blossom", new[] { "flip-spring-bloom", "flip-spring-twig", "flip-tumble-petal", "flip-seedpod" } },   // Linnea: FullBloom.cs and SeedBed.cs
+            { "longshot", new[] { "flip-briar-arrow" } },                             // Lio: Longshot.cs; the thorns are his hit (HeroHitTuning)
+            { "reread", new[] { "flip-ink-burst", "flip-ink-rise" } },                // Quill: Reread.cs
+            { "surge", new[] { "flip-oska-shark" } }, { "nukex", new[] { "flip-oska-shark" } }, { "castnet", new[] { "flip-pell-net", "flip-pell-bag" } },   // Oska: DiveShark.cs and Surge.cs; Pell: CastNet.cs and BoardFx.Net.cs
             { "banish", new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" } }, // Wren: EclipseMoon.cs, ShatterSig.cs and ShadeCut.cs
+            { "riposte", new[] { "flip-shield-ram", "flip-shield-fall" } },           // Orrin: Riposte.cs and his piece's stone shield (OrrinShield.cs)
         };
 
         /// <summary>Lab 'fuselink': the three fusions (FusionFx).</summary>

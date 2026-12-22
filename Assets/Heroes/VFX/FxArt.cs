@@ -26,6 +26,7 @@ namespace Heroes.VFX
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
             { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "ember-coal-heavy", 4 },
             { "vessa-anvil", 2 },   // Vessa's piece: the anvil, the hammer (Tools/flipbooks/blender/anvil.py)
+            { "stone-shield", 2 }, { "sun-dent", 3 },   // Orrin: his shield whole and cracked, and three cracks of sun (Tools/flipbooks/blender/stone_shield.py)
             { "bark-plate", 3 },   // Thorne's plate: whole, cracked, nearly gone (Tools/flipbooks/blender/bark_plate.py)
         };
 
@@ -57,6 +58,7 @@ namespace Heroes.VFX
         {
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
+            "flip-ink-burst", "flip-ink-rise",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
@@ -107,12 +109,19 @@ namespace Heroes.VFX
             { "flip-heal-rise", new FlipSheet(3, 4, 12, 15, false, 4, true, 9, 12) },          // every second frame, 168 x 174: ribbons rise beside a healed hero's face (HeroesFx.HealRise)
             { "flip-corona", new FlipSheet(4, 3, 12, 14, true, 3) }, { "flip-dusk-shatter", new FlipSheet(4, 3, 12, 24, false, 2, true) }, { "flip-shade", new FlipSheet(4, 3, 12, 16, true, 0, true) },   // Wren, Tools/flipbooks/blender: 176, 192 and 128 px cells
             { "flip-sun-step", new FlipSheet(4, 4, 16, 24, false, 6) }, { "flip-sun-orbit", new FlipSheet(4, 4, 16, 13, true, 6) },   // Sola, Tools/flipbooks/blender/sun_ribbons.py: 200 x 200 and 200 x 100 cells
+            { "flip-bomb", new FlipSheet(4, 4, 16, 9, true, 0, true) }, { "flip-powder", new FlipSheet(5, 2, 10, 14, false, 4) },   // Tamsin, Tools/flipbooks/blender/bomb.py and powder.py: 160 x 192 parts that BombProp and ShortFuse lay together, and a powder blast, 230
             { "flip-kiln", new FlipSheet(5, 4, 20, 9, true, 0, true) }, { "flip-kiln-jet", new FlipSheet(6, 2, 12, 30, false, 7, true) },   // Vessa: 144 x 184 parts of her kiln that KilnProp lays together, and its fire, 168 x 224
             { "flip-bark-plate", new FlipSheet(6, 4, 24, 24, false, 9, true) },      // 160 px: Thorne's plate grows on frames 0 to 9 and bursts on 10 to 23; BarkPlates plays the halves
             { "flip-bark-root", new FlipSheet(8, 2, 16, 60, false, 6, true) },       // 104 x 200, one board cell of a root that climbs a column
+            { "flip-shield-ram", new FlipSheet(5, 2, 10, 24, false, 1, true) }, { "flip-shield-fall", new FlipSheet(4, 3, 12, 20, false, 1, true) },   // Orrin's stone shield bursts on the boss (216 px) and falls to pieces in front of a hero (176 px)
             { "flip-rise", new FlipSheet(4, 3, 12, 12, false, 4, false, 10, 12) },  // 200 px: wings of light behind a hero who stands up again (FeatureFx.Revive), Tools/flipbooks/blender/rise.py
             { "flip-tide-surge", new FlipSheet(2, 6, 12, 24, false, 6, true) },       // 432 x 144: High Tide's wave, foot melted away (BoardFx.Tide)
+            { "flip-oska-shark", new FlipSheet(4, 3, 12, 24, true, 3, true) },         // 136 x 256, nose down: bites shut on frames 5 and 11 (DiveShark, Surge)
+            { "flip-pell-net", new FlipSheet(4, 3, 12, 20, false, 5) }, { "flip-pell-bag", new FlipSheet(4, 2, 8, 24, false, 7, true) },   // 208 and 136 px: his net opens to frame 5 and shuts round the boss; the bag round one gem (CastNet, BoardFx.Net)
             { "flip-tide-crown", new FlipSheet(4, 3, 12, 20, false, 5, true, 7, 11) },  // 184 x 108: the splash Mirel's piece sits in, front half only (BuoyWater)
+            { "flip-spring-bloom", new FlipSheet(5, 4, 20, 24, false, 9) }, { "flip-spring-burst", new FlipSheet(4, 3, 12, 16, false, 3) }, { "flip-spring-twig", new FlipSheet(2, 4, 8, 16, false, 7) }, { "flip-seedpod", new FlipSheet(4, 2, 8, 12, false, 7) }, { "flip-tumble-petal", new FlipSheet(4, 4, 16, 20, true, 8) },   // Linnea, Tools/flipbooks/blender/spring_petals.py: 136, 184, 200 x 56, 144 x 96 and 64 px cells
+            { "flip-briar-arrow", new FlipSheet(2, 4, 8, 16, true, 0) }, { "flip-briar-snap", new FlipSheet(4, 4, 16, 26, false, 5, false, 14, 15) },   // Lio, Tools/flipbooks/blender/briar.py: 240 x 80, and 224 px: thorns shut round a gem on frame 6 and burst
+            { "flip-ink-burst", new FlipSheet(4, 4, 16, 28, false, 5) }, { "flip-ink-rise", new FlipSheet(4, 3, 12, 18, false, 5, true) },   // Quill, Tools/flipbooks/ink.py: 224 px, and 128 x 160: grey, so the tint colours the edge of the ink
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
             // a piece of the Rime Warden's ice wall, 208 x 128: it grows to frame 7, then loses a layer on 8 to 14, 15 to 21 and 22 to 29 (Boss/IceWall.cs steps through it)
             { "flip-ice-wall", new FlipSheet(5, 6, 30, 20, false, 7) },
@@ -162,11 +171,14 @@ namespace Heroes.VFX
             return t;
         }
 
-        /// <summary>Flipbooks loaded so far and what they weigh on a phone at one byte a pixel (how ArtPostprocessor packs effect art), for measuring.</summary>
+        /// <summary>What a flipbook of this size weighs on a phone: ASTC 5x5 (ArtPostprocessor.Android), 16 bytes for each block of 5 by 5 pixels.</summary>
+        public static long PhoneBytes(int width, int height) => 16L * ((width + 4) / 5) * ((height + 4) / 5);
+
+        /// <summary>Flipbooks loaded so far and what they weigh on a phone, for measuring.</summary>
         public static int LoadedFlips(out long bytes)
         {
             int n = 0; bytes = 0;
-            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += (long)t.width * t.height; }
+            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += PhoneBytes(t.width, t.height); }
             return n;
         }
 

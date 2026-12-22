@@ -35,6 +35,11 @@ namespace Heroes.Presentation.Abilities
                     if (op == "grow") KilnPressure.Grow(fx, e);
                     else if (op == "end") KilnPressure.End(fx, e);
                     break;
+                case "countdown":
+                    if (op == "grow") Countdown.Grow(fx, e);
+                    else if (op == "end") Countdown.End(fx, e);
+                    else if (op == "lost") Countdown.Lost(fx, e);
+                    break;
                 case "swell":
                     if (op == "grow") Swell.Grow(fx, e);
                     else if (op == "end") Swell.End(fx, e);

@@ -36,7 +36,9 @@ namespace Heroes.Editor
         /// <summary>
         /// The Android import of a picture. All of it is loaded at once (HeroArtLibrary holds every sprite), so the size in
         /// memory counts. Paintings: ASTC 6x6, 0.45 bytes a pixel against 1 for the 4x4 blocks CompressedHQ would pick.
-        /// UI pieces and effect sheets have hard edges and soft glows that show blocks, and are small: 4x4. Hero portraits
+        /// UI pieces and single effect pieces have hard edges and soft glows that show blocks, and are small: 4x4. The moving effect
+        /// sheets (flip-*) are the bulk of what a fight loads and each frame shows for a thirtieth of a second: 5x5, 0.64 bytes a pixel.
+        /// SheetPackingTests holds the three sizes side by side. Hero portraits
         /// are shown small, so 1024 is enough; the rest keeps its size (the figures are 1536 tall and fill the screen).
         /// </summary>
         public static TextureImporterPlatformSettings Android(string path)
@@ -46,9 +48,23 @@ namespace Heroes.Editor
             {
                 name = "Android", overridden = true,
                 maxTextureSize = path.StartsWith(ArtRoot + "Portraits/") ? 1024 : 2048,
-                format = painting ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4,
+                format = painting ? TextureImporterFormat.ASTC_6x6 : path.StartsWith(VfxRoot + "flip-") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4,
                 compressionQuality = (int)UnityEditor.TextureCompressionQuality.Normal,
             };
+        }
+
+        /// <summary>Writes the Android settings above into the import files of the effect sheets that still have older ones.</summary>
+        [UnityEditor.MenuItem("Heroes/Art/Repack effect sheets for Android")]
+        public static void RepackSheets()
+        {
+            int n = 0;
+            foreach (var guid in AssetDatabase.FindAssets("flip- t:Texture2D", new[] { VfxRoot.TrimEnd('/') }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid); if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
+                var want = Android(path); if (ti.GetPlatformTextureSettings("Android").format == want.format) continue;
+                ti.SetPlatformTextureSettings(want); ti.SaveAndReimport(); n++;
+            }
+            UnityEngine.Debug.Log("[HeroesArt] repacked " + n + " effect sheets");
         }
 
         /// <summary>True when the importer does not have the sprite settings for this file yet.</summary>
