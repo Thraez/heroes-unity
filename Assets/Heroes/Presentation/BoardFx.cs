@@ -478,11 +478,11 @@ namespace Heroes.Presentation
                 }, gather, true);
             // the special itself, drawn a sort step above the board effects while it gathers and slams, so no glow,
             // ring or ghost covers it; it follows the cell's own offset and scale and hides once the slam has settled and
-            // the white slam flash under it has faded, so the flash never washes over the special
+            // the slam flash and the painted burst under it have faded, so neither washes over the special
             var spc = BoardLook.Gem(c >= 0 ? c : 0, sg);
             if (spc != null && c >= 0 && c < 5)
             {
-                float end = gather + Mathf.Max(tk.slamTime, flashLife), size = tk.specialSize; int jj = j;
+                float end = gather + Mathf.Max(tk.slamTime, flashLife, tk.slamBurst.y), size = tk.specialSize; int jj = j;
                 var copy = S.Sprite(FxLayer.BoardFx, spc, at, Vector2.one * size, Color.white, FxMat.Alpha(1f), end + 0.1f, (it, p) =>
                 {
                     bool on = slamT[jj] < end;

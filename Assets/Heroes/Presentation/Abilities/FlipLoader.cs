@@ -42,16 +42,27 @@ namespace Heroes.Presentation.Abilities
         static readonly HashSet<string> wanted = new HashSet<string>();
         static string key; static float overFor, next; static int tries;
 
-        /// <summary>The sheets a fight of these ability kinds against this boss needs.</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement)
+        /// <summary>What a cast, or the thing it leaves standing, plays beside the hero's own hit (HeroHitTuning names those).</summary>
+        static readonly Dictionary<string, string[]> cast = new Dictionary<string, string[]>
+        {
+            { "nuke", new[] { "flip-ring" } },                                        // the shock ring under Vessa's cast (Nuke.cs)
+            { "kiln", new[] { "flip-ring", "flip-kiln", "flip-kiln-jet" } },          // Vessa: KilnProp.cs and KilnPressure.cs
+            { "hightide", new[] { "flip-tide-surge", "flip-tide-crown" } },           // Mirel's wave (BoardFx.Tide.cs) and her piece's splash (BuoyWater.cs)
+            { "wall", new[] { "flip-bark-plate", "flip-bark-root" } },                // Thorne's plates and roots (LivingWall.cs)
+            { "doublestep", new[] { "flip-sun-step", "flip-sun-orbit" } },            // Sola: SolaTwin.cs
+            { "banish", new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" } }, // Wren: EclipseMoon.cs, ShatterSig.cs and ShadeCut.cs
+        };
+
+        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive).</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false)
         {
             var need = new HashSet<string>(always); var u = HeroHits.Looks;
-            foreach (var kind in kinds) { need.UnionWith(u.Sheets(kind)); if (kind == "nuke" || kind == "kiln") need.Add("flip-ring"); }   // the shock ring under Vessa's cast (Nuke.cs)
-            foreach (var kind in kinds) if (kind == "banish") need.UnionWith(new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" });   // Wren: Banish.cs and ShadeCut.cs
-            foreach (var kind in kinds) if (kind == "doublestep") need.UnionWith(new[] { "flip-sun-step", "flip-sun-orbit" });   // Sola: SolaTwin.cs
-            foreach (var kind in kinds) if (kind == "wall") { need.Add("flip-bark-plate"); need.Add("flip-bark-root"); }   // Thorne's plates and roots (LivingWall.cs)
-            foreach (var kind in kinds) if (kind == "kiln") need.UnionWith(new[] { "flip-kiln", "flip-kiln-jet" });   // Vessa: KilnProp.cs and KilnPressure.cs
-            foreach (var kind in kinds) if (kind == "hightide") { need.Add("flip-tide-surge"); need.Add("flip-tide-crown"); }   // Mirel's wave and her piece's splash
+            foreach (var kind in kinds)
+            {
+                need.UnionWith(u.Sheets(kind));
+                if (cast.TryGetValue(kind, out var parts)) need.UnionWith(parts);
+            }
+            if (standUp) need.Add("flip-rise");
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
             return need;
         }
@@ -76,7 +87,7 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); var need = For(kinds, g.boss.D.El); if (g.lab != null && (g.lab.revive || g.lab.wounded)) need.Add("flip-rise"); Keep(need); }   // the wings of a hero who stands up again
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, g.lab != null && (g.lab.revive || g.lab.wounded))); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }

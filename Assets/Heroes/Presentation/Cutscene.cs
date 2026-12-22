@@ -576,7 +576,7 @@ namespace Heroes.Presentation
             double d = e.Num("d");
             double hpBefore = fx.shown.bossHp;
             if (d > 0) fx.Numbers.BossHit(d, shot.c, true, fx.BossCentre);
-            if (fx.Boss.View != null) fx.Boss.View.Hit(d, true, shot.c);
+            if (fx.Boss.View != null && (d > 0 || shot.kind != "kiln")) fx.Boss.View.Hit(d, true, shot.c);   // Vessa only sets her kiln down: nothing reaches the boss yet
             if (d > 0) fx.Boss.Flinch();
             // a killing hit swaps g.boss in the same frame: drop the old boss's bar to zero now, the death plays after
             if (fx.G.boss.D != fx.shown.bossDef) fx.shown.SetBoss(0, fx.shown.bossMax);

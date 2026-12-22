@@ -51,10 +51,10 @@ namespace Heroes.Tests.EditMode
             float worst = 0; string who = "";
             foreach (var a in Data.Heroes[0]) foreach (var b in Data.Heroes[1]) foreach (var c in Data.Heroes[2]) foreach (var d in Data.Heroes[3]) foreach (var e in Data.Heroes[4]) foreach (var boss in Data.Bosses)
             {
-                float sum = 0; foreach (var n in FlipLoader.For(new[] { a.Sp.Kind, b.Sp.Kind, c.Sp.Kind, d.Sp.Kind, e.Sp.Kind }, boss.El)) sum += size[n];
-                if (sum > worst) { worst = sum; who = a.Name + ", " + b.Name + ", " + c.Name + ", " + d.Name + ", " + e.Name + " against " + boss.Name; }
+                float sum = 0; foreach (var n in FlipLoader.For(new[] { a.Sp.Kind, b.Sp.Kind, c.Sp.Kind, d.Sp.Kind, e.Sp.Kind }, boss.El, true)) sum += size[n];
+                if (sum > worst) { worst = sum; who = a.Name + ", " + b.Name + ", " + c.Name + ", " + d.Name + ", " + e.Name + " against " + boss.Name; Debug.Log("[Load] " + sum.ToString("0.00") + " " + who); }
             }
-            float usual = MB(FlipLoader.For(Default, 2));
+            float usual = MB(FlipLoader.For(Default, 2, true));
             Debug.Log("[Load] default team " + usual.ToString("0.0") + " MB, worst " + worst.ToString("0.00") + " MB: " + who);
             Assert.Less(worst, 36); Assert.Less(usual, worst);
         }

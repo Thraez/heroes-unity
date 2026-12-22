@@ -103,7 +103,7 @@ namespace Heroes.Presentation
 
         [Header("Banish: the moon over the board")]
         [Tooltip("Canvas pixels across the painted dusk-moon.")] public float moonSize = 900;
-        [Range(0, 1)] public float moonAlpha = 0.86f;
+        [Range(0, 1)] public float moonAlpha = 0.74f;
         [Tooltip("The rest of the board goes this dark with it.")] public Color moonNight = new Color(0.03f, 0.015f, 0.07f, 0.6f);
         [Tooltip("Where it comes from, canvas pixels from the middle of the board.")] public Vector2 moonFrom = new Vector2(-1050, -160);
         [Tooltip("Strength of the light round it (flip-corona), at the hit and while it waits for the gems to break.")] public Vector2 moonLight = new Vector2(1f, 0.45f);

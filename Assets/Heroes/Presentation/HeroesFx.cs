@@ -881,7 +881,7 @@ namespace Heroes.Presentation
             double pot = e.Has("pot") ? e.Num("pot") : -1;
             if (Cine.TakesHit(e))
             {
-                if (abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
+                if (d > 0 && abilityStopped && SettingsStore.I.GetBool(HeroesSettings.HitBend))
                     Boss.View?.BendOnHit(d, c, CardTop(slot), BossCentre);
                 abilityStopped = false;
                 return;
