@@ -1,0 +1,319 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4be8816d516087f4eb69de4e10d811b1, type: 3}
+  m_Name: Chapter1
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ChapterData
+  title: Chapter 1
+  subtitle: Ten fights. Each one shows you something new.
+  fights:
+  - id: matches
+    name: First Light
+    news: Line up three gems of one colour to hit the boss.
+    teach: Swipe a gem to line up three of one colour.
+    point: swap
+    bosses:
+    - boss: 0
+      hp: 1100
+      dmg: 0.8
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 0
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    held:
+    - noblasts
+    - noprisms
+    - nocasts
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 5
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 18
+    hard: 0
+  - id: blasts
+    name: Loose Sparks
+    news: Line up four gems to make a blast.
+    teach: A blast! Match it to clear its row and column.
+    point: blast
+    bosses:
+    - boss: 3
+      hp: 2200
+      dmg: 1
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 0
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    held:
+    - noprisms
+    - nocasts
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 22
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 18
+    hard: 0
+  - id: prisms
+    name: Glass and Veil
+    news: Line up five gems to make a prism.
+    teach: A prism! Match it to clear every gem of its colour.
+    point: prism
+    bosses:
+    - boss: 2
+      hp: 2500
+      dmg: 1
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 0
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    held:
+    - nocasts
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 101
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hard: 0
+  - id: fusion
+    name: Better Together
+    news: Swap two special gems together to fuse them.
+    teach: 'Two special gems side by side: swap them to fuse.'
+    point: fuse
+    bosses:
+    - boss: 0
+      hp: 3300
+      dmg: 1.3
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 0
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    held:
+    - nocasts
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 25
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 24
+    hard: 0
+  - id: pieces
+    name: Faces in the Fire
+    news: Your heroes join the board. Match a face to use its power.
+    teach: A hero's face counts as a gem of their colour.
+    point: piece
+    bosses:
+    - boss: 3
+      hp: 4800
+      dmg: 1.6
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 0
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    held:
+    - nocasts
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 1
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hard: 0
+  - id: casts
+    name: Your Five
+    news: Pick your team. Matches charge each hero's big attack.
+    teach: Full charge! This hero attacks on their own.
+    point: cast
+    bosses:
+    - boss: 2
+      hp: 6400
+      dmg: 3
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    held:
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 23
+    hard: 0
+  - id: counter
+    name: Brace
+    news: The boss charges one huge attack. The board shows how to stop it.
+    teach: Break the gem on every marked square to stop it.
+    point: marks
+    bosses:
+    - boss: 3
+      hp: 7800
+      dmg: 5
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 23
+    hard: 0
+  - id: roots
+    name: Deep Roots
+    news: The Colossus grows roots. Clear them all to stop its huge attack.
+    teach: Break the gem on every root to stop the Crush.
+    point: marks
+    bosses:
+    - boss: 0
+      hp: 7600
+      dmg: 6.5
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 26
+    hard: 0
+  - id: icewall
+    name: The Long Winter
+    news: The Warden raises a wall of ice. Swap gems across it to break it.
+    teach: Swap two gems across the ice to crack it.
+    point: wall
+    bosses:
+    - boss: 1
+      hp: 7600
+      dmg: 7
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 26
+    hard: 0
+  - id: last
+    name: Stone and Snow
+    news: Nothing new. Two bosses in a row, and all you have learned.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 4400
+      dmg: 10.5
+      pattern:
+      - strike
+      - sweep
+    - boss: 1
+      hp: 4700
+      dmg: 10.5
+      pattern:
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0100000001000000010000000100000001000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hard: 1
+  easierAfter: 2
+  easierHealth: 0.15

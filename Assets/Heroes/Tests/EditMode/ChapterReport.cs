@@ -34,25 +34,31 @@ namespace Heroes.Tests.EditMode
         public void BotsPlayEveryFight()
         {
             int n = int.TryParse(Environment.GetEnvironmentVariable("CHAPTER_N"), out var x) ? x : 200; var c = Chapter(); var only = Environment.GetEnvironmentVariable("CHAPTER_ONLY");
-            var sb = new StringBuilder("| Fight | Boss health | Bot | Wins | Moves, median (10% to 90%) | 1/2/3 stars | Lowest team health |\n|---|---|---|---|---|---|---|\n");
+            var sb = new StringBuilder("| Fight | Boss health | Bot | Wins | Moves, median (10% to 90%) | 1/2/3 stars | Lowest team health | Lost by looping |\n|---|---|---|---|---|---|---|---|\n");
+            var lost = new StringBuilder();
             for (int i = 0; i < c.fights.Count; i++)
             {
                 var f = c.fights[i]; if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
                 foreach (var who in f.freeTeam ? new[] { "player", "player, any team", "player, easier", "random" } : new[] { "player", "player, easier", "random" })
                 {
                     if (who == "player, easier" && !f.hard) continue;
-                    var res = new BotResult[n]; var low = new double[n];
+                    var res = new BotResult[n]; var low = new double[n]; var loop = new bool[n];
                     Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s =>
                     {
                         int seed = s * 7919 + 13; var o = c.Options(f, who == "player, any team" ? AnyTeam(seed) : TeamPick.Picks(1, 1, 1, 1, 1), who == "player, easier", seed); var tally = new FightTally();
-                        res[s] = who == "random" ? new HeroesBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, Log = _ => { }, AfterStep = tally.Step }.Run(seed, o.Team, false)
-                            : new PlayerBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, AfterStep = tally.Step }.Run(seed, o.Team);
+                        // the player bot can fall into moving one hero piece to and fro for good (a swap a face may make without a match);
+                        // no person does, so a loss with ten moves in a row that did nothing is told apart
+                        double dealt = -1; int since = 0; Action<Game> step = g => { tally.Step(g); if (g.dealt != dealt) { dealt = g.dealt; since = g.made; } else if (g.made - since >= 10) loop[s] = true; };
+                        res[s] = who == "random" ? new HeroesBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, Log = _ => { }, AfterStep = step }.Run(seed, o.Team, false)
+                            : new PlayerBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, AfterStep = step }.Run(seed, o.Team);
                         low[s] = 100 * tally.Low;
                     });
+                    // a loss with the clock running out is a stuck board or a bot that gave up, not a beaten team: worth knowing apart
+                    foreach (var (r, s) in res.Select((r, s) => (r, s))) if (!r.won && who != "random") lost.Append(f.id).Append(' ').Append(who).Append(" seed ").Append(s * 7919 + 13).Append(r.outOfTime ? " STUCK" : loop[s] ? " looped" : " beaten").Append(" after ").Append(r.made).Append(" moves, boss ").Append(F(100 * r.left)).Append("% left\n");
                     var won = res.Where(r => r.won).ToList(); var mv = won.Select(r => (double)r.made).ToList();
                     sb.Append("| ").Append(i + 1).Append(" ").Append(f.name).Append(" | ").Append(string.Join(" + ", f.bosses.Select(b => F(b.hp)))).Append(" | ").Append(who).Append(" | ").Append(F(100.0 * won.Count / n)).Append("% | ")
                       .Append(F(Q(mv, .5))).Append(" (").Append(F(Q(mv, .1))).Append(" to ").Append(F(Q(mv, .9))).Append(") | ")
-                      .Append(string.Join("/", new[] { 1, 2, 3 }.Select(k => F(100.0 * won.Count(r => r.stars == k) / Math.Max(1, won.Count))))).Append(" | ").Append(F(Q(low.ToList(), .5))).Append("% |\n");
+                      .Append(string.Join("/", new[] { 1, 2, 3 }.Select(k => F(100.0 * won.Count(r => r.stars == k) / Math.Max(1, won.Count))))).Append(" | ").Append(F(Q(low.ToList(), .5))).Append("% | ").Append(F(100.0 * Enumerable.Range(0, n).Count(k => loop[k] && !res[k].won) / n)).Append("% |\n");
                 }
             }
             if (string.IsNullOrEmpty(only) || only.Contains("today"))
@@ -61,9 +67,9 @@ namespace Heroes.Tests.EditMode
                     var mv = new double[n]; var lab = Lab.Parse("elements,teamup,break,pieces,fusion,heropieces,hpstart,combo,chaintaper"); int boss = b;
                     Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s => { var r = new PlayerBot { Lab = lab, Boss = boss }.Run(s * 7919 + 13, TeamPick.Picks(1, 1, 1, 1, 1)); mv[s] = r.won ? r.made : -1; });
                     var won = mv.Where(m => m > 0).ToList();
-                    sb.Append("| Today: ").Append(Data.Bosses[b].Name).Append(" | ").Append(F(Data.Bosses[b].Solo.Hp)).Append(" | player | ").Append(F(100.0 * won.Count / n)).Append("% | ").Append(F(Q(won, .5))).Append(" (").Append(F(Q(won, .1))).Append(" to ").Append(F(Q(won, .9))).Append(") | | |\n");
+                    sb.Append("| Today: ").Append(Data.Bosses[b].Name).Append(" | ").Append(F(Data.Bosses[b].Solo.Hp)).Append(" | player | ").Append(F(100.0 * won.Count / n)).Append("% | ").Append(F(Q(won, .5))).Append(" (").Append(F(Q(won, .1))).Append(" to ").Append(F(Q(won, .9))).Append(") | | | |\n");
                 }
-            Directory.CreateDirectory("_run"); File.WriteAllText("_run/chapter-bots.md", sb.ToString()); TestContext.WriteLine(sb.ToString());
+            Directory.CreateDirectory("_run"); File.WriteAllText("_run/chapter-bots.md", sb.ToString()); File.WriteAllText("_run/chapter-losses.txt", lost.ToString()); TestContext.WriteLine(sb.ToString());
         }
 
         /// <summary>First boards where the new thing can be made at once, that the player bot also wins.</summary>

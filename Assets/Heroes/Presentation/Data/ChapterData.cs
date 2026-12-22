@@ -129,8 +129,10 @@ namespace Heroes.Presentation
             Add("roots", "Deep Roots", 26, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
             on.Add("icewall");
             Add("icewall", "The Long Winter", 26, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
-            var last = Add("last", "Stone and Snow", 34, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 4400, 11), B(Warden, 4700, 11));
+            var last = Add("last", "Stone and Snow", 34, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 4400, 10.5), B(Warden, 4700, 10.5));
             last.freeTeam = true; last.hard = true;
+            // the first board of the early fights can make the new thing at once (Tests/EditMode/ChapterReport.cs, FirstBoards)
+            foreach (var (id, seed) in new[] { ("matches", 5), ("blasts", 22), ("prisms", 101), ("fusion", 25), ("pieces", 1) }) l.Find(f => f.id == id).firstSeed = seed;
             return l;
         }
     }
