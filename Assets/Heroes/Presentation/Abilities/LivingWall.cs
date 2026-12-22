@@ -155,7 +155,7 @@ namespace Heroes.Presentation.Abilities
                 {
                     // used up: it bursts where it stood
                     float d = 0.05f * turn++; bool gone = false; if (p.grow != null && p.grow.Alive) p.grow.life = 0; p.grow = null;
-                    if (!Calm) { gone = Burst(FxLayer.Impact, at, Size * big[i], fast ? 0.42f : 0.6f, d, true, lean[i], i == 2) != null; Fx.Emit(FxLayer.Impact, at, Chips(fast ? 4 : 7, 420)); }
+                    if (!Calm) { gone = Over(Burst(FxLayer.Numbers, at, Size * big[i], fast ? 0.42f : 0.6f, d, true, lean[i], i == 2)) != null; Fx.Emit(FxLayer.Impact, at, Chips(fast ? 4 : 7, 420)); }
                     p.shown = gone ? 0 : p.shown; if (gone) p.rt.gameObject.SetActive(false);
                     continue;
                 }
@@ -217,6 +217,9 @@ namespace Heroes.Presentation.Abilities
             if (it != null && flip) it.rt.localScale = new Vector3(-1, 1, 1);
             return it;
         }
+
+        /// <summary>Lays a picture over the dust and debris of the boss's hit but under every number: it goes to the bottom of the numbers' layer.</summary>
+        static FxItem Over(FxItem it) { if (it != null) it.rt.SetAsFirstSibling(); return it; }
 
         /// <summary>Splinters of bark, thrown up and falling.</summary>
         internal static FxBurst Chips(int n, float speed)
@@ -284,20 +287,20 @@ namespace Heroes.Presentation.Abilities
             float up = Mathf.Min(0.16f, land), hold = fast ? 0.14f : 0.26f; land = Mathf.Max(land, 0.02f);
             if (cell >= 0 && cell % 5 == slot) Root(slot, cell / 5, 0, Mathf.Clamp(land / (cell / 5 + 1.5f), 0.02f, 0.05f), 1);
             float start = land - up;
-            if (up > 0.03f && !calm) Fx.Flip(FxLayer.Impact, Sheet, at, size * SheetWide, up, null, 0, 1f, start, true, (x, g, q) => g.Show(Mathf.Min(Whole, q * (Whole + 0.5f)) / g.Rate));
+            if (up > 0.03f && !calm) Over(Fx.Flip(FxLayer.Numbers, Sheet, at, size * SheetWide, up, null, 0, 1f, start, true, (x, g, q) => g.Show(Mathf.Min(Whole, q * (Whole + 0.5f)) / g.Rate)));
             var box = new Vector2(size * StillWide, size * StillWide / FxArt.Aspect(Still)); var mid = at + new Vector2(0, size * StillUp);
             float life = calm ? land + 0.9f : hold, when = calm ? 0 : land;   // Reduced motion: it stands from now until well after the hit, and only fades
-            S.Sprite(FxLayer.Impact, FxArt.Get(Still, calm ? 0 : 1), mid, box, Color.white, FxMat.Alpha(), life, (it, p) =>
+            Over(S.Sprite(FxLayer.Numbers, FxArt.Get(Still, 0), mid, box, Fx.Hdr(sap, 0), FxMat.Add(1.2f), calm ? 0.7f : life + 0.1f, (it, p) =>
+            {
+                it.rt.localScale = Vector3.one * (calm ? 1 : 1 + 0.35f * Ease.OutCubic(p)); it.img.color = Fx.Hdr(sap, 0.75f * (calm ? Ease.Bump(p, 0.3f) : 1 - Ease.OutQuad(p)));
+            }, land, true));
+            Over(S.Sprite(FxLayer.Numbers, FxArt.Get(Still, calm ? 0 : 1), mid, box, Color.white, FxMat.Alpha(), life, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (calm ? 1 : 1 + 0.16f * (1 - Ease.OutCubic(Mathf.Min(1, p * 1.6f)))); it.rt.anchoredPosition = mid + (calm ? Vector2.zero : new Vector2(0, -10 * Ease.Bump(p, 0.2f)));
                 it.img.color = new Color(1, 1, 1, calm ? Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.65f, 1))) : 1);
-            }, when, true);
-            S.Sprite(FxLayer.Impact, FxArt.Get(Still, 0), mid, box, Fx.Hdr(sap, 0), FxMat.Add(1.2f), calm ? 0.7f : life + 0.1f, (it, p) =>
-            {
-                it.rt.localScale = Vector3.one * (calm ? 1 : 1 + 0.35f * Ease.OutCubic(p)); it.img.color = Fx.Hdr(sap, 0.75f * (calm ? Ease.Bump(p, 0.3f) : 1 - Ease.OutQuad(p)));
-            }, land, true);
+            }, when, true));
             if (calm) return;
-            Burst(FxLayer.Impact, at, size, fast ? 0.42f : 0.6f, land + hold, true);
+            Over(Burst(FxLayer.Numbers, at, size, fast ? 0.42f : 0.6f, land + hold, true));
             S.After(land, () => Fx.Emit(FxLayer.Impact, at, Chips(fast ? 6 : 12, 560)), true);
         }
     }
