@@ -222,7 +222,7 @@ namespace Heroes.Presentation.Abilities
         internal static FxBurst Chips(int n, float speed)
         {
             var b = Fx.Shards(Color.white, Color.white).Count(n); b.additive = false; b.shrink = false; b.gravity = 1500; b.speedMin = speed * 0.35f; b.speedMax = speed; b.angle = 90; b.arc = 200;
-            b.sizeMin = 20; b.sizeMax = 44; b.lifeMin = 0.35f; b.lifeMax = 0.65f; b.radius = 34; b.real = true;
+            b.sizeMin = 30; b.sizeMax = 62; b.lifeMin = 0.35f; b.lifeMax = 0.65f; b.radius = 34; b.real = true;
             return b.Art("grove-ward-chip", 1f, 1f);
         }
 
@@ -281,18 +281,18 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null || !FxArt.Usable(Still)) return;
             bool calm = Calm, fast = CutsceneDirector.FastMode; const float size = 168; var at = HeroesFx.CardFeet(slot) + new Vector2(0, 84);
-            float up = Mathf.Min(0.16f, land), hold = fast ? 0.12f : 0.2f; land = Mathf.Max(land, 0.02f);
+            float up = Mathf.Min(0.16f, land), hold = fast ? 0.14f : 0.26f; land = Mathf.Max(land, 0.02f);
             if (cell >= 0 && cell % 5 == slot) Root(slot, cell / 5, 0, Mathf.Clamp(land / (cell / 5 + 1.5f), 0.02f, 0.05f), 1);
             float start = land - up;
             if (up > 0.03f && !calm) Fx.Flip(FxLayer.Impact, Sheet, at, size * SheetWide, up, null, 0, 1f, start, true, (x, g, q) => g.Show(Mathf.Min(Whole, q * (Whole + 0.5f)) / g.Rate));
             var box = new Vector2(size * StillWide, size * StillWide / FxArt.Aspect(Still)); var mid = at + new Vector2(0, size * StillUp);
-            float life = calm ? 0.8f : hold;
+            float life = calm ? land + 0.9f : hold, when = calm ? 0 : land;   // Reduced motion: it stands from now until well after the hit, and only fades
             S.Sprite(FxLayer.Impact, FxArt.Get(Still, calm ? 0 : 1), mid, box, Color.white, FxMat.Alpha(), life, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (calm ? 1 : 1 + 0.16f * (1 - Ease.OutCubic(Mathf.Min(1, p * 1.6f)))); it.rt.anchoredPosition = mid + (calm ? Vector2.zero : new Vector2(0, -10 * Ease.Bump(p, 0.2f)));
-                it.img.color = new Color(1, 1, 1, calm ? Ease.Bump(p, 0.3f) : 1);
-            }, land, true);
-            S.Sprite(FxLayer.Impact, FxArt.Get(Still, 0), mid, box, Fx.Hdr(sap, 0), FxMat.Add(1.2f), life + 0.1f, (it, p) =>
+                it.img.color = new Color(1, 1, 1, calm ? Ease.Win(p, 0, 0.12f) * (1 - Ease.InQuad(Ease.Win(p, 0.65f, 1))) : 1);
+            }, when, true);
+            S.Sprite(FxLayer.Impact, FxArt.Get(Still, 0), mid, box, Fx.Hdr(sap, 0), FxMat.Add(1.2f), calm ? 0.7f : life + 0.1f, (it, p) =>
             {
                 it.rt.localScale = Vector3.one * (calm ? 1 : 1 + 0.35f * Ease.OutCubic(p)); it.img.color = Fx.Hdr(sap, 0.75f * (calm ? Ease.Bump(p, 0.3f) : 1 - Ease.OutQuad(p)));
             }, land, true);

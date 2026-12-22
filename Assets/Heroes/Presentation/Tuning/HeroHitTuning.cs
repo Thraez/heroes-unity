@@ -64,7 +64,7 @@ namespace Heroes.Presentation
 
         [Header("Grove")]
         [Tooltip("The bark slab breaks: brown dust, and the bark his storyboard throws.")]
-        public Look[] thorne = { new Look { sheet = "flip-smoke", tint = C(0.62f, 0.47f, 0.3f), width = 400, turn = 0, bright = 1f, life = 0.8f, foot = 0.3f } };
+        public Look[] thorne = { new Look { sheet = "flip-smoke", tint = C(0.62f, 0.47f, 0.3f), width = 330, turn = 0, bright = 1f, life = 0.55f, foot = 0.3f, offset = new Vector2(0, -90) } };
         [Tooltip("Thorne: the roots that break out of the ledge at the front of each runner, behind the heroes.")]
         public Look thorneRoots = new Look { sheet = "flip-root-burst", width = 270, bright = 1f, foot = 0.11f, life = 0.9f };
         [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
