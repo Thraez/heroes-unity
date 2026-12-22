@@ -207,6 +207,12 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   "blast + blast leaves one blast behind" waits for the owner. Effect memory with `fuselink` on is 36.8 MB of 40 in the worst fight.
   Tests: fxcheck OK, EditMode 437 of 438 (1 skipped), PlayMode 264 passed, 0 failed, 82 skipped, Soak 10 of 10. The six play logs
   replay the same as with the rules before the round.
+- Round 2 of `docs/iteration-plan.md`, first part (22 Dec): the Rime Warden's ice wall, Lab switch `icewall`, off. While Whiteout charges, a wall
+  stands between two rows or columns, and each link of a chain from a swap across it breaks one of three layers. Rules in `Rules.cs` (`WallOn`,
+  `CrackWall`), drawing in `Boss/IceWall.cs`. Bots: 84% stopped when going for it, 57% when ignoring it. EditMode 441, PlayMode 265 and Soak
+  10 passed, 0 failed. Worst fight with `fuselink` and `icewall` on: 37.6 MB of 40. Nobody has heard its sounds yet. Questions for the
+  owner after playing: did you know what broke the first layer before reading anything; did a match across the ice that didn't crack
+  it feel fair; was looking for another swap fun or a chore? The Swarm's fires and the Tyrant's veils wait for those answers.
 
 ## Open
 

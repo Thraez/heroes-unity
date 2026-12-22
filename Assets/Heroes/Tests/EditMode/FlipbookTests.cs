@@ -98,7 +98,7 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.gone > 0 ? f.fade : f.frames, name + ": the still frame is a strong one");
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(51, n);
+            Assert.AreEqual(52, n);
         }
 
         // a grey sheet drawn without its tint comes out white, and a coloured one with a tint comes out muddy

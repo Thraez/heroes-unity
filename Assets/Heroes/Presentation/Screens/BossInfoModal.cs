@@ -81,14 +81,15 @@ namespace Heroes.Presentation
 
             UiKit.Clear(list);
             int sooner = contracts.Contains("sooner") ? 1 : 0;
-            var traits = MenuText.Traits(d, sooner, lab.counter, Rules.RootsOn(lab, d), lab.pieces);
+            bool wall = Rules.WallOn(lab, d);   // Lab 'icewall'
+            var traits = MenuText.Traits(d, sooner, lab.counter || wall, Rules.RootsOn(lab, d), lab.pieces);
             if (traits.Count > 0) { UiParts.Section(list, "In short"); foreach (var s in traits) Para(s); }
             UiParts.Section(list, "How it attacks");
             Chips(MenuText.Attacks(d, lab.pieces));
             foreach (var s in MenuText.AttackLines(d, lab.pieces, sooner, timed)) Para(s);
-            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d))); }
-            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements)); }
-            var board = MenuText.BoardLines(d, lab.pieces);
+            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall)); }
+            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall)); }
+            var board = MenuText.BoardLines(d, lab.pieces, wall);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
             var words = MenuText.Words(d, lab.pieces);
             if (words.Count > 0) { UiParts.Section(list, "What the words mean"); foreach (var w in words) BoardRow(w); }

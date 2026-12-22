@@ -31,7 +31,7 @@ namespace Heroes.Tests.EditMode
         {
             var l = new Lab(); Assert.IsFalse(l.boardcast || l.specialcombo || l.roots);
             foreach (var k in new[] { "boardcast", "specialcombo", "roots" }) Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == k), k);
-            foreach (var k in new[] { "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            foreach (var k in new[] { "icewall", "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
         }
 
         // ---- casts read the board ----
@@ -328,6 +328,81 @@ namespace Heroes.Tests.EditMode
             foreach (var x in new[] { g, c }) for (int i = 0; i < 3000 && !x.over; i++) { if (Rules.CanSwap(x)) for (int j = 0; j < 24; j++) if ((j % 5 < 4 && Rules.SwapGems(x, j, j + 1)) || (j < 20 && Rules.SwapGems(x, j, j + 5))) break; Rules.Step(x, 1 / 60.0); x.ev.Clear(); }
             Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); CollectionAssert.AreEqual(Rules.Sparks(g), Rules.Sparks(c));
             Assert.Greater(g.pst.TryGetValue("spread", out var n) ? n : 0, 0, "the fire spread in this fight");
+        }
+        // ---- ice wall ----
+
+        [Test]
+        public void OnlyASwapAcrossTheIceWallCracksItOnceForEachLinkOfItsChain()
+        {
+            Assert.IsFalse(new Lab().icewall, "off by default"); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool("icewall"));
+            // the Warden's attack before its mega lands, and Whiteout is planned
+            Game Charging(string lab, int boss, int seed) { var g = New(lab, boss, seed); Next(g, 2, "strike", 1); Move(g); Assert.AreEqual("mega", g.boss.Kind); g.boss.Timer = 999; g.ev.Clear(); return g; }
+            Assert.AreEqual(-1, Charging("", 1, 3).boss.Wall, "off"); Assert.AreEqual(-1, Charging("icewall", 0, 3).boss.Wall, "only the Warden"); Assert.IsNotNull(Charging("counter", 1, 3).boss.Marks);
+            int across = 0, elsewhere = 0, broke = 0, most = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = Charging("icewall,counter,fusion", 1, seed); var b = g.boss; Assert.IsNull(b.Marks, "no patch as well"); Assert.IsTrue(Rules.WallUp(g)); Assert.AreEqual(3, b.MegaNeed);
+                Assert.Greater(Rules.LinePlays(g, b.Wall), 0, "it can be answered from the board it comes on"); int plays = 0;
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
+                {
+                    if (j + d >= 25 || (d == 1 && j % 5 == 4)) continue;
+                    var c = Heroes.Logic.Bots.GameCopy.Of(g); if (!Rules.SwapGems(c, j, j + d)) continue;
+                    bool crosses = b.Wall < 4 ? d == 1 && j % 5 == b.Wall : d == 5 && j / 5 == b.Wall - 4; int links = 0; var ev = new List<GameEvent>();
+                    for (int i = 0; i < 6000 && c.res != null; i++) { var r = c.res; Steps(c, 1, ev); links = r.Chain; }
+                    int cracks = ev.Count(e => e.T == "wall" && e.Str("op") == "crack"); most = System.Math.Max(most, links);
+                    Assert.AreEqual(crosses ? System.Math.Min(3, links) : 0, cracks, "seed " + seed + " swap " + j + "+" + d + " links " + links);
+                    Assert.AreEqual(cracks == 3, c.boss.Broken); Assert.AreEqual(cracks == 3 ? 1 : 0, ev.Count(e => e.T == "megabreak"));
+                    if (crosses) { if (links > 0) plays++; across++; if (cracks == 3) broke++; } else elsewhere++;
+                }
+                Assert.LessOrEqual(plays, Rules.LinePlays(g, b.Wall));
+            }
+            Assert.Greater(across, 40); Assert.Greater(elsewhere, 100); Assert.Greater(broke, 3, "one long chain across it brings it down"); Assert.Greater(most, 3);
+            // two layers down: Whiteout still lands, for the last one's two thirds; all three down: it fizzles
+            var half = Charging("icewall", 1, 5); half.boss.Mdmg = 2; half.boss.Timer = 1; foreach (var h in half.team) { h.Max = h.Hp = 1000; h.Shield = 0; }
+            var land = Move(half); Assert.AreEqual(1000 * 2 / 3.0, land.Where(e => e.T == "hurt").Sum(e => e.Num("d") + e.Num("blocked")), 1); Assert.AreEqual(-1, half.boss.Wall);
+            var stop = Charging("icewall", 1, 5); stop.boss.Mdmg = 3; stop.boss.Broken = true; stop.boss.Timer = 1; Assert.IsTrue(Move(stop).Any(e => e.T == "megafizz"));
+            // while it stands the Warden chills nothing, and damage does not stop it
+            var up = Charging("icewall", 1, 5); up.boss.Timer = 5; System.Array.Clear(up.ice, 0, 25); Move(up); Assert.IsTrue(up.ice.All(v => v == 0)); Assert.IsTrue(Rules.WallUp(up));
+        }
+        [Test]
+        public void NoGemIsChilledOnTheMoveTheIceWallFalls()
+        {
+            int broke = 0, chilledAfter = 0, chilledAsBefore = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = New("icewall,fusion", 1, seed); Next(g, 2, "strike", 1); Move(g); g.boss.Timer = 999; System.Array.Clear(g.ice, 0, 25); g.ev.Clear();
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
+                {
+                    if (j + d >= 25 || (d == 1 && j % 5 == 4) || !Rules.Across(g.boss.Wall, j, j + d)) continue;
+                    var c = GameCopy.Of(g); if (!Rules.SwapGems(c, j, j + d)) continue;
+                    var ev = new List<GameEvent>(); Settle(c, ev); if (!ev.Any(e => e.T == "megabreak")) continue;
+                    // the move ended (Settle waits for its tick) and nothing froze; the next quiet move chills again
+                    broke++; Assert.IsFalse(ev.Any(e => e.T == "frost"), "seed " + seed + " swap " + j + "+" + d); Assert.IsFalse(c.boss.WallFell);
+                    if (Move(c).Any(e => e.T == "frost" && e.Bool("chill"))) chilledAfter++;
+                }
+                // with the switch off a quiet move chills as it always did
+                var off = New("fusion", 1, seed); System.Array.Clear(off.ice, 0, 25); if (Move(off).Any(e => e.T == "frost" && e.Bool("chill"))) chilledAsBefore++;
+            }
+            Assert.Greater(broke, 3); Assert.Greater(chilledAfter, 0); Assert.Greater(chilledAsBefore, 20);
+        }
+
+        [Test]
+        public void EveryWordAboutWhiteoutNamesTheIceWallAndNeverDamage()
+        {
+            var d = Data.Bosses[1]; var trait = HeroesGame.BossTraits(d, true, false, false, true).First(t => t.Key == "mega").Value.Value;
+            string page = MenuText.MegaLine(d, 3, 0, false, true, false, false, true), all = page + trait + MenuText.DazeLine(d, true, true) + string.Join(" ", MenuText.Traits(d, 0, true)) + string.Join(" ", MenuText.BoardLines(d, true, true).Select(l => l.Text));
+            foreach (var s in new[] { page, trait }) { StringAssert.Contains("across the ice", s); StringAssert.Contains("3 layers", s.Replace("three", "3")); }
+            StringAssert.Contains("67%", page); StringAssert.Contains("an ability adds", page); StringAssert.Contains("while its ice wall stands", all); StringAssert.Contains("only breaking the ice wall stops it", all);
+            foreach (var bad in new[] { "while it charges to stop it", "marked square", "damage</b>" }) StringAssert.DoesNotContain(bad, all);
+            StringAssert.DoesNotContain("ice wall", MenuText.MegaLine(d, 0, 0, false) + MenuText.DazeLine(d, true)); StringAssert.DoesNotContain("Not drawn", SettingText.Help("icewall") + Data.LabSwitches.First(s => s.Key == "icewall").Text);
+        }
+
+        [Test]
+        public void EachStateOfTheIceWallHasItsOwnPictureAndLoudness()
+        {
+            Assert.AreEqual(3, new[] { 3, 2, 1 }.Select(IceWall.RestFrame).Distinct().Count()); Assert.Less(IceWall.RestFrame(1), VFX.FxArt.Flip(IceWall.Sheet).frames);
+            var k = Tuning<IceWallTuning>.I; Assert.AreEqual(Data.WallLayers + 1, k.loud.Length); Assert.AreEqual(k.loud.Length, k.shards.Length);
+            for (int i = 1; i < k.loud.Length; i++) { Assert.Greater(k.loud[i].x, k.loud[i - 1].x); Assert.Greater(k.loud[i].y, k.loud[i - 1].y); Assert.Greater(k.shards[i], k.shards[i - 1]); }
         }
         // ---- landing preview and loudness ladder ----
 

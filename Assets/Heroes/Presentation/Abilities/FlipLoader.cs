@@ -56,8 +56,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Lab 'fuselink': the three fusions (FusionFx).</summary>
         static readonly string[] fusions = { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" };
 
-        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive). <paramref name="fuse"/>: Lab 'fuselink' is on.</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false, bool fuse = false)
+        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive). <paramref name="fuse"/>: Lab 'fuselink' is on. <paramref name="wall"/>: Lab 'icewall' is on and this is its boss.</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false, bool fuse = false, bool wall = false)
         {
             var need = new HashSet<string>(always); if (fuse) need.UnionWith(fusions); var u = HeroHits.Looks;
             foreach (var kind in kinds)
@@ -66,7 +66,7 @@ namespace Heroes.Presentation.Abilities
                 if (cast.TryGetValue(kind, out var parts)) need.UnionWith(parts);
             }
             if (standUp) need.Add("flip-rise");
-            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own);
+            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own); if (wall) need.Add(IceWall.Sheet);
             return need;
         }
 
@@ -90,7 +90,7 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, StandUp(g), FuseOn(g))); }
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, StandUp(g), FuseOn(g), Rules.WallOn(g.lab, g.boss.D))); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }

@@ -114,6 +114,8 @@ namespace Heroes.VFX
             { "flip-tide-surge", new FlipSheet(2, 6, 12, 24, false, 6, true) },       // 432 x 144: High Tide's wave, foot melted away (BoardFx.Tide)
             { "flip-tide-crown", new FlipSheet(4, 3, 12, 20, false, 5, true, 7, 11) },  // 184 x 108: the splash Mirel's piece sits in, front half only (BuoyWater)
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
+            // a piece of the Rime Warden's ice wall, 208 x 128: it grows to frame 7, then loses a layer on 8 to 14, 15 to 21 and 22 to 29 (Boss/IceWall.cs steps through it)
+            { "flip-ice-wall", new FlipSheet(5, 6, 30, 20, false, 7) },
             // Lab 'fuselink': two special gems fused, simulated in Blender (Tools/flipbooks/fuse_sim.py, fuse_pack.py), played by FusionFx
             { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
             { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling

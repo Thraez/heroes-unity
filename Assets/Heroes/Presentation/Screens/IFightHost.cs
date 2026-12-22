@@ -126,7 +126,7 @@ namespace Heroes.Presentation
                 case FightCheat.DazeBoss:
                     // Rules.AddBreak with a full meter, also when the daze meter switch is off.
                     b.Brk = 0; g.vuln = Data.BrkMoves + 1; g.breaks++;
-                    bool held = Rules.MarksLeft(g) > 0; if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                    bool held = Rules.MarksLeft(g) > 0 || Rules.WallUp(g); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                     Ev(g, "break", e => e.Add("mega", b.Kind == "mega" && !held));
                     return true;
                 case FightCheat.MegaNext:
@@ -135,7 +135,7 @@ namespace Heroes.Presentation
                     b.Timer = System.Math.Max(1, b.D.Mega.T - (g.con.Contains("sooner") ? 1 : 0));
                     b.Target = -1;
                     if (Rules.Aimed(b)) foreach (var h in g.team) if (h.Hp > 0) { b.Target = h.Slot; break; }
-                    Rules.MarkCounter(g);
+                    b.Marks = null; b.Wall = -1; Rules.MarkCounter(g); Rules.RaiseWall(g);
                     return true;
                 case FightCheat.TimerToOne:
                     b.Timer = 1;

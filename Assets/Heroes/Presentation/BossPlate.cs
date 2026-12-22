@@ -307,6 +307,7 @@ namespace Heroes.Presentation
             int marks = Rules.MarksLeft(g); bool roots = Rules.RootsOn(g.lab, b.D);
             if (Rules.SpreadOn(g.lab, b.D)) { if (b.Kind == "mega" || Rules.EmberCount(g) > 0) Add((b.D.Mega.Name ?? "Mega") + ": " + (int)JsMath.Round(Rules.EmberShare(g) * 100) + "%", 0, false, "mega"); }   // Lab 'spread': the live share
             else if (marks > 0) Add("Clear " + marks + (roots ? marks == 1 ? " root" : " roots" : marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
+            else if (Rules.WallUp(g)) { int ice = b.MegaNeed - (int)b.Mdmg; Add("Ice wall: " + ice + (ice == 1 ? " layer left" : " layers left"), 1, false, "frost"); }   // Lab 'icewall'
             else if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             // its anger: a warning for the last five calm moves, then how much harder it hits for it
             int calm = Data.RageAfter + 1 - Rules.BossMoves(g);
@@ -585,7 +586,7 @@ namespace Heroes.Presentation
                 if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
             }
-            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D));
+            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D));
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
         }
@@ -612,7 +613,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
-        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false)
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false)
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
@@ -637,7 +638,7 @@ namespace Heroes.Presentation
                 string what = (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
-                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (spread ? "Every ember left on the board adds " + Pct(Data.SpreadHit) + "% of every hero's health; put them all out and it fizzles" : roots ? "Break every rooted gem to stop it. Each root left adds damage" : counter ? "Break the gem on every marked square to stop it. Each one left adds damage" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to stop it"));
+                Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (spread ? "Every ember left on the board adds " + Pct(Data.SpreadHit) + "% of every hero's health; put them all out and it fizzles" : wall ? "An ice wall rises with it. Swap across the ice: each link of that chain breaks one of its " + Data.WallLayers + " layers. Each layer left adds damage" : roots ? "Break every rooted gem to stop it. Each root left adds damage" : counter ? "Break the gem on every marked square to stop it. Each one left adds damage" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to stop it"));
             }
             if (list.Count == 0) Add("strike", "Boss", D.Line ?? "");
             return list;

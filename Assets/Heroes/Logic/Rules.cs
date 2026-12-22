@@ -120,15 +120,55 @@ namespace Heroes.Logic
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
-            b.Marks = null; if (mega) MarkCounter(g);
+            b.Marks = null; b.Wall = -1; if (mega) { MarkCounter(g); RaiseWall(g); }
         }
         /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
         public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
         /// <summary>This boss's mega is stopped by clearing squares, not by damage: the boss counter, or the Colossus's roots.</summary>
-        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !SpreadOn(lab, d) || RootsOn(lab, d);
+        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !SpreadOn(lab, d) && !WallOn(lab, d) || RootsOn(lab, d);
         /// <summary>Lab 'spread': the Cinder Swarm's embers spread every move and feed Wildfire (the one boss whose sweeps light
         /// embers). It takes the place of the boss counter and of damage to break Wildfire.</summary>
         public static bool SpreadOn(Lab lab, BossDef d) => lab != null && d != null && lab.spread && d.Embers > 0;
+        /// <summary>Lab 'icewall': this boss's mega is an ice wall that only a swap across it can crack (the Rime Warden, the one
+        /// boss that chills gems). It takes the place of the boss counter, of damage to break the mega, and of Chill meanwhile.</summary>
+        public static bool WallOn(Lab lab, BossDef d) => lab != null && d != null && lab.icewall && d.ChillThaw > 0;
+        /// <summary>The ice wall is standing: Whiteout is charging and not stopped.</summary>
+        public static bool WallUp(Game g) { var b = g.boss; return b != null && b.Wall >= 0 && b.Kind == "mega" && !b.Broken; }
+        /// <summary>Do these two neighbouring cells lie on either side of the line? Lines 0 to 3 stand right of that column, 4 to 7
+        /// under row 0 to 3.</summary>
+        public static bool Across(int line, int a, int b)
+        {
+            int lo = Math.Min(a, b); if (line < 0 || !GemAdj(a, b)) return false;
+            return line < Gemc - 1 ? Math.Abs(a - b) == 1 && lo % Gemc == line : Math.Abs(a - b) == Gemc && lo / Gemc == line - (Gemc - 1);
+        }
+        /// <summary>How many swaps across this line would go now: a match, or two specials with Special fusion.</summary>
+        public static int LinePlays(Game g, int line)
+        {
+            int n = 0; var G = g.gems;
+            for (int a = 0; a < G.Length; a++) foreach (int b in new[] { a + 1, a + Gemc })
+                {
+                    if (b >= G.Length || !Across(line, a, b) || FixedCell(g, a) || FixedCell(g, b)) continue;
+                    if (g.lab.fusion && g.sg[a] != 0 && g.sg[b] != 0) { n++; continue; }
+                    int t = G[a]; G[a] = G[b]; G[b] = t; if (FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count > 0) n++; t = G[a]; G[a] = G[b]; G[b] = t;
+                }
+            return n;
+        }
+        // The wall rises on a random line that has a swap across it right now, so the threat can be answered from the board it
+        // comes on. With none anywhere (a badly frozen board) any line will do: there are more moves to come.
+        public static void RaiseWall(Game g)
+        {
+            var b = g.boss; if (!WallOn(g.lab, b.D)) return;
+            var l = new List<int>(); for (int i = 0; i < Gemc - 1 + g.GR - 1; i++) if (LinePlays(g, i) > 0) l.Add(i);
+            b.Wall = l.Count > 0 ? l[Pick(g, l.Count)] : Pick(g, Gemc - 1 + g.GR - 1); b.Mdmg = 0; b.MegaNeed = WallLayers;
+            Ev(g, E("wall").Add("op", "rise").Add("line", b.Wall).Add("n", b.MegaNeed));
+        }
+        // One link of a chain that a swap across the wall began: a layer goes. The last one stops the mega and dazes the boss.
+        static void CrackWall(Game g)
+        {
+            var b = g.boss; if (!WallUp(g)) return; b.Mdmg++; int left = b.MegaNeed - (int)b.Mdmg;
+            Ev(g, E("wall").Add("op", "crack").Add("line", b.Wall).Add("n", left));
+            if (left <= 0) { b.Broken = b.WallFell = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("wall", true)); }
+        }
         static bool IsEmber(Piece p) => p != null && p.K == "ember";
         /// <summary>The embers on the board.</summary>
         public static int EmberCount(Game g) { int n = 0; if (g.piece != null) foreach (var p in g.piece) if (IsEmber(p)) n++; return n; }
@@ -409,7 +449,7 @@ namespace Heroes.Logic
             if (k == "mega")
             {
                 g.megaLanded++;
-                double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : -1;   // the share of the marks not cleared
+                double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : b.Wall >= 0 ? 1 - b.Mdmg / b.MegaNeed : -1;   // the share of the marks not cleared
                 double share = spread ? EmberShare(g) : -1;   // Lab 'spread': a share of full health for each ember left
                 if (spread) BurnOut(g);
                 if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, share >= 0 ? x.Max * share : left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
@@ -508,7 +548,7 @@ namespace Heroes.Logic
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
-                bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
+                bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D) || WallUp(g);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
                 if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                 Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
             }
@@ -542,7 +582,7 @@ namespace Heroes.Logic
             if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
-            if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D)) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D) && !WallOn(g.lab, b.D)) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
             return d;
@@ -1129,11 +1169,11 @@ namespace Heroes.Logic
             foreach (var u in g.burns.ToList()) { if (g.stage != stage) break; u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
             if (g.stage != stage) return;   // nor does the rest of the tick: the next boss gets its full opening wait
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
-            var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
+            var b = g.boss; bool fell = b.WallFell; b.WallFell = false; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (SpreadOn(g.lab, b.D) && !(b.Kind == "mega" && b.Timer <= 1)) SpreadEmbers(g);   // every move but the one Wildfire lands on
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
             else if (RootsOn(g.lab, b.D)) GrowRoot(g);
-            else if (b.D.ChillThaw > 0)
+            else if (b.D.ChillThaw > 0 && !WallUp(g) && !fell)
             {
                 // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
                 var cells = IceRandom(g, 1, b.D.ChillThaw);
@@ -1251,7 +1291,7 @@ namespace Heroes.Logic
             bool extra = !step && FreeSwapReady(g), second = g.pair; if (extra) { OpenFreeSwap(g); free = true; }
             if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
-            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b));
             if (step) HeroStepEvent(g, a, b, free);
             if (g.hpc != null) Buoys(g);
             return true;
@@ -1484,7 +1524,7 @@ namespace Heroes.Logic
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
                     if (at >= 0) born.Add((at, gr.K, gr.Cells.Count >= 5 ? 2 : 1));
                 }
-            CounterClear(g, gone);
+            CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
