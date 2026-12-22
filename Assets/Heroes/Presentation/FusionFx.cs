@@ -80,7 +80,7 @@ namespace Heroes.Presentation
             burstAt = pull + (fast ? k.fast.y : k.hush); fallAt = Mathf.Max(burstAt + 0.1f, fast ? k.fast.z : k.fall);
             mid = (HeroesFx.Cell(a) + HeroesFx.Cell(b)) / 2; t = 0; playing = true; burst = falling = false;
             atBurst.Clear(); atFall.Clear(); landings.Clear(); Array.Clear(hidden, 0, 25);
-            Shown = before; before = null; hidden[a] = hidden[b] = true;
+            Shown = before; before = null; hidden[a] = hidden[b] = true; fx.Board.DropReach(a, b);
             Pull(k, pull);
         }
 

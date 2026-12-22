@@ -590,7 +590,7 @@ namespace Heroes.Presentation
             var d = go.AddComponent<HeroesFx>();
             d.game = game; d.S = stage; I = d;
             if (stage != null) stage.IsPaused = () => d.game != null && d.game.Paused;   // effects stop with the game
-            HeroesAudio.IsPaused = () => d != null && d.game != null && d.game.Paused; HeroesAudio.PlayMusic(MusicId.Menu);   // fight sounds stop with the game; the app opens on the menus
+            Haptics.Paused = () => d != null && d.game != null && d.game.Paused; HeroesAudio.IsPaused = () => d != null && d.game != null && d.game.Paused; HeroesAudio.PlayMusic(MusicId.Menu);   // fight sounds stop with the game; the app opens on the menus
             d.Numbers = new DamageNumbers(d);
             d.Board = new BoardFx(d);
             d.Cine = new CutsceneDirector(d);
@@ -679,6 +679,7 @@ namespace Heroes.Presentation
         void PlayInner(GameEvent e)
         {
             var tk = Tuning<HeroesFxTuning>.I;
+            if (e.T == "fusion") Haptics.Hit(5);   // very high: next to the fusion case below
             switch (e.T)
             {
                 case "match":
@@ -690,16 +691,16 @@ namespace Heroes.Presentation
                         mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
                         matchesThisFrame.Add(mi);
                         Board.Match(e);
-                        HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f));
+                        HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f)); Haptics.Match(mi.n, Mathf.Max(1, e.Int("chain")));
                         break;
                     }
-                case "blast": if (!Fuse.Blast(e)) Board.Blast(e); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
+                case "blast": if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
                 case "spell": Board.Spell(e); break;
                 case "primed": Board.Primed(e.Ints("cells")); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
-                case "born": Board.Born(e.Int("j"), e.Int("kind")); break;
+                case "born": Board.Born(e.Int("j"), e.Int("kind")); Haptics.Hit(e.Int("kind") == 2 ? 4 : 3); break;
                 case "stash": if (e.Has("cell")) Abilities.StashSig.Placed(e.Int("cell")); break;
-                case "swap": Numbers.NewRun(); Board.Swap(e.Int("a"), e.Int("b")); HeroesAudio.Play(SoundId.GemSwap); break;
+                case "swap": Numbers.NewRun(); Board.Swap(e.Int("a"), e.Int("b")); HeroesAudio.Play(SoundId.GemSwap); Haptics.Hit(1); break;
                 case "shuffle": Board.Shuffle(); HeroesAudio.Play(SoundId.BoardClear, 1, 0.7f); break;
                 case "fusion": if (!Fuse.Playing) Board.Fusion(e.Int("a"), e.Int("b"), e.Str("what")); break;
                 case "thaw": Board.Thaw(); break;
@@ -749,7 +750,7 @@ namespace Heroes.Presentation
                         // a sweep takes each health bar down as its own hero is hit; before, all five waited for the last one and fell at once
                         if (attackSweep && kind != "drain") for (int s = 0; s < 5; s++) HoldHero(s, land + attackStagger * s + 0.02f);
                         else HoldTeam(land + (attackSweep ? Mathf.Max(tk.holdAfter.x, 4 * attackStagger + 0.07f) : tk.holdAfter.y));
-                        if (mega) S.After(land, () => HeroesAudio.Play(SoundId.MegaImpact), true);
+                        if (mega) S.After(land, () => { HeroesAudio.Play(SoundId.MegaImpact); Haptics.Hit(Tuning<HapticsTuning>.I.hit.y); }, true);
                         break;
                     }
                 case "frost":
@@ -1057,7 +1058,7 @@ namespace Heroes.Presentation
                 if (shieldGone) ShieldBreak(s);
                 Rares.Hurt(s, w);
                 Numbers.HeroHitFull(s, d, blocked, lost, w, mega, down);
-                if (!mega && delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f));
+                if (!mega && delay > 0) HeroesAudio.BossHit(w, HeroesAudio.PanFor(s / 4f)); if (blocked > 0) HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f)); if (d > 0) { HeroesAudio.Play(SoundId.HeroHurt, 1, 1, HeroesAudio.PanFor(s / 4f)); Haptics.Hit(Tuning<HapticsTuning>.I.hit.x); }
             }, true);
         }
 
