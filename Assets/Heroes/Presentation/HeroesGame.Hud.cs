@@ -182,7 +182,9 @@ namespace Heroes.Presentation
                         if (!what.StartsWith("Prism + prism", System.StringComparison.OrdinalIgnoreCase)) { s = what + "!"; t = 1.1f; }
                         break;
                     }
-                case "megabreak": s = e.Bool("wall") ? "The ice wall is down! The boss is dazed" : e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
+                case "megabreak":
+                    if (e.Bool("wall")) break;   // the ice wall: BROKEN and the dazed tag say it
+                    s = e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = e.Bool("embers") ? "No embers left! Wildfire fizzles, the swarm is dazed" : "The mega fizzles"; t = e.Bool("embers") ? 1.3f : 1.1f; break;
                 case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
                 case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 || Rules.WallUp(g) ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
@@ -203,9 +205,8 @@ namespace Heroes.Presentation
                         s = FirstTime("veil") ? "Veil: " + what + " (the fullest bar's colour)" : "Veil: " + what; t = 1.4f; break;
                     }
                 case "frost":
-                    // chill: on a move with no attack one gem ices over; said once a fight, since it comes nearly every move. Not in the move that brought the
-                    // ice wall down (Lab 'icewall'): that news stays up, and the next chill says it
-                    if (e.Bool("chill") && !(g.boss != null && g.boss.Broken && Rules.WallOn(g.lab, g.boss.D)) && FirstTime("chill"))
+                    // chill: on a move with no attack one gem ices over; said once a fight, since it comes nearly every move
+                    if (e.Bool("chill") && FirstTime("chill"))
                     {
                         int thaw = g.boss != null && g.boss.D != null ? g.boss.D.ChillThaw : 0;
                         s = "Chill: one gem iced" + (thaw > 0 ? " for " + thaw + (thaw == 1 ? " move" : " moves") : "") + " on every quiet move"; t = 1.5f;

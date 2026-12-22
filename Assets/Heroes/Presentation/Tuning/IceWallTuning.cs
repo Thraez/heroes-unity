@@ -27,6 +27,8 @@ namespace Heroes.Presentation
         [Tooltip("Flying shards of the same four.")] public int[] shards = { 8, 14, 24, 40 };
         [Tooltip("Seconds from the last layer to the boss breaking, so the wall is seen to go first.")] public float bossBreaksAfter = 0.34f;
 
+        [Tooltip("Seconds the word SMASHED! stands when one chain broke all three. The boss breaks when it is gone.")] public float smashed = 0.7f;
+
         [Header("Whiteout lands")]
         [Tooltip("Seconds its pieces fly to the target.")] public float fly = 0.3f;
         [Tooltip("Pieces that fly: at least, and more for each layer left.")] public Vector2Int flying = new Vector2Int(5, 4);

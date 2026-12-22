@@ -47,6 +47,10 @@ namespace Heroes.Presentation
         /// <summary>The last wall that fell lost all its layers to one chain.</summary>
         public bool InOneChain { get; private set; }
 
+        /// <summary>Seconds from the event of the last layer to the boss breaking. After one chain through all three the word on the
+        /// board is gone first, so it never stands beside BROKEN.</summary>
+        public float BossBreaksAfter => (InOneChain ? K.strike + K.smashed + 0.05f : K.bossBreaksAfter) * Pace;
+
         public IceWall(HeroesFx fx) { this.fx = fx; }
 
         public void Reset()
@@ -70,7 +74,7 @@ namespace Heroes.Presentation
             {
                 case "wall":
                     if (e.Str("op") == "rise") { waiting = e.Int("line"); swingAt = -1; swung = false; }
-                    else { blow = true; blowLeft = e.Int("n"); }
+                    else { blow = true; blowLeft = e.Int("n"); chainCracks++; if (blowLeft <= 0) InOneChain = chainCracks >= Data.WallLayers; }
                     break;
                 case "swap":
                     chainCracks = 0; mine = G.res != null && G.res.Cross; other = !mine && Rules.WallUp(G); otherLinks = false;
@@ -187,8 +191,8 @@ namespace Heroes.Presentation
         void Blow(IceWallTuning k)
         {
             if (Shown <= 0 || root == null || leaveAt >= 0) return;
-            int left = blowLeft, layer = Mathf.Clamp(Data.WallLayers - 1 - left, 0, 2); chainCracks++; Shown = left; mine = true;
-            bool last = left <= 0, all = last && chainCracks >= Data.WallLayers; if (last) InOneChain = all;
+            int left = blowLeft, layer = Mathf.Clamp(Data.WallLayers - 1 - left, 0, 2); Shown = left; mine = true;
+            bool last = left <= 0, all = last && InOneChain;
             float hit = through;
             if (Now - breachAt > 60 || breachAt < riseAt)
             {
@@ -224,7 +228,7 @@ namespace Heroes.Presentation
                     var b = Fx.Shards(Pale, k.light).Count(k.shards[step]); b.sizeMin = 20; b.sizeMax = 36 + 12 * step; b.speedMin = 200; b.speedMax = 520 + 180 * step;
                     Fx.EmitAt(FxLayer.BoardFx, where, b.Art("rime-shard", 1.1f), k.shards[step]);
                 }
-                if (all) fx.Numbers.Pop("SMASHED!", new Vector2(Mathf.Clamp(middle.x, 370, 710), middle.y), Color.white, 120, 1.1f, 60);
+                if (all) fx.Numbers.Pop("SMASHED!", new Vector2(Mathf.Clamp(middle.x, 370, 710), middle.y), Color.white, 120, k.smashed * Pace, 60);
             }, true);
         }
 

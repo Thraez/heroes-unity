@@ -774,7 +774,7 @@ namespace Heroes.Presentation
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak":
-                    if (e.Bool("wall")) S.After(Tuning<IceWallTuning>.I.bossBreaksAfter * (CutsceneDirector.FastMode ? 0.5f : 1), Boss.MegaBreak, true);   // the wall is seen to go first
+                    if (e.Bool("wall")) { var hit = G.boss; S.After(Wall.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the wall is seen to go first
                     else Boss.MegaBreak();
                     break;
                 case "megafizz": Boss.Fizz(); break;
