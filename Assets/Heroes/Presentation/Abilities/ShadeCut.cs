@@ -33,7 +33,7 @@ namespace Heroes.Presentation.Abilities
             foreach (int j in cells)
             {
                 if (j < 0 || j >= 25) continue;
-                var sh = new Shade { cell = j, turn = (n % 2 == 0 ? 1 : -1) * 34 + Fx.Rand(-5, 5) }; var at = HeroesFx.Cell(j); float late = 0.015f * n++;
+                var sh = new Shade { cell = j, turn = 34 + Fx.Rand(-4, 4) }; var at = HeroesFx.Cell(j); float late = 0.015f * n++;
                 float life = 1.6f;
                 sh.it = Fx.Flip(FxLayer.BoardFx, Sheet, at + new Vector2(0, Up), Size, life, null, 0, 1, 0, false, (it, gfx, _) =>
                 {
@@ -42,7 +42,7 @@ namespace Heroes.Presentation.Abilities
                     if (sh.goAt < 0 && it.age > 1.2f) sh.goAt = it.age;   // something else took the gem first
                     float up = Ease.OutCubic(Mathf.Clamp01(it.age / 0.07f)), gone = sh.goAt < 0 ? 0 : Mathf.Clamp01((it.age - sh.goAt) / 0.16f);
                     // whole while the space is empty; once the gem lies in it, thin enough to see its colour
-                    float a = Mathf.Lerp(1, 0.62f, Mathf.Clamp01((it.age - Land * 0.7f) / 0.08f)) * up * (1 - gone);
+                    float a = Mathf.Lerp(1, 0.5f, Mathf.Clamp01((it.age - Land * 0.7f) / 0.08f)) * up * (1 - gone);
                     if (!calm) it.rt.localScale = new Vector3(Mathf.Lerp(1.25f, 1, up) * (1 + 0.25f * gone), Mathf.Lerp(0.7f, 1, up) * (1 + 0.25f * gone), 1);
                     gfx.color = new Color(1, 1, 1, a); if (gone >= 1) it.age = it.life;
                 });
@@ -81,7 +81,7 @@ namespace Heroes.Presentation.Abilities
             var dir = new Vector2(Mathf.Cos(turn * Mathf.Deg2Rad), Mathf.Sin(turn * Mathf.Deg2Rad));
             for (int i = 0; i < 2; i++)
             {
-                bool edge = i == 1; float len = edge ? 250 : 290, wide = edge ? 13 : 46; var col = edge ? Pale : Violet;
+                bool edge = i == 1; float len = edge ? 270 : 310, wide = edge ? 9 : 30; var col = edge ? Pale : Violet;
                 var it0 = FxStage.I.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Streak), at, new Vector2(calm ? len : 1, wide), Fx.Hdr(col, 0), FxMat.Add(1.25f), 0.34f, (it, p) =>
                 {
                     float run = calm ? 1 : Ease.OutCubic(Mathf.Clamp01(it.age / 0.08f)), thin = Ease.InQuad(Ease.Win(p, 0.35f, 1));
@@ -105,13 +105,13 @@ namespace Heroes.Presentation.Abilities
                     if (!calm)
                     {
                         // the upper half slides off along the cut, the lower drops away, both tipping over
-                        float k = Ease.OutCubic(p); rt.anchoredPosition = off * side * (8 + 34 * k) + way * side * 46 * k + Vector2.down * 90 * p * p;
+                        float k = Ease.OutCubic(p); rt.anchoredPosition = off * side * (8 + 34 * k) + way * side * 30 * k + Vector2.down * 90 * p * p;
                         rt.localRotation = Quaternion.Euler(0, 0, -side * 26 * k);
                     }
                     parts[i].color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.45f, 1)));
                 }
             }, 0, true);
-            for (int i = 0; i < 2; i++) parts[i] = HalfGem.New(g.rt, gem, 176, off * (i == 0 ? 1 : -1));
+            for (int i = 0; i < 2; i++) { parts[i] = HalfGem.New(g.rt, gem, 176, off * (i == 0 ? 1 : -1)); if (calm) parts[i].rectTransform.anchoredPosition = off * (i == 0 ? 9 : -9); }
         }
     }
 

@@ -14,7 +14,7 @@ namespace Heroes.Presentation.Abilities
     {
         const float Edge = 0.60f;   // the moon's edge in a cell of flip-corona, share of the half cell (corona.py)
         readonly CineShot s; readonly ShatterTuning u; readonly FxItem group; readonly Image night, disc; readonly bool calm;
-        Vector2 at; float size, light, hitAt = -1, goAt = -1;
+        readonly FxItem corona; Vector2 at; float size, light, hitAt = -1, goAt = -1;
 
         /// <summary>The colour is banned, so the moon ends as its sign on the boss plate. False: it only fades.</summary>
         public bool Sign;
@@ -32,10 +32,10 @@ namespace Heroes.Presentation.Abilities
             float wide = HeroesFx.Cell(1).x - HeroesFx.Cell(0).x;
             night = SiphonSig.Part(group.rt, null, Mid, Vector2.one * wide * 5, Color.clear, FxMat.Alpha());
             disc = SiphonSig.Part(group.rt, FxArt.Get("dusk-moon"), Mid, Vector2.one * u.moonSize, Color.clear, FxMat.Alpha());
-            Fx.Flip(FxLayer.BoardFx, "flip-corona", Mid, u.moonSize / Edge, u.shellMaxLife + 2, null, 0, u.coronaBright, 0, true, (it, g, _) =>
+            corona = Fx.Flip(FxLayer.BoardFx, "flip-corona", Mid, u.moonSize / Edge, u.shellMaxLife + 2, null, 0, u.coronaBright, 0, true, (it, g, _) =>
             {
                 if (group == null || !group.Alive) { g.color = Color.clear; it.age = it.life; return; }
-                it.rt.anchoredPosition = at; it.rt.sizeDelta = Vector2.one * size / Edge; g.color = new Color(1, 1, 1, light);
+                Lay(it, g);
             });
         }
 
@@ -44,6 +44,8 @@ namespace Heroes.Presentation.Abilities
 
         /// <summary>The gems break, or there is nothing to wait for: it leaves.</summary>
         public void Go() { if (goAt < 0 && group.Alive) goAt = group.age; }
+
+        void Lay(FxItem it, FlipGraphic g) { it.rt.anchoredPosition = at; it.rt.sizeDelta = Vector2.one * size / Edge; g.color = new Color(1, 1, 1, light); }
 
         void Tick(FxItem it, float _)
         {
@@ -71,15 +73,16 @@ namespace Heroes.Presentation.Abilities
                 }
                 else
                 {
-                    // it draws in first and only then flies, so it is small before it passes a face
-                    size = Mathf.Lerp(u.moonSize, u.moonSign, Ease.OutCubic(Mathf.Clamp01(p * 1.25f))); float q = Ease.InOutSine(Mathf.Clamp01((p - 0.2f) / 0.8f));
-                    at = SiphonSig.Bez(Mid, Vector2.Lerp(Mid, Plate, 0.5f) + new Vector2(-300, 0), Plate, q);
+                    // it draws in first and only then flies, small, up the gap between the second and the third hero
+                    size = Mathf.Lerp(u.moonSize, u.moonSign, Ease.OutCubic(Mathf.Clamp01(p * 1.7f))); float q = Ease.InOutSine(Mathf.Clamp01((p - 0.35f) / 0.65f));
+                    at = SiphonSig.Bez(Mid, Vector2.Lerp(Mid, Plate, 0.5f) + new Vector2(-60, 0), Plate, q);
                     if (p >= 1) size *= 1 + 0.35f * Mathf.Exp(-(t - take) * 12);
                 }
                 face *= left; light *= left;
             }
             night.color = new Color(u.moonNight.r, u.moonNight.g, u.moonNight.b, u.moonNight.a * dark);
             disc.rectTransform.anchoredPosition = at; disc.rectTransform.sizeDelta = Vector2.one * size; disc.color = new Color(1, 1, 1, face * (goAt >= 0 ? 1 : u.moonAlpha));
+            if (corona != null && corona.Alive && corona.data is FlipGraphic lit) Lay(corona, lit);   // it may have had its turn before the moon moved
         }
 
         /// <summary>Left of the ban text on the boss plate, where the knot goes without a moon.</summary>
