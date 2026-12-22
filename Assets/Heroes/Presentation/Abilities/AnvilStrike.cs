@@ -58,7 +58,7 @@ namespace Heroes.Presentation.Abilities
             S.After(hit, () =>
             {
                 var top = at + new Vector2(0, 30);
-                Fx.Glow(FxLayer.BoardFx, top, hot, 300, 0.26f, 1.2f);
+                Fx.Glow(FxLayer.BoardFx, top, hot, 240, 0.2f, 0.6f);
                 if (calm) return;
                 var s = Fx.Sparks(Color.white, hot); s.count = ElementFx.Bits(26); s.angle = 90; s.arc = 170; s.speedMin = 260; s.speedMax = 980; s.gravity = 1900; s.sizeMin = 9; s.sizeMax = 18; s.lifeMin = 0.3f; s.lifeMax = 0.6f; s.intensity = 2f; s.real = true;
                 Fx.Emit(FxLayer.Travel, top, s);

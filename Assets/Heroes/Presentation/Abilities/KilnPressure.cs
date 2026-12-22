@@ -34,25 +34,31 @@ namespace Heroes.Presentation.Abilities
 
         public override void Impact(CineShot s, GameEvent sp)
         {
-            if (KilnProp.Stand(s.fx, s.slot, 0.01f) == null) Glow(s.fx, s.slot, 1f);
+            var kiln = KilnProp.Stand(s.fx, s.slot, 0.01f);
+            if (kiln == null) Glow(s.fx, s.slot, 1f);
             else
             {
+                // the jolt throws its crown open and it breathes fire once, over the dimmed stage; the three doors stay cold
+                kiln.Puff();
+                Fx.Glow(FxLayer.Impact, kiln.Mouth, hot, 420, 0.45f, 0.7f);
+                Fx.Flip(FxLayer.Impact, "flip-fire-burst", kiln.Mouth + new Vector2(0, 26), 250, 0.5f, null, 0, 1f, 0, true);
                 // it lands: dust and grit off the ledge to both sides, and coals shaken out of it
-                var at = HeroesFx.CardFeet(s.slot) + new Vector2(-34, -14);
+                var at = HeroesFx.CardFeet(s.slot) + new Vector2(-24, -14);
                 if (!s.Calm)
                 {
                     foreach (int side in new[] { -1, 1 })
                     {
-                        var d = new FxBurst { count = 5, lifeMin = 0.35f, lifeMax = 0.65f, speedMin = 90, speedMax = 330, sizeMin = 40, sizeMax = 84, angle = side > 0 ? 14 : 166, arc = 30, radius = 26, drag = 0.12f, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.52f, 0.42f, 0.38f, 0.8f), new Color(0.36f, 0.28f, 0.27f, 0.8f));
+                        var d = new FxBurst { count = 5, lifeMin = 0.35f, lifeMax = 0.65f, speedMin = 90, speedMax = 330, sizeMin = 40, sizeMax = 84, angle = side > 0 ? 14 : 166, arc = 30, radius = 26, drag = 0.12f, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.52f, 0.42f, 0.38f, 0.5f), new Color(0.36f, 0.28f, 0.27f, 0.5f));
                         Fx.Emit(FxLayer.BoardFx, at, s.Ruled(d.Art("fx-dust", 1f)));
                     }
-                    var c = new FxBurst { count = 14, lifeMin = 0.4f, lifeMax = 0.8f, speedMin = 160, speedMax = 520, sizeMin = 12, sizeMax = 26, angle = 90, arc = 150, gravity = 1300, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
-                    Fx.Emit(FxLayer.BoardFx, at, s.Ruled(c));
+                    var c = new FxBurst { count = 24, lifeMin = 0.4f, lifeMax = 0.9f, speedMin = 200, speedMax = 700, sizeMin = 14, sizeMax = 30, angle = 90, arc = 130, gravity = 1300, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
+                    Fx.Emit(FxLayer.Impact, kiln.Mouth, s.Ruled(c));
                 }
                 s.fx.FigureGlow(s.slot, hot, 0.5f, p => 0.7f * Ease.Bump(p, 0.2f), 1f, false, true, 1.2f);
                 s.S.Shake(3, Vector2.down); s.S.HitStop(1);
             }
-            s.S.PostPulse(0.4f); AbilityNotes.Show(s, sp);
+            if (!s.Calm) s.S.PostPulse(0.4f);
+            AbilityNotes.Show(s, sp);
         }
 
         // ------------------------------------------------------------------ after the cast (Ramps routes the rules' ramp events here)
@@ -120,7 +126,7 @@ namespace Heroes.Presentation.Abilities
             {
                 int side = i % 2 == 0 ? 1 : -1; float wide = (250 + 85 * n) * (i == 0 ? 1 : 0.8f);
                 // its head is at the top of the cell at frame 8 of 12, which has to be the moment it reaches the boss
-                var jet = Fx.Flip(FxLayer.Impact, "flip-kiln-jet", from, wide, fly * 12 / 7f + 0.12f, null, 0, 1f, i * gap, true, (it, g, p) =>
+                var jet = Fx.Flip(FxLayer.Impact, "flip-kiln-jet", from, wide, fly * 12 / 7f + 0.12f, null, 0, i == 0 ? 1f : 0.5f, i * gap, true, (it, g, p) =>
                 {
                     var way = fx.BossCentre - from; it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg - 90);
                     it.rt.sizeDelta = new Vector2(wide, way.magnitude * 1.16f); it.rt.localScale = new Vector3(side, 1, 1);
@@ -140,9 +146,9 @@ namespace Heroes.Presentation.Abilities
         {
             var S = FxStage.I; if (S == null) return;
             var at = fx.BossCentre + spots[k]; var way = (at - from).normalized;
-            Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 300 + 60 * k, 0.55f * f, null, 40 * k, 1.05f, 0, true);
+            Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 300 + 60 * k, (0.5f - 0.09f * k) * f, null, 40 * k, 0.85f, 0, true);
             Fx.Emit(FxLayer.Impact, at, Coals(6 + 3 * k, 300, 900, 1500));
-            S.Shake(2 + k / 2, way); S.PostPulse(0.4f);
+            S.Shake(2 + k / 2, way);
             HeroesAudio.Play(SoundId.Blast, 0.85f + 0.12f * k, 0.8f);
             var view = fx.Boss != null ? fx.Boss.View : null; int side = k % 2 == 0 ? 1 : -1;
             if (view != null) view.Key(new BossPose { dx = 16 * side, dy = 14 + 6 * k, rot = 2.5f * side }, 0.03f, 0.02f, 0.12f);
@@ -160,12 +166,18 @@ namespace Heroes.Presentation.Abilities
             if (n >= 3 && !calm)
             {
                 // full: a second blast stands behind the first, turned across it, so it fills the stage
-                var back = Fx.Flip(FxLayer.Impact, "flip-cast-fire", at, 880, 0.8f * f, null, 68, 0.8f, 0.03f, true); if (back != null) fx.BehindFigures(back);
+                var back = Fx.Flip(FxLayer.Impact, "flip-cast-fire", at, 940, 0.8f * f, null, 68, 0.45f, 0.06f, true); if (back != null) fx.BehindFigures(back);
             }
             if (!HeroHits.Play(HeroHits.Looks.vessa, at, way, big)) BandShot.Burst(FxLayer.Impact, at, "ember-burst", 0, 520 * big, 0.6f);
+            if (n >= 2)
+            {
+                // the heart of so much fire is white: ember red laid under the number keeps the number readable and the fire orange
+                float peak = n == 2 ? 0.4f : 0.62f; var pos = at + Tuning<DamageNumbersTuning>.I.bigNumber.offset + u.numberBackingOffset; var red = new Color(0.5f, 0.1f, 0.02f);
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), pos, new Vector2(760, 460), Fx.Hdr(red, peak), FxMat.Alpha(), 0.5f, (it, p) => { it.rt.SetAsLastSibling(); it.img.color = Fx.Hdr(red, peak * (1 - Ease.Win(p, 0.5f, 1))); }, 0, true);
+            }
             NukeSig.NumberBacking(at, u);
-            S.Shake(n == 0 ? 3 : n < 3 ? 4 : 5, way); S.HitStop(n == 0 ? 2 : n < 3 ? 3 : 4); bend?.Invoke(); bend = null;
-            S.PostPulse(0.45f + 0.18f * n);
+            S.Shake(n == 0 ? 3 : n < 3 ? 4 : 5, way); S.HitStop(n == 0 ? 2 : 3); bend?.Invoke(); bend = null;
+            if (!calm) S.PostPulse(0.35f + 0.06f * n);   // more bloom than this and the fire on the boss is one white patch
             if (n > 0 && view != null) S.After(u.litDelay, () => NukeSig.BossLit(view.Targets, u));
             if (calm) return;
             Fx.Emit(FxLayer.Impact, at, Coals(8 + 9 * n, 250 + 60 * n, 700 + 260 * n, 1700));
@@ -176,7 +188,7 @@ namespace Heroes.Presentation.Abilities
                 S.Punch(at, u.punch * (0.4f + 0.25f * n));
                 if (view != null) view.Key(new BossPose { dx = way.x * u.bossPush * (0.5f + 0.3f * n), dy = way.y * u.bossPush * 0.2f * n, rot = -Mathf.Sign(way.x) * u.bossPushTurn * (0.5f + 0.25f * n) }, 0.05f, 0.08f, 0.45f);
             }
-            if (n >= 2) { NukeSig.FlameTongues(at, way, u); Fx.Flash(u.heat, u.flashAlpha * (n - 1) / 2f); }
+            if (n >= 2) { NukeSig.FlameTongues(at, way, u); Fx.Flash(u.heat, u.flashAlpha * 0.2f * (n - 1)); }
             var smoke = Fx.Smoke(u.smokeColour); smoke.count = ElementFx.Bits(2 + 2 * n); smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity; smoke.real = true;
             S.After(0.14f, () => Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke.Art("fx-smoke", 1f)), true);
         }

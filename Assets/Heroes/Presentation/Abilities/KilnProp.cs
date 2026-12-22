@@ -18,7 +18,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Width of a cell on the canvas (144 x 184). Her face starts well over the crown.</summary>
         const float Width = 196, Height = Width * 184 / 144f, DropFrom = 230;
         /// <summary>Where its foot stands against the hero's feet.</summary>
-        static readonly Vector2 Foot = new Vector2(-34, -24);
+        static readonly Vector2 Foot = new Vector2(-24, -24);
         static readonly Color Heat = new Color(1f, 0.42f, 0.1f);
         /// <summary>Middle of each door and the open crown, as shares of the cell from its bottom.</summary>
         static readonly float[] Door = { 0.215f, 0.415f, 0.585f };
@@ -28,7 +28,7 @@ namespace Heroes.Presentation.Abilities
         HeroesFx fx; Hero hero; int slot; RectTransform rt; Image shade, glow; KilnCells body, fire; ParticleSystem embers;
         readonly float[] lit = new float[3], flare = new float[3];
         readonly List<(int n, float at)> waiting = new List<(int, float)>();   // blasts counted whose place on the board is not known yet
-        int coming, shown, left = 3, openN; float age, dropFor, bump, openAge = -1, openWind, openPour, leaveAge = -1, heldTo; bool fast;
+        int coming, shown, left = 3, openN; float age, dropFor, bump, openAge = -1, puffAge = 9, openWind, openPour, leaveAge = -1, heldTo; bool fast;
 
         static bool Calm => ElementFx.Calm;
         public static bool Usable => FxArt.Usable("flip-kiln");
@@ -133,6 +133,9 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ the end
 
+        /// <summary>The crown jumps open for a moment and falls shut again.</summary>
+        public void Puff() => puffAge = 0;
+
         /// <summary>The crown swings open: it crouches, stands wide open after <paramref name="wind"/> seconds and pours for <paramref name="pour"/>, then goes out and sinks.</summary>
         public void Open(int n, float wind, float pour)
         {
@@ -143,7 +146,7 @@ namespace Heroes.Presentation.Abilities
         void Update()
         {
             float dt = FxClock.RealDt; if (rt == null || FxStage.I == null) return;
-            age += dt; bump = Mathf.Max(0, bump - dt / 0.28f);
+            age += dt; puffAge += dt; bump = Mathf.Max(0, bump - dt / 0.28f);
             var g = fx != null ? fx.G : null; Ramp r = null;
             if (g != null && g.ramps != null && !g.over) foreach (var x in g.ramps) if (x.Kind == "kiln" && x.H == hero) r = x;
             if (hero != null && hero.Slot >= 0 && hero.Slot < 5) slot = hero.Slot;
@@ -183,6 +186,7 @@ namespace Heroes.Presentation.Abilities
             if (!calm && openAge < 0 && leaveAge < 0) x = Mathf.Sin(age * 71) * (0.55f * shown + (left <= 1 ? 0.9f : 0));
             int cell = 0; float mouth = 0;
             if (shown >= 3 && openAge < 0 && (calm || Mathf.Repeat(age, 0.62f) < 0.13f)) { cell = 1; mouth = 0.35f; }   // full: the crown lifts and drops like a boiling lid
+            if (openAge < 0 && puffAge < 0.42f) { cell = puffAge > 0.05f && puffAge < 0.28f ? 2 : 1; mouth = 1 - Ease.InQuad(puffAge / 0.42f); }
             if (openAge >= 0)
             {
                 float w = Mathf.Clamp01(openAge / openWind), o = openAge - openWind;
