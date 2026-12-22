@@ -15,8 +15,8 @@ namespace Heroes.Presentation.Abilities
     static class DiveShark
     {
         const string Sheet = "flip-oska-shark";
-        const float Wide = 262, Nose = 0.115f;   // width of the picture on the board; how far up its cell the tip of the nose lies
-        sealed class Bite { public int cell; public float turn; public bool gone; public FxItem it; }
+        const float Wide = 330, Nose = 0.115f;   // width of the picture on the board; how far up its cell the tip of the nose lies
+        sealed class Bite { public int cell; public float turn; public bool gone, shut; public FxItem it; }
         static readonly List<Bite> bites = new List<Bite>();
         static bool Calm => FxStage.I != null && FxStage.I.feel != null && FxStage.I.feel.reducedMotion;
         static bool Shown(int j) => j >= 0 && j < 25;
@@ -31,8 +31,8 @@ namespace Heroes.Presentation.Abilities
             Down(S, g, j, Mathf.Clamp(e.Int("rows"), 1, 4), under, land);
             foreach (int b in cells) if (Shown(b) && b % 5 != j % 5) Side(S, g, j, b, land);
             if (Calm) return true;
-            // she goes in with a splash, and her figure in the row lights up: it is her bite
-            ElementFx.WaterAt(new[] { HeroesFx.Cell(j) + Vector2.down * 40 }, 230, null, false, land, 1, FxLayer.BoardFx);
+            // it goes under in a splash, behind the last bite
+            int low = under.Count > 0 ? under[under.Count - 1] : j; ElementFx.WaterAt(new[] { HeroesFx.Cell(low) + Vector2.down * 30 }, 180, null, false, Mathf.Max(land, Left(g)) + 0.05f, 1, FxLayer.BoardFx);
             S.After(land, () => S.Shake(2, Vector2.down), true);
             return true;
         }
@@ -54,8 +54,10 @@ namespace Heroes.Presentation.Abilities
                 y -= 150 * Ease.OutQuad(over); nose = y; it.rt.anchoredPosition = new Vector2(home.x + 7 * Mathf.Sin(it.age * 26), y);
                 // open on the way to a gem, shut on it: frames 0 to 5 are one bite, 6 to 11 the next
                 float near = y1 - 74, fr = first ? Mathf.Lerp(0, 5, Ease.Win(-y, -top, -last)) : y > near ? Mathf.Lerp(0, 5, Ease.Win(-y, -top, -near)) : Mathf.Lerp(6, 11, Ease.Win(-y, -near, -last));
-                f.Rate = 1; f.Show(broke < 0 ? Mathf.Min(fr, 10.99f) : first ? 5 : 11);
-                if (!first && y <= near) { first = true; Crunch(S, HeroesFx.Cell(under[0]), 1); }
+                f.Rate = 1; f.Show(broke < 0 ? Mathf.Min(fr, 10.99f) : under.Count < 2 ? 5 : 11);
+                // it comes in under the upper edge of the board, so no tail lies over the heroes
+                float tall = Wide / FxArt.Aspect(Sheet), seen = Mathf.Clamp01((HeroesFx.Cell(0).y + 104 - (y - Nose * tall)) / tall); f.Window = new Rect(0, 0, 1, seen);
+                if (!first && y <= near) { first = mine[0].shut = true; Crunch(S, HeroesFx.Cell(under[0]), 1); }
                 // it goes under: the picture sinks out of sight from the nose up, and thins
                 f.color = new Color(1, 1, 1, Ease.Win(it.age, 0, 0.05f) * (1 - Ease.InQuad(over))); if (over > 0) it.rt.localScale = new Vector3(1 - 0.25f * over, 1 - 0.1f * over, 1);
                 if (over >= 1) it.age = it.life;
@@ -70,8 +72,8 @@ namespace Heroes.Presentation.Abilities
             var sp = FxArt.Pick("tide-stream"); if (sp == null || calm) return; float end = -1;
             var it0 = FxStage.I.Sprite(FxLayer.BoardFx, sp, new Vector2(x, top), new Vector2(1, 150), new Color(1, 1, 1, 0), FxMat.Alpha(), 2.5f, (it, p) =>
             {
-                if (end < 0 && broke() >= 0) end = it.age; float off = end < 0 ? 0 : Mathf.Clamp01((it.age - end) / 0.3f), low = at() + 210, high = Mathf.Lerp(top + 70, low + 120, 0.75f * off), len = Mathf.Max(10, high - low);
-                it.rt.sizeDelta = new Vector2(len, 168 * (1 + 0.25f * off)); it.rt.anchoredPosition = new Vector2(x, low + len / 2); it.img.color = new Color(1, 1, 1, 0.82f * Ease.Win(len, 60, 200) * (1 - off)); if (off >= 1) it.age = it.life;
+                if (end < 0 && broke() >= 0) end = it.age; float off = end < 0 ? 0 : Mathf.Clamp01((it.age - end) / 0.22f), low = at() + 330, high = Mathf.Lerp(Mathf.Min(top + 70, HeroesFx.Cell(0).y + 100), low + 120, 0.75f * off), len = Mathf.Max(10, high - low);
+                it.rt.sizeDelta = new Vector2(len, 150 * (1 + 0.25f * off)); it.rt.anchoredPosition = new Vector2(x, low + len / 2); it.img.color = new Color(1, 1, 1, 0.7f * Ease.Win(len, 60, 200) * (1 - off)); if (off >= 1) it.age = it.life;
             });
             it0.rt.localRotation = Quaternion.Euler(0, 0, -90);
             var b = Drops(26); b.count = 0; b.rate = ElementFx.Bits(60); b.duration = 0.45f; b.trail = true; b.angle = 90; b.arc = 120; b.speedMin = 120; b.speedMax = 420; Fx.Follow(Fx.Emit(FxLayer.BoardFx, new Vector2(x, top), b), () => new Vector2(x, at() + 160));
@@ -101,7 +103,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < cells.Count; i++)
             {
                 int j = cells[i]; var m = bites.Find(x => x.cell == j && !x.gone); if (m == null) continue;
-                any = true; m.gone = true; int c = Mathf.Clamp(ks != null && i < ks.Count ? ks[i] : 4, 0, 4); Halves(S, HeroesFx.Cell(j), c, m.turn); if (!Calm) Crunch(S, HeroesFx.Cell(j), 1.15f); n++;
+                any = true; m.gone = true; int c = Mathf.Clamp(ks != null && i < ks.Count ? ks[i] : 4, 0, 4); Halves(S, HeroesFx.Cell(j), c, m.turn); if (!Calm && !m.shut) Crunch(S, HeroesFx.Cell(j), 1.15f); n++;
             }
             if (!any) return false;
             for (int i = 0; i < cells.Count; i++) if (Shown(cells[i]) && b != null && !bites.Exists(x => x.cell == cells[i] && x.gone)) b.PopCell(cells[i], ks != null && i < ks.Count ? ks[i] : 4);
@@ -133,15 +135,15 @@ namespace Heroes.Presentation.Abilities
         static void Halves(FxStage S, Vector2 at, int c, float turn)
         {
             var gem = BoardLook.Gem(c, 0); if (gem == null) return; bool calm = Calm; var rot = Quaternion.Euler(0, 0, turn); Vector2 off = rot * Vector2.up;
-            var g = S.Group(FxLayer.BoardFx, at, ElementFx.Life(0.5f)); var parts = new ShieldMesh[2];
+            var g = S.Group(FxLayer.BoardFx, at, ElementFx.Life(0.42f)); var parts = new ShieldMesh[2];
             for (int i = 0; i < 2; i++) { parts[i] = Half(g.rt, gem, 176, turn, i == 0 ? 1 : -1); parts[i].rectTransform.anchoredPosition = off * (i == 0 ? 7 : -7); }
             g.tick = (it, p) =>
             {
                 for (int i = 0; i < 2; i++)
                 {
                     float side = i == 0 ? 1 : -1, k = Ease.OutCubic(p); var rt = parts[i].rectTransform;
-                    if (!calm) { rt.anchoredPosition = off * side * (10 + 30 * k) + Vector2.right * side * 46 * k + Vector2.down * 190 * p * p; rt.localRotation = Quaternion.Euler(0, 0, -side * 38 * k); rt.localScale = Vector3.one * (1 - 0.18f * p); }
-                    parts[i].color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.5f, 1)));
+                    if (!calm) { rt.anchoredPosition = off * side * (10 + 30 * k) + Vector2.right * side * 46 * k + Vector2.down * 340 * p * p; rt.localRotation = Quaternion.Euler(0, 0, -side * 38 * k); rt.localScale = Vector3.one * (1 - 0.3f * p); }
+                    parts[i].color = new Color(1, 1, 1, 1 - Ease.InQuad(Ease.Win(p, 0.4f, 1)));
                 }
             };
         }

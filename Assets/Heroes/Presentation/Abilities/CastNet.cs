@@ -93,8 +93,8 @@ namespace Heroes.Presentation.Abilities
                 int slot = i; float go = at + (calm ? 0 : k.rise.y * Mathf.Abs(i - s.slot)), there = go + (calm ? 0 : fly); s.fx.HoldHero(i, there + 0.02f);
                 if (!calm)
                 {
-                    if (from.Count == 0) Light(s, new Vector2(HeroesFx.CardFeet(i).x, HeroesFx.CardFeet(i).y - 250), slot, go, fly, 44);
-                    for (int m = 0; m < from.Count && m < 3; m++) Light(s, from[m], slot, go + 0.05f * m, fly, 58);
+                    if (from.Count == 0) Light(s, new Vector2(HeroesFx.CardFeet(i).x, HeroesFx.CardFeet(i).y - 250), slot, go, fly, 120);
+                    for (int m = 0; m < from.Count && m < 3; m++) Light(s, from[m], slot, go + 0.05f * m, fly, 160);
                 }
                 HeroHits.Sheet(HeroHits.Looks.pellHealed, HeroesFx.CardFeet(i), default, s.fx, there, k.bloom.x + k.bloom.y * more, i % 2 == 1); s.fx.HealLook(i, there);
                 float a = k.figure.x + k.figure.y * more; s.fx.FigureGlow(i, u.water, 0.6f, p => a * Ease.Bump(p, 0.25f), 1f, false, true, 1.1f, there);
@@ -110,7 +110,11 @@ namespace Heroes.Presentation.Abilities
             S.After(delay, () =>
             {
                 float begin = FxClock.RealT; Vector2 Now() { float q = Ease.InOutSine((FxClock.RealT - begin) / travel); return Vector2.Lerp(Vector2.Lerp(from, mid, q), Vector2.Lerp(mid, to, q), q); }
-                ElementFx.Body(FxLayer.Impact, c, Now, width, travel); Fx.Glow(FxLayer.Impact, from, K.light, width * 3, 0.3f, 1f);
+                ElementFx.Body(FxLayer.Impact, c, Now, width, travel); Fx.Glow(FxLayer.Impact, from, K.light, width * 1.6f, 0.3f, 1f);
+                // its head: a bead of sea light with a painted drop in it, and drops that lag behind
+                S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), from, Vector2.one * width * 1.1f, Fx.Hdr(K.light, 0), FxMat.Add(1.1f), travel, (it, p) => { it.rt.anchoredPosition = Now(); it.img.color = Fx.Hdr(K.light, 0.9f * Ease.Win(p, 0, 0.12f) * (1 - Ease.Win(p, 0.85f, 1))); }, 0, true);
+                var b = new FxBurst { count = 0, rate = Mathf.Max(8, 42 * share), lifeMin = 0.25f, lifeMax = 0.45f, speedMin = 20, speedMax = 130, sizeMin = 18, sizeMax = 40, angle = 90, arc = 360, gravity = 700, additive = false, intensity = 1, shrink = true, real = true, trail = true, duration = travel }; b.Art("tide-drop", 1, 1.6f);
+                Fx.Follow(Fx.Emit(FxLayer.Impact, from, b), Now);
             }, true);
         }
 

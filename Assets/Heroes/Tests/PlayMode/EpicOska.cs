@@ -17,11 +17,11 @@ namespace Heroes.Tests.PlayMode
     public class EpicOska
     {
         const int Fps = 30, Slot = 1;
-        // the Tide gems of these columns sink into a row of five; Few sinks two gems and matches nothing
-        static readonly string[] Nets = { "31204", "10342", "14021", "23410", "40143" }, Few = { "01234", "34203", "40342", "23410", "42043" };
+        // the Tide gems of these columns sink into a row of five; Few sinks two gems and matches nothing; Two makes a match at the bottom and one at the top
+        static readonly string[] Nets = { "31204", "10342", "14021", "23410", "40143" }, Few = { "01234", "34203", "40342", "23410", "42043" }, Two = { "10024", "04332", "21403", "33240", "42130" };
         // two matches at once clear two gems under the piece on top of the third column, and two are left below her. In Side the
         // match stands under her, so she falls three rows, bites the gem below and then one beside her
-        static readonly string[] Dives = { "23104", "33012", "10300", "24213", "02431" }, Side = { "23104", "04320", "14302", "23041", "41243" }, Tides = { "31204", "10342", "14021", "23411", "41130" };
+        static readonly string[] Dives = { "23104", "33012", "14300", "24213", "02431" }, Side = { "23104", "04320", "14302", "23041", "41243" }, Tides = { "31204", "10342", "14021", "23411", "41130" };
 
         [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; }
 
@@ -61,6 +61,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator PellFull() { yield return Net("epic-pell-full", false, Nets); }
         [UnityTest, Timeout(600000)] public IEnumerator PellFast() { yield return Net("epic-pell-fast", true, Nets); }
         [UnityTest, Timeout(600000)] public IEnumerator PellFew() { yield return Net("epic-pell-few", true, Few); }
+        [UnityTest, Timeout(600000)] public IEnumerator PellTwo() { yield return Net("epic-pell-two", false, Two); }
         [UnityTest, Timeout(600000)] public IEnumerator PellCalm() { yield return Load(0, false, Nets); yield return Calm(Cast("epic-pell-calm")); }
 
         [UnityTest, Timeout(600000)] public IEnumerator RiptideFull() { yield return Load(2, false, Tides); Assert.AreEqual("surge", FxCapture.Game.Game.team[Slot].Sp.Kind); yield return Cast("epic-oska-riptide", 45); }

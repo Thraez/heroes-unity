@@ -7,9 +7,9 @@ namespace Heroes.Presentation
     {
         [Header("The net at the boss")]
         [Tooltip("Story time he gathers it on his staff, and lets go.")] public Vector2 gather = new Vector2(0.3f, 0.6f);
-        [Tooltip("Width of the bundle on the staff, as it leaves him, and spread before the boss.")] public Vector3 width = new Vector3(330, 260, 780);
+        [Tooltip("Width of the bundle on the staff, as it leaves him, and spread before the boss.")] public Vector3 width = new Vector3(540, 260, 780);
         [Tooltip("How far its path bows, and degrees it turns on the way.")] public Vector2 fly = new Vector2(70, 60);
-        [Tooltip("Seconds it slaps shut round the boss, stays, and goes.")] public Vector3 shut = new Vector3(0.24f, 0.22f, 0.2f);
+        [Tooltip("Seconds it slaps shut round the boss, stays, and goes.")] public Vector3 shut = new Vector3(0.22f, 0.1f, 0.2f);
 
         [Header("The net over the board")]
         [Tooltip("Thickness of its ropes, and of the rope that hauls a column down.")] public Vector2 rope = new Vector2(17, 24);
@@ -28,6 +28,6 @@ namespace Heroes.Presentation
         [Header("The heal: light rises from the matches")]
         [Tooltip("Seconds the light takes to a hero, and from one hero to the next.")] public Vector2 rise = new Vector2(0.34f, 0.04f);
         [Tooltip("Size of the bloom behind a hero with no match, and what each match adds.")] public Vector2 bloom = new Vector2(0.95f, 0.22f);
-        [Tooltip("Light over the figure with no match, and what each match adds.")] public Vector2 figure = new Vector2(0.28f, 0.14f);
+        [Tooltip("Light over the figure with no match, and what each match adds.")] public Vector2 figure = new Vector2(0.2f, 0.09f);
     }
 }
