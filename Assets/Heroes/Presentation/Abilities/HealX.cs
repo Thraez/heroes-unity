@@ -44,6 +44,8 @@ namespace Heroes.Presentation.Abilities
     public sealed class HealX : AbilityFx
     {
         public override string Kind => "healx";
+        /// <summary>Only the conch, the blade and the hit: no drops off the board and no wave along the row (High Tide has its own).</summary>
+        public bool Dry;
         readonly List<int> cells = new List<int>();
         readonly List<int> landSlots = new List<int>();
         readonly float[] washAt = new float[5];
@@ -82,7 +84,7 @@ namespace Heroes.Presentation.Abilities
         {
             var k = Tuning<HealXTuning>.I;
             var g = s.G;
-            for (int j = 0; j < g.gems.Length && j < 25; j++) if (g.gems[j] == s.c) cells.Add(j);
+            for (int j = 0; j < g.gems.Length && j < 25 && !Dry; j++) if (g.gems[j] == s.c) cells.Add(j);
             n = cells.Count;
             for (int i = 0; i < washAt.Length; i++) washAt[i] = FrontTime(k, HeroesFx.Card(i).x);
 
@@ -497,7 +499,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>The wave reaches standing hero i: it lifts a little, goes sea blue for a moment, and shows its heal.</summary>
-        static void Wash(CineShot s, HealXTuning k, int i)
+        internal static void Wash(CineShot s, HealXTuning k, int i)
         {
             var c = HeroesFx.Card(i);
             s.fx.Nudge(i, new Vector2(0, k.washLift.x), k.washLift.y);

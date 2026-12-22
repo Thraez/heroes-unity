@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         public void Reset()
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
-            groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null;
+            groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
             ClearHint(); idleT = 0; ResetAim();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
@@ -139,7 +139,7 @@ namespace Heroes.Presentation
             var o = Vector2.zero;
             if (fallH[j] > 0)
             {
-                float t = fallT[j], land = fallLand[j];
+                float t = Mathf.Max(0, fallT[j]), land = fallLand[j];   // under 0: it waits for High Tide's wave to pass
                 if (t < land) o.y += fallH[j] - 0.5f * tk.gravity * t * t;
                 else
                 {
@@ -150,7 +150,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j);
+            o += AimOffset(j) + TideOffset(j);
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -209,7 +209,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s * NextGemScale(j);
+            return s * NextGemScale(j) * TideScale(j);
         }
 
         public void Tick(float dt)
@@ -221,6 +221,7 @@ namespace Heroes.Presentation
             foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
             pendingBorn.Clear(); groups.Clear(); pops.Clear(); lastFall = null;
             nextBlastOrigin = -1; newlyPrimed = null;
+            TideTick(dt);
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
             for (int j = 0; j < 25; j++)
             {
@@ -334,6 +335,7 @@ namespace Heroes.Presentation
             }
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            TideRound(fall);
             LightNextAfterFall();
         }
 
