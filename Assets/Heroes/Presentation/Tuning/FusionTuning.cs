@@ -50,7 +50,8 @@ namespace Heroes.Presentation
         [Header("Both")]
         [Tooltip("The flash at the pair as it bursts: size, seconds, light.")] public Vector3 flash = new Vector3(520, 0.14f, 1f);
         [Tooltip("0: the gem's deep colour, 1: its light one.")] [Range(0, 1)] public float tintGlow = 0.25f;
-        [Tooltip("The last gem of the burst goes at least this long before the fall.")] public float lastPop = 0.18f;
+        [Tooltip("The last gem of the burst goes at least this long before the fall.")] public float lastPop = 0.21f;
+        [Tooltip("Seconds after the burst when its name shows, so the light is seen first: the cross, the board clear.")] public Vector2 nameAt = new Vector2(0.12f, 0.26f);
         public float popHeat = 0.35f;
         public int popSparks = 3;
         [Tooltip("How strong the flash on a taken gem is against a plain match: the sheet carries the light here.")] public float popFlash = 0.5f;

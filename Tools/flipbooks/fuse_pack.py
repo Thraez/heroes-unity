@@ -27,35 +27,49 @@ def grey(a): return np.repeat(np.clip(a, 0, 1)[..., None], 3, -1)
 
 
 def fuse_cross():
+    """One arm. The first frame stands still in the hit stop, so it must already be an arm: bright along its row, torn at the
+    front and the sides, and pointed at the pair, where four arms meet without lying over each other."""
     z = np.load(os.path.join(SRC, "cross.npz")); W, H = 768, 480; box = (0.1, 8.1, -2.5, 2.5); out = []; n = 20
+    x, y = grid(W, H); u = x / W * 8; w = (y / H - .5) * 5; far = np.abs(w)                # in units of the simulation: 2 are one cell of the board
+    torn = Noise(W, H, 5, 7, octaves=4, stretch=(1.6, .35))(0)                             # long along the arm, thin across it
     for i in range(n):
-        k0 = 2 + int(round(i * .85)); p, v = z[f"p{k0}"], z[f"v{k0}"]; a = np.zeros((H, W), np.float32)
-        for k in range(12): a += lay(p - v * (k * .045), np.full(len(p), (1 - k * .075) / 7 * (1 + 1.6 * i / n)), box, W, H)
-        thick = soft(a, 1.3); body = 1 - np.exp(-thick * .55); wide = soft(a, 7)
-        gy, gx = np.gradient(soft(a, 2.2)); rim = np.hypot(gx, gy); rim = 1 - np.exp(-rim * 1.5)
-        t = i / (n - 1); late = 1 - smooth(.62, 1, t)
-        tone = steps(np.clip(body * (.34 + .30 * (1 - np.exp(-wide * .16))) + .55 * rim * body, 0, 1), 6, .6)
-        glow = .16 * (1 - np.exp(-soft(a, 16) * .5))
-        x, y = grid(W, H); side = smooth(0, 60, np.minimum(y, H - y)) * smooth(0, 90, W - x)     # nothing is cut off straight at the far end or the sides
-        out.append(grey((tone ** 1.5 * .95 + glow * 1.1) * side * late ** .7))
+        t = i / (n - 1); k0 = 7 + int(round(i * .68)); p, v = z[f"p{k0}"], z[f"v{k0}"]; a = np.zeros((H, W), np.float32)
+        for k in range(16): a += lay(p + v * ((3 - k) * .05), np.full(len(p), (1 - k * .055) / 7 * (1 + 1.3 * t)), box, W, H)
+        thick = soft(a, 1.3); body = 1 - np.exp(-thick * .5); gy, gx = np.gradient(soft(a, 2.6)); rim = 1 - np.exp(-np.hypot(gx, gy) * .9)
+        reach = 3.6 + 5.4 * out_cubic(t * 2.6)                                             # how far the middle of the arm is by now
+        blade = np.exp(-(far / (.24 * (1 + .35 * torn) * (1 - .7 * smooth(.1, .75, t)) + .03)) ** 2) * (1 - smooth(.55, 1, u / reach)) * (1 - smooth(.3, .8, t))
+        streak = np.clip(.42 + .42 * torn, 0, 1) * np.exp(-(far / 1.7) ** 4) * (1 - smooth(.35, 1, u / (reach * (.82 + .13 * torn)))) * (1 - smooth(.15, .62, t))
+        side = 1 - smooth(1.6, 2.4, far + .28 * torn)             # the sides fray, no straight edge
+        wedge = smooth(-.35, .45, u + .25 - far)                                           # pointed at the pair
+        tone = (body * (.34 + .22 * np.exp(-(far / .8) ** 2)) + .40 * rim * body) * side + .62 * streak
+        tone = steps(np.clip(tone, 0, 1), 7, .6) ** 1.25 + .60 * blade + .22 * soft(blade, 14)
+        out.append(grey(tone * wedge * smooth(0, 40, np.minimum(y, H - y)) * smooth(0, 90, W - x) * (1 - smooth(.6, 1, t)) ** .7))
     return out
 
 
 def fuse_wave():
+    """One wave from the pair to every side: a sharp bright front, folds behind it that catch the light, the middle empty."""
     z = np.load(os.path.join(SRC, "wave.npz")); R = 576; box = (-5.1, 5.1, -5.1, 5.1); out = []; n = 20
-    x, y = grid(R); x = (x / R - .5) * 10.2; y = (.5 - y / R) * 10.2; r = np.hypot(x, y) + 1e-5
+    x, y = grid(R); x = (x / R - .5) * 10.2; y = (.5 - y / R) * 10.2; r = np.hypot(x, y) + 1e-5; turn = np.arctan2(y, x)
     for i in range(n):
         p, v = z[f"p{i + 2}"], z[f"v{i + 2}"]; ones = np.ones(len(p)); fast = np.hypot(v[:, 0], v[:, 1]) * 30
         m = lay(p, ones, box, R, R); cover = soft(m, 1.4) + 1e-3
         high = soft(lay(p, np.clip(p[:, 2] - .16, 0, 1.0), box, R, R), 1.5) / (.35 * cover + .65 * np.median(cover))      # water standing over the floor
         run = soft(lay(p, np.clip(fast - .6, 0, 14), box, R, R), 2) / cover                 # how fast it goes there
-        rr = np.hypot(p[:, 0], p[:, 1]); front = np.percentile(rr[p[:, 2] > .3], 80); t = i / (n - 1)      # where the wave is now
-        near = np.exp(-(np.clip(front - r, 0, None) / 1.35) ** 1.6)                         # the light goes on with the wave; the middle is left empty
-        gy, gx = np.gradient(soft(high + run * .05, 1.6)); lit = np.hypot(gx, gy)            # edges of the folds catch the light
-        crest = 1 - np.exp(-high * 2.4); fold = 1 - np.exp(-lit * 22); wash = 1 - np.exp(-run * .42)
-        tone = steps(np.clip((.52 * crest + .62 * fold * (.25 + .75 * crest) + .15 * wash) * near, 0, 1), 6, .6)
-        glow = .30 * soft((crest * .6 + wash * .4) * near, 12)
-        out.append(grey((tone ** 1.45 * 1.0 + glow * .8) * (1 - smooth(.74, 1.02, t))))
+        t = i / (n - 1); rr = np.hypot(p[:, 0], p[:, 1]); up = p[:, 2] > .3; front = np.percentile(rr[up], 88)
+        # where the front is to each side: it is not a circle, some pieces are ahead
+        N = 96; bins = ((np.arctan2(p[up, 1], p[up, 0]) + np.pi) / (2 * np.pi) * N).astype(int) % N
+        lead = np.array([np.percentile(rr[up][bins == b], 90) if (bins == b).sum() > 20 else front for b in range(N)]); lead = np.clip(lead, front * .8, front * 1.15)
+        lead = np.convolve(np.r_[lead[-4:], lead, lead[:4]], np.array([1, 2, 3, 2, 1]) / 9, "same")[4:-4]
+        F = np.interp((turn + np.pi) / (2 * np.pi) * N, np.arange(-1, N + 1) + .5, np.r_[lead[-1], lead, lead[0]]); back = F - r
+        near = np.exp(-(np.clip(back, 0, None) / 1.5) ** 1.5) * smooth(-.5, .0, back)
+        gy, gx = np.gradient(soft(high + run * .05, 1.6)); lit = np.clip((gx * x - gy * y) / r * -1, 0, None); lit = .6 * np.hypot(gx, gy) + lit    # light from the pair: the far sides of the folds stay dark
+        crest = 1 - np.exp(-high * 1.6); fold = 1 - np.exp(-lit * 20)
+        line = np.exp(-(back / .10) ** 2) + .55 * np.exp(-(np.clip(back, 0, None) / .42) ** 1.2) * (back > 0)         # the front itself
+        line *= .75 + .25 * np.sin(turn * 7 + 1.3 * np.sin(turn * 3))
+        tone = steps(np.clip((.16 * crest + .80 * fold * (.2 + .8 * crest)) * near, 0, 1), 7, .5) ** 1.5
+        rays = .16 * np.clip(soft(run, 3) / 4, 0, 1) * near
+        out.append(grey((tone * 1.1 + .85 * line + rays + .35 * soft(line, 13)) * (1 - smooth(.74, 1.02, t))))
     return out
 
 

@@ -211,14 +211,16 @@ namespace Heroes.Presentation
             if (kind == Kind.Cross)
             {
                 for (int i = 0; i < 4; i++) Arm(k, p, i * 90, i % 2 == 0 ? ga : gb, i >= 2);
-                fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, OnBoard(p), "Wide blast!", ga));
+                void Name() => fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, OnBoard(p), "Wide blast!", ga));
+                if (calm) Name(); else S.After(k.nameAt.x, Name);
             }
             else if (kind == Kind.Wave)
             {
                 float w = 2 * WaveHalf(k);
                 Cut(Fx.Flip(FxLayer.BoardFx, "flip-fuse-wave", p, w, k.waveLife, ga, 0, k.waveBright), p, w, w, 0, 1);
                 Cut(Fx.Flip(FxLayer.BoardFx, "flip-fuse-wave", p, w, k.waveLife, new Color(gb.r, gb.g, gb.b, k.waveSecond.y), 180, k.waveBright, k.waveSecond.x), p, w, w, 180, 1);
-                BoardLook.ClearName(fx.Board);
+                // its name comes when the wave has gone by, not over it
+                if (calm) BoardLook.ClearName(fx.Board); else S.After(k.nameAt.y, () => BoardLook.ClearName(fx.Board));
             }
             else
             {
