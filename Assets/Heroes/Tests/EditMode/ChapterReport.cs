@@ -26,7 +26,7 @@ namespace Heroes.Tests.EditMode
         static TeamPick[] AnyTeam(int seed)
         {
             var r = new Rng(seed * 31 + 5); int[] t;
-            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * 3); } while (DailyFight.Cost(t) > Data.Budget);
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * Data.Heroes[i].Length); } while (DailyFight.Cost(t) > Data.Budget);
             return TeamPick.Picks(t);
         }
 

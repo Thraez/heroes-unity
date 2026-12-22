@@ -118,18 +118,18 @@ namespace Heroes.Presentation
             held.Remove("noprisms");
             Add("prisms", "Glass and Veil", 20, "Line up five gems to make a prism.", "prism", "A prism! Match it to clear every gem of its colour.", B(Tyrant, 2500, 1));
             on.Add("fusion"); on.Add("fuselink");
-            Add("fusion", "Better Together", 24, "Swap two special gems together to fuse them.", "fuse", "Two special gems side by side: swap them to fuse.", B(Colossus, 3300, 1.3));
+            Add("fusion", "Better Together", 22, "Swap two special gems together to fuse them.", "fuse", "Two special gems side by side: swap them to fuse.", B(Colossus, 3300, 1.3));
             on.Add("heropieces"); on.Add("hpstart");
-            Add("pieces", "Faces in the Fire", 20, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4800, 1.6));
+            Add("pieces", "Faces in the Fire", 19, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4800, 1.6));
             held.Remove("nocasts"); on.Add("chaintaper");
-            Add("casts", "Your Five", 23, "Pick your team. Matches charge each hero's big attack.", "cast", "Full charge! This hero attacks on their own.", B(Tyrant, 6400, 3)).freeTeam = true;
+            Add("casts", "Your Five", 17, "Pick your team. Matches charge each hero's big attack.", "cast", "Full charge! This hero attacks on their own.", B(Tyrant, 6400, 3)).freeTeam = true;
             held.Remove("nomega"); on.Add("counter");
-            Add("counter", "Brace", 23, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 5)).freeTeam = true;
+            Add("counter", "Brace", 17, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 5)).freeTeam = true;
             on.Add("roots");
-            Add("roots", "Deep Roots", 26, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
+            Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
             on.Add("icewall");
-            Add("icewall", "The Long Winter", 26, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
-            var last = Add("last", "Stone and Snow", 34, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 4400, 10.5), B(Warden, 4700, 10.5));
+            Add("icewall", "The Long Winter", 20, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
+            var last = Add("last", "Stone and Snow", 25, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3700, 11.5), B(Warden, 4000, 11.5));
             last.freeTeam = true; last.hard = true;
             // the first board of the early fights can make the new thing at once (Tests/EditMode/ChapterReport.cs, FirstBoards)
             foreach (var (id, seed) in new[] { ("matches", 5), ("blasts", 22), ("prisms", 101), ("fusion", 25), ("pieces", 1) }) l.Find(f => f.id == id).firstSeed = seed;
