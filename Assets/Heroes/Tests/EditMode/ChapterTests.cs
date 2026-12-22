@@ -51,7 +51,7 @@ namespace Heroes.Tests.EditMode
             {
                 var f = c.fights[i]; Assert.AreEqual(plan[i].id, f.id); on = on.Concat(L(plan[i].on)).ToArray(); held = held.Except(L(plan[i].open)).ToArray();
                 CollectionAssert.AreEquivalent(on, f.on, f.id); CollectionAssert.AreEquivalent(held, f.held, f.id);
-                Assert.IsTrue(i == 0 || !c.fights[i - 1].freeTeam || f.freeTeam, "a free team stays free"); Assert.AreEqual(i == 9, f.hard, f.id);
+                Assert.IsTrue(i == 0 || !c.fights[i - 1].freeTeam || f.freeTeam, "a free team stays free"); Assert.AreEqual(i == 9, f.hard, f.id); Assert.AreEqual(i < 5, f.hideTrait, f.id);
             }
         }
 

@@ -269,7 +269,7 @@ namespace Heroes.Presentation
         public bool RunPreview(System.Func<IFightHost, bool> play)
         {
             if (Host == null || play == null) return false;
-            if (!MidFight) Host.StartStandIn();
+            if (!MidFight) { Host.HideTrait = false; Host.StartStandIn(); }
             Resume();
             return play(Host);
         }
@@ -415,7 +415,7 @@ namespace Heroes.Presentation
         /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
         void LaunchOptions(GameOptions o, bool save = true)
         {
-            LeaveChapterPick(); chapterMark = null;
+            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false;
             daily = null; resultsPending = false; saveResults = save; launcher = save ? null : o;
             if (!save) PlayLog.NextKind = "launcher"; else if (PlayLog.NextKind == null) PlayLog.NextKind = "launcher";
             HideAll();
@@ -432,7 +432,7 @@ namespace Heroes.Presentation
 
         void Launch(DayInfo day)
         {
-            LeaveChapterPick(); chapterMark = null;
+            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false;
             daily = day; resultsPending = false; saveResults = true; launcher = null;
             if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
@@ -507,7 +507,7 @@ namespace Heroes.Presentation
             coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => Progress.MarkShown(line));
             PlayLog.NextKind = "chapter";
             LaunchOptions(o);
-            chapterMark = o.Tweaks;
+            chapterMark = o.Tweaks; Host.HideTrait = f.hideTrait;
         }
 
         /// <summary>The results' Easier button: the same fight at once, with less boss health.</summary>

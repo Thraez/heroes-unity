@@ -17,7 +17,7 @@ namespace Heroes.Presentation
     public sealed class ResultsScreen : MenuScreen
     {
         TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
-        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine; ChapterOutcome chapter; string copyText; Image bossArt;
+        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; ChapterOutcome chapter; string copyText; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
@@ -98,6 +98,7 @@ namespace Heroes.Presentation
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
             primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) app.NextChapterFight(); else app.FightAgain(); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
+            easierNote = UiParts.Text(Card, ChapterScreen.EasierNote, k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
             var foot = UiParts.RowBox(Card, "Foot");
             again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => app.FightAgain(), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
             team = UiParts.Button(foot, "Change team", UiStyle.Secondary, () => app.OpenTeamPick(), UiIcon.Team, small: true);
@@ -235,7 +236,7 @@ namespace Heroes.Presentation
         {
             bool on = chapter != null; var o = chapter; var d = ChapterData.I; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last);
-            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || d.fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || d.fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the chapter" : "Next fight");
             best.gameObject.SetActive(!on); if (!on) return;
             var f = d.fights[o.Index];
@@ -246,8 +247,7 @@ namespace Heroes.Presentation
             // the score is the normal game's: here the stars say it, so the row is gone and the page stays short
             scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
             easier.SetLabel(ChapterScreen.EasierLabel(d));
-            nextLine.text = o.OfferEasier ? ChapterScreen.EasierNote
-                : !o.Won ? f.news
+            nextLine.text = !o.Won ? f.news
                 : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * d.fights.Count + " stars." : "That was the last fight.")
                 : !o.NextOpen ? "This fight was not saved."
                 : "Next: " + UiKit.Tint(d.fights[o.Index + 1].name, d.fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (d.fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + d.fights[o.Index + 1].news;

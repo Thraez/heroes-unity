@@ -30,6 +30,13 @@ namespace Heroes.Tests.PlayMode
         }
         internal static bool Has(HeroesApp app, string name) => app.Frame.GetComponentsInChildren<Button>().Any(x => x.name == name);
 
+        /// <summary>A boss box of the fight: there and seen, there but hidden under a line, or left out.</summary>
+        static string Box(string name)
+        {
+            var t = FxCapture.Game.GetComponentsInChildren<RectTransform>(true).Concat(UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None)).First(x => x.name == name);
+            var g = t.GetComponent<CanvasGroup>(); return !t.gameObject.activeInHierarchy ? "out" : g != null && g.alpha < 0.5f ? "hidden" : "seen";
+        }
+
         /// <summary>Real swaps until the fight ends, with the boss or the team worn down from the second move, then the results page.</summary>
         internal static IEnumerator PlayOut(HeroesApp app, bool win)
         {
@@ -55,6 +62,7 @@ namespace Heroes.Tests.PlayMode
             var g = app.Host.Game; Assert.IsTrue(app.InChapterFight); Assert.IsFalse(app.AnyMenuOpen); Assert.AreEqual(c.fights[0].bosses[0].hp, g.boss.Max); Assert.IsTrue(g.lab.noblasts && g.lab.nocasts);
             for (int i = 0; i < 600 && !app.Coach.LessonShowing; i++) yield return null; Assert.IsTrue(app.Coach.LessonShowing, "the first fight says its line");
             Assert.IsFalse(app.Coach.Running, "the eight step tutorial is not on top");
+            yield return FxCapture.Frames(3); Assert.AreEqual("out", Box("TraitBox"), "no trait in the first fight"); Assert.AreEqual("seen", Box("IntentBox"));
 
             yield return PlayOut(app, true); Assert.IsFalse(app.Coach.LessonShowing); Assert.IsTrue(p.Of(0).Won); Assert.IsTrue(p.HasShown("teach.matches"));
             foreach (var b in Data.Bosses) Assert.IsNull(app.Store.GetBest(app.Store.BestKeyFor(g)), "a chapter fight is no best");
@@ -72,7 +80,18 @@ namespace Heroes.Tests.PlayMode
             Press(app, "ChapterFight"); yield return FxCapture.Frames(3); Assert.AreEqual("casts", app.ChapterPickFor?.id); app.TapHero(0, 2); Assert.AreEqual(2, p.Team[0]);
             app.Back(); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChapterPage.Visible, "back goes to the path"); CollectionAssert.AreEqual(normal, app.Store.Team.Select(t => t.Pick).ToArray());
             Press(app, "ChapterFight"); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.AreEqual("casts", app.ChapterFightOn?.id); Assert.AreEqual(2, app.Host.Game.team[0].Pick);
-            app.OpenBossSelect(); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.IsFalse(app.InChapterFight, "a normal fight is a normal fight again"); Assert.IsFalse(app.Host.Game.lab.nochill); Assert.IsNull(app.Host.Game.tweaks);
+            app.OpenBossSelect(); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.IsFalse(app.InChapterFight, "a normal fight is a normal fight again"); Assert.IsFalse(app.Host.Game.lab.nochill); Assert.IsNull(app.Host.Game.tweaks); Assert.AreEqual("seen", Box("TraitBox"));
+
+            // the line of a later fight hides the boxes it would cut across, and they are back once it has gone
+            p.Record(5, true, 2, 20, false); app.StartChapterFight(6, false); var hg = FxCapture.Game; var g7 = app.Host.Game; var rnd = new System.Random(3);
+            yield return FxCapture.Frames(5); Assert.AreEqual("seen", Box("TraitBox")); int calm = 0;
+            for (int f = 0; f < 15000 && !app.Coach.LessonShowing; f++)
+            {
+                yield return null; calm = app.Host.Busy || !app.Host.Settled ? 0 : calm + 1; if (calm < 110) continue;
+                g7.boss.Hp = g7.boss.Max; foreach (var h in g7.team) h.Hp = h.Max; Soak.Move(hg, g7, rnd); calm = 0;
+            }
+            Assert.IsTrue(app.Coach.LessonShowing); yield return FxCapture.Frames(3); Assert.AreEqual("hidden", Box("TraitBox"));
+            for (int f = 0; f < 900 && app.Coach.LessonShowing; f++) yield return null; yield return FxCapture.Frames(3); Assert.AreEqual("seen", Box("TraitBox")); Assert.AreEqual("seen", Box("IntentBox"));
         }
 
         [UnityTest, Category("Menus"), Category("Quick")]

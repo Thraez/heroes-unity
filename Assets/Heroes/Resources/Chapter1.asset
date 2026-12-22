@@ -42,6 +42,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 18
+    hideTrait: 1
     hard: 0
   - id: blasts
     name: Loose Sparks
@@ -69,6 +70,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 18
+    hideTrait: 1
     hard: 0
   - id: prisms
     name: Glass and Veil
@@ -95,6 +97,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 20
+    hideTrait: 1
     hard: 0
   - id: fusion
     name: Better Together
@@ -123,6 +126,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 22
+    hideTrait: 1
     hard: 0
   - id: pieces
     name: Faces in the Fire
@@ -153,6 +157,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 19
+    hideTrait: 1
     hard: 0
   - id: casts
     name: Your Five
@@ -183,6 +188,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 17
+    hideTrait: 0
     hard: 0
   - id: counter
     name: Brace
@@ -213,6 +219,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 17
+    hideTrait: 0
     hard: 0
   - id: roots
     name: Deep Roots
@@ -244,6 +251,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 20
+    hideTrait: 0
     hard: 0
   - id: icewall
     name: The Long Winter
@@ -276,6 +284,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 20
+    hideTrait: 0
     hard: 0
   - id: last
     name: Stone and Snow
@@ -314,6 +323,7 @@ MonoBehaviour:
     seedFrom: 1
     seedTo: 999999999
     starMoves: 25
+    hideTrait: 0
     hard: 1
   easierAfter: 2
   easierHealth: 0.15

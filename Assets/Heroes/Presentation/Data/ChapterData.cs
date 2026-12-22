@@ -35,6 +35,7 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Boards of the other tries are drawn from this range.")] public int seedFrom = 1;
         [Min(1)] public int seedTo = 999999999;
         [Min(1), Tooltip("The moves the third star allows.")] public int starMoves = 20;
+        [Tooltip("Leaves out the box left of the boss that tells its trait, so an early fight shows one new thing at a time. The next-attack box stays.")] public bool hideTrait;
         [Tooltip("Marked hard on the path before you enter.")] public bool hard;
     }
 
@@ -131,6 +132,8 @@ namespace Heroes.Presentation
             Add("icewall", "The Long Winter", 20, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
             var last = Add("last", "Stone and Snow", 25, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3700, 11.5), B(Warden, 4000, 11.5));
             last.freeTeam = true; last.hard = true;
+            // the boss's trait box comes in once the player has met casts
+            for (int i = 0; i < 5; i++) l[i].hideTrait = true;
             // the first board of the early fights can make the new thing at once (Tests/EditMode/ChapterReport.cs, FirstBoards)
             foreach (var (id, seed) in new[] { ("matches", 5), ("blasts", 22), ("prisms", 101), ("fusion", 25), ("pieces", 1) }) l.Find(f => f.id == id).firstSeed = seed;
             return l;

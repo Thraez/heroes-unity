@@ -43,6 +43,10 @@ namespace Heroes.Presentation
         event Action<string> SwapRefused;
         /// <summary>A part of the fight screen, for a pointer to find on screen; null when it does not exist yet.</summary>
         UnityEngine.RectTransform PartRect(FightPart part, int index);
+        /// <summary>Leave the boss's trait box out (chapter fights that have not come to it).</summary>
+        bool HideTrait { get; set; }
+        /// <summary>A line shown over the fight: the boss boxes it would cut across are hidden while it is there. Null: none.</summary>
+        void CoverBoxes(UnityEngine.RectTransform line);
         /// <summary>Limit what the player may do. swap(a, b) and fire(slot) return false to refuse it quietly. Null lets everything through.</summary>
         void SetInputGate(Func<int, int, bool> swap, Func<int, bool> fire);
         /// <summary>True when the board is still and a swap would be taken: no cascade, cutscene, offer or boss beat.</summary>

@@ -41,6 +41,24 @@ namespace Heroes.Presentation
         /// <summary>The daze meter track (the tutorial's break bar part).</summary>
         RectTransform PlateDazePart => plDaze;
         /// <summary>The intent box (the tutorial's next-attack part).</summary>
+        /// <summary>Leaves the trait box out of this fight (a chapter fight that has not come to it).</summary>
+        public bool HideTrait { get; set; }
+        /// <summary>A line lying over the fight, or null: a boss box it would cut across is hidden whole while it is there.</summary>
+        public RectTransform BoxCover { get; set; }
+
+        static readonly Vector3[] coverA = new Vector3[4], coverB = new Vector3[4];
+        void PlateCover(RectTransform box)
+        {
+            bool under = false;
+            if (BoxCover != null && BoxCover.gameObject.activeInHierarchy)
+            {
+                box.GetWorldCorners(coverA); BoxCover.GetWorldCorners(coverB);
+                under = coverA[0].x < coverB[2].x && coverB[0].x < coverA[2].x && coverA[0].y < coverB[2].y && coverB[0].y < coverA[2].y;
+            }
+            var g = box.GetComponent<CanvasGroup>(); if (g == null) { if (!under) return; g = box.gameObject.AddComponent<CanvasGroup>(); g.blocksRaycasts = false; }
+            g.alpha = under ? 0 : 1;   // only unseen, not switched off: the plate still measures itself by these boxes
+        }
+
         RectTransform PlateIntentPart => plIntent != null && plIntent.gameObject.activeSelf ? plIntent : plRush;
 
         // ------------------------------------------------------------------ build
@@ -324,7 +342,7 @@ namespace Heroes.Presentation
             // trait box
             // while dazed in a Rush the dazed tag takes the trait box's place (the Rush box and the hero heads fill the usual spot)
             bool tagRush = dazed && same && !g.over && g.rush > 0;
-            bool traitOn = same && !g.over && !tagRush;
+            bool traitOn = same && !g.over && !tagRush && !HideTrait; PlateCover(plTrait); PlateCover(plIntent);
             plTrait.gameObject.SetActive(traitOn);
             if (traitOn)
             {

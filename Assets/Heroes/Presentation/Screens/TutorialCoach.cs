@@ -494,6 +494,7 @@ namespace Heroes.Presentation
         void EndLesson()
         {
             if (lessonUp && !Running) ov.HideStep();
+            if (lessonUp) host.CoverBoxes(null);
             lessonLine = lessonPoint = null; lessonShown = null; lessonAwait = lessonUp = lessonMoved = false; lessonGame = null; lessonSlot = -1; lessonCalm = 0;
         }
 
@@ -507,7 +508,7 @@ namespace Heroes.Presentation
                 // it comes up on a calm board only, and after the boss's own banner for its huge attack
                 lessonCalm = at == null || host.Busy || !host.Settled || host.MessageShowing ? 0 : lessonCalm + dt;
                 if (lessonCalm < (lessonPoint == "marks" || lessonPoint == "wall" ? C.teachWait.y : C.teachWait.x)) return;
-                lessonUp = true; lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
+                lessonUp = true; host.CoverBoxes(ov.HintBox); lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
             }
             lessonAge += dt;
             bool stay = lessonPoint == "swap" && !lessonMoved;                       // the first swap ever: it waits for the player
