@@ -55,6 +55,8 @@ namespace Heroes.Presentation
         public const string ReadableChains = "readablechains";
         /// <summary>Round 1 (docs/iteration-plan.md): special gems that touch reach for each other and a fusion is an event; the Discoveries page.</summary>
         public const string FuseLink = "fuselink", Discoveries = "discoveries";
+        /// <summary>The first chapter (Data/ChapterData.cs): ten short fights from the main menu, in place of the tutorial for a new player.</summary>
+        public const string Chapter = "chapter";
         /// <summary>Vibration on a phone (Haptics.cs). On by default, a normal setting beside Sound.</summary>
         public const string Vibration = "vibration";
         /// <summary>Sound keys, read by Audio/HeroesAudio. Volumes are 0 to 10 (the stepper steps by 1).</summary>
@@ -117,6 +119,7 @@ namespace Heroes.Presentation
             l.Add(Toggle(BossBreak, SettingGroup.Lab, false, false));
             l.Add(Toggle(Ladder, SettingGroup.Lab, false, false));
             l.Add(Toggle(Discoveries, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Chapter, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
             l.Add(Toggle(OneStar, SettingGroup.Lab, false, false));
             l.Add(Toggle(LightNext, SettingGroup.Lab, false, false));

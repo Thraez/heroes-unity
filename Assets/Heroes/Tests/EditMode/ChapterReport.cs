@@ -1,0 +1,88 @@
+// The chapter's bot report: every fight with the player bot and with random swaps. Explicit, because it takes minutes.
+// CHAPTER_N fights per row (default 200), CHAPTER_CODE=1 reads the code defaults in place of the asset. Written to
+// _run/chapter-bots.md. Bots measure how often a fight is won and how long it is, never whether it is fun or how a real
+// beginner does.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Heroes.Logic;
+using Heroes.Logic.Bots;
+using Heroes.Presentation;
+using NUnit.Framework;
+
+namespace Heroes.Tests.EditMode
+{
+    public class ChapterReport
+    {
+        static ChapterData Chapter() => Environment.GetEnvironmentVariable("CHAPTER_CODE") == "1" ? ChapterData.CreateWithCodeDefaults() : ChapterData.I;
+        static double Q(List<double> l, double p) { if (l.Count == 0) return 0; l.Sort(); return l[Math.Min(l.Count - 1, (int)(p * l.Count))]; }
+        static string F(double v) => v.ToString("0", CultureInfo.InvariantCulture);
+
+        /// <summary>A legal team (one hero per colour within the budget), the same for a seed.</summary>
+        static TeamPick[] AnyTeam(int seed)
+        {
+            var r = new Rng(seed * 31 + 5); int[] t;
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * 3); } while (DailyFight.Cost(t) > Data.Budget);
+            return TeamPick.Picks(t);
+        }
+
+        [Test, Explicit, Timeout(3000000), Category("ChapterBots")]
+        public void BotsPlayEveryFight()
+        {
+            int n = int.TryParse(Environment.GetEnvironmentVariable("CHAPTER_N"), out var x) ? x : 200; var c = Chapter(); var only = Environment.GetEnvironmentVariable("CHAPTER_ONLY");
+            var sb = new StringBuilder("| Fight | Boss health | Bot | Wins | Moves, median (10% to 90%) | 1/2/3 stars | Lowest team health |\n|---|---|---|---|---|---|---|\n");
+            for (int i = 0; i < c.fights.Count; i++)
+            {
+                var f = c.fights[i]; if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
+                foreach (var who in f.freeTeam ? new[] { "player", "player, any team", "player, easier", "random" } : new[] { "player", "player, easier", "random" })
+                {
+                    if (who == "player, easier" && !f.hard) continue;
+                    var res = new BotResult[n]; var low = new double[n];
+                    Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s =>
+                    {
+                        int seed = s * 7919 + 13; var o = c.Options(f, who == "player, any team" ? AnyTeam(seed) : TeamPick.Picks(1, 1, 1, 1, 1), who == "player, easier", seed); var tally = new FightTally();
+                        res[s] = who == "random" ? new HeroesBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, Log = _ => { }, AfterStep = tally.Step }.Run(seed, o.Team, false)
+                            : new PlayerBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks, Contracts = o.Contracts, AfterStep = tally.Step }.Run(seed, o.Team);
+                        low[s] = 100 * tally.Low;
+                    });
+                    var won = res.Where(r => r.won).ToList(); var mv = won.Select(r => (double)r.made).ToList();
+                    sb.Append("| ").Append(i + 1).Append(" ").Append(f.name).Append(" | ").Append(string.Join(" + ", f.bosses.Select(b => F(b.hp)))).Append(" | ").Append(who).Append(" | ").Append(F(100.0 * won.Count / n)).Append("% | ")
+                      .Append(F(Q(mv, .5))).Append(" (").Append(F(Q(mv, .1))).Append(" to ").Append(F(Q(mv, .9))).Append(") | ")
+                      .Append(string.Join("/", new[] { 1, 2, 3 }.Select(k => F(100.0 * won.Count(r => r.stars == k) / Math.Max(1, won.Count))))).Append(" | ").Append(F(Q(low.ToList(), .5))).Append("% |\n");
+                }
+            }
+            if (string.IsNullOrEmpty(only) || only.Contains("today"))
+                for (int b = 0; b < 4; b++)   // the single fight a player gets from the menu with the default settings, to compare the length
+                {
+                    var mv = new double[n]; var lab = Lab.Parse("elements,teamup,break,pieces,fusion,heropieces,hpstart,combo,chaintaper"); int boss = b;
+                    Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s => { var r = new PlayerBot { Lab = lab, Boss = boss }.Run(s * 7919 + 13, TeamPick.Picks(1, 1, 1, 1, 1)); mv[s] = r.won ? r.made : -1; });
+                    var won = mv.Where(m => m > 0).ToList();
+                    sb.Append("| Today: ").Append(Data.Bosses[b].Name).Append(" | ").Append(F(Data.Bosses[b].Solo.Hp)).Append(" | player | ").Append(F(100.0 * won.Count / n)).Append("% | ").Append(F(Q(won, .5))).Append(" (").Append(F(Q(won, .1))).Append(" to ").Append(F(Q(won, .9))).Append(") | | |\n");
+                }
+            Directory.CreateDirectory("_run"); File.WriteAllText("_run/chapter-bots.md", sb.ToString()); TestContext.WriteLine(sb.ToString());
+        }
+
+        /// <summary>First boards where the new thing can be made at once, that the player bot also wins.</summary>
+        [Test, Explicit, Timeout(3000000), Category("ChapterSeeds")]
+        public void FirstBoards()
+        {
+            var c = Chapter(); var sb = new StringBuilder();
+            foreach (var f in c.fights)
+            {
+                int size = f.point == "blast" || f.point == "fuse" ? 4 : f.point == "prism" ? 5 : 3; var found = new List<string>();
+                for (int s = 1; s < 60000 && found.Count < 4; s++)
+                {
+                    var o = c.Options(f, null, false, s); var g = Rules.NewGame(o);
+                    if (!TutorialCoach.FindSwap(g, size, out _, out _)) continue;
+                    var r = new PlayerBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks }.Run(s, o.Team); if (r.won && r.stars == 3) found.Add(s + " (" + r.made + " moves)");
+                }
+                sb.Append(f.id).Append(": ").Append(string.Join(", ", found)).Append("\n");
+            }
+            Directory.CreateDirectory("_run"); File.WriteAllText("_run/chapter-seeds.txt", sb.ToString()); TestContext.WriteLine(sb.ToString());
+        }
+    }
+}

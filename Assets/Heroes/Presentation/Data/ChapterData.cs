@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Heroes.Logic;
+
+namespace Heroes.Presentation
+{
+    /// <summary>One boss of a chapter fight in the chapter's own numbers. The boss's data is not touched.</summary>
+    [Serializable]
+    public sealed class ChapterBoss
+    {
+        [Range(0, 3), Tooltip("0 Colossus, 1 Rime Warden, 2 Veil Tyrant, 3 Cinder Swarm.")] public int boss;
+        [Min(1), Tooltip("Its health in this fight.")] public double hp = 3000;
+        [Min(0), Tooltip("How hard it hits: the damage multiplier of a single fight (the Colossus's own is 7).")] public double dmg = 3;
+        [RuleWord(RuleWords.Pattern), Tooltip("Its attacks in turn. Use only what the chapter has shown: strike hits one hero, sweep hits all five.")] public string[] pattern = { "strike", "sweep" };
+    }
+
+    /// <summary>One fight of the chapter.</summary>
+    [Serializable]
+    public sealed class ChapterFight
+    {
+        [Tooltip("Key of the saved stars. Do not change it once the chapter is out.")] public string id;
+        [Tooltip("The name on the path and over the results. Keep it to about 16 letters.")] public string name;
+        [TextArea(1, 2), Tooltip("The one line on the path that says what is new.")] public string news;
+        [TextArea(1, 2), Tooltip("The one line shown in the fight when the new thing first appears. Empty: nothing is shown.")] public string teach;
+        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall. Empty: nothing.")] public string point;
+        [Tooltip("The bosses, fought in a row. Keep them in the order of the boss list.")] public ChapterBoss[] bosses = { new ChapterBoss() };
+        [Tooltip("The player picks the team. Off: the team below is used.")] public bool freeTeam;
+        [Tooltip("Hero pick (0 to 2) per colour when the team is fixed.")] public int[] team = { 1, 1, 1, 1, 1 };
+        [Tooltip("Rules switches that are on (keys of the Lab). Every other switch is off, whatever the player has set.")] public string[] on = new string[0];
+        [Tooltip("What is held back because the chapter has not shown it yet: noblasts, noprisms, nocasts, nomega, nochill.")] public string[] held = new string[0];
+        [Tooltip("Key of one contract (sooner, halfheal, bench, bosshp), or empty.")] public string contract = "";
+        [Tooltip("The board of the first try, so the new thing can be made at once. 0: a board from the range.")] public int firstSeed;
+        [Min(1), Tooltip("Boards of the other tries are drawn from this range.")] public int seedFrom = 1;
+        [Min(1)] public int seedTo = 999999999;
+        [Min(1), Tooltip("The moves the third star allows.")] public int starMoves = 20;
+        [Tooltip("Marked hard on the path before you enter.")] public bool hard;
+    }
+
+    /// <summary>
+    /// The first chapter: ten short fights, each with one new thing. Built by Heroes, Data, Build assets from code defaults
+    /// (Resources/Chapter1.asset); change the asset to tune it. HeroesApp runs it only while the setting "chapter" is on.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Heroes/Chapter", fileName = "Chapter")]
+    public sealed class ChapterData : ScriptableObject
+    {
+        public string title = "Chapter 1";
+        [Tooltip("The line under the title.")] public string subtitle = "Ten fights. Each one shows you something new.";
+        public List<ChapterFight> fights = new List<ChapterFight>();
+        [Min(1), Tooltip("Losses on one fight before the Easier button shows.")] public int easierAfter = 2;
+        [Range(0, 0.5f), Tooltip("How much boss health the Easier button takes off. The same for everyone.")] public float easierHealth = 0.15f;
+
+        static ChapterData cached;
+        /// <summary>The asset, or the code defaults while there is none.</summary>
+        public static ChapterData I
+        {
+            get
+            {
+                if (cached == null) cached = Resources.Load<ChapterData>("Chapter1");
+                if (cached == null) cached = CreateWithCodeDefaults();
+                return cached;
+            }
+            set => cached = value;
+        }
+        public static void ClearCache() { cached = null; }
+        public static ChapterData CreateWithCodeDefaults() { var c = CreateInstance<ChapterData>(); c.hideFlags = HideFlags.DontSave; c.FillFromCode(); return c; }
+
+        public int IndexOf(string id) => fights.FindIndex(f => f.id == id);
+
+        /// <summary>The seed of a try: the fight's own first board, then boards from its range.</summary>
+        public static int SeedOf(ChapterFight f, bool firstTry) =>
+            firstTry && f.firstSeed > 0 ? f.firstSeed : UnityEngine.Random.Range(Mathf.Max(1, f.seedFrom), Mathf.Max(f.seedFrom, f.seedTo) + 1);
+
+        /// <summary>
+        /// A fight's options. Nothing comes from the player's settings, so the chapter is the same for everyone. team is used
+        /// only where the fight lets the player pick; easier takes easierHealth off every boss.
+        /// </summary>
+        public GameOptions Options(ChapterFight f, TeamPick[] team, bool easier, int seed)
+        {
+            var bosses = f.bosses.OrderBy(b => b.boss).ToArray();
+            double cut = easier ? 1 - Math.Round(easierHealth, 4) : 1;
+            return new GameOptions
+            {
+                Seed = seed, Mode = "moves", Level = 1, Rank = 0,
+                Team = f.freeTeam && team != null ? team : TeamPick.Picks(f.team),
+                Lab = Lab.Parse(string.Join(",", f.on.Concat(f.held))),
+                Contracts = string.IsNullOrEmpty(f.contract) ? new string[0] : new[] { f.contract },
+                Boss = bosses.Length == 1 ? bosses[0].boss : (int?)null, Bosses = bosses.Length == 1 ? null : bosses.Select(b => b.boss).ToArray(),
+                // the whole third star sits on the first boss: the rules add the parts up
+                Tweaks = bosses.Select((b, i) => new BossTweak { Hp = Math.Round(b.hp * cut), Dmg = b.dmg, Par = i == 0 ? f.starMoves : 0, Pat = b.pattern }).ToArray(),
+            };
+        }
+
+        // ---------------------------------------------------------------- the code defaults
+
+        public void FillFromCode() { fights = CodeFights(); }
+
+        /// <summary>
+        /// The ten fights. Each entry adds one thing to the one before; nothing is ever taken away again. The health and damage
+        /// were set with the bots (Tests/EditMode/ChapterTests.cs, the report), about 3.5 seconds a move for a person.
+        /// </summary>
+        public static List<ChapterFight> CodeFights()
+        {
+            const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
+            var on = new List<string> { "combo" }; var held = new List<string> { "noblasts", "noprisms", "nocasts", "nomega", "nochill" };
+            var l = new List<ChapterFight>();
+            ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
+            {
+                var f = new ChapterFight { id = id, name = name, news = news, point = point, teach = teach, starMoves = stars, bosses = bosses, on = on.ToArray(), held = held.ToArray() };
+                l.Add(f); return f;
+            }
+            ChapterBoss B(int boss, double hp, double dmg, params string[] pat) => new ChapterBoss { boss = boss, hp = hp, dmg = dmg, pattern = pat.Length > 0 ? pat : new[] { "strike", "sweep" } };
+
+            Add("matches", "First Light", 18, "Line up three gems of one colour to hit the boss.", "swap", "Swipe a gem to line up three of one colour.", B(Colossus, 1100, 0.8));
+            held.Remove("noblasts");
+            Add("blasts", "Loose Sparks", 18, "Line up four gems to make a blast.", "blast", "A blast! Match it to clear its row and column.", B(Swarm, 2200, 1));
+            held.Remove("noprisms");
+            Add("prisms", "Glass and Veil", 20, "Line up five gems to make a prism.", "prism", "A prism! Match it to clear every gem of its colour.", B(Tyrant, 2500, 1));
+            on.Add("fusion"); on.Add("fuselink");
+            Add("fusion", "Better Together", 24, "Swap two special gems together to fuse them.", "fuse", "Two special gems side by side: swap them to fuse.", B(Colossus, 3300, 1.3));
+            on.Add("heropieces"); on.Add("hpstart");
+            Add("pieces", "Faces in the Fire", 20, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4800, 1.6));
+            held.Remove("nocasts"); on.Add("chaintaper");
+            Add("casts", "Your Five", 23, "Pick your team. Matches charge each hero's big attack.", "cast", "Full charge! This hero attacks on their own.", B(Tyrant, 6400, 3)).freeTeam = true;
+            held.Remove("nomega"); on.Add("counter");
+            Add("counter", "Brace", 23, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 5)).freeTeam = true;
+            on.Add("roots");
+            Add("roots", "Deep Roots", 26, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
+            on.Add("icewall");
+            Add("icewall", "The Long Winter", 26, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
+            var last = Add("last", "Stone and Snow", 34, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 4400, 11), B(Warden, 4700, 11));
+            last.freeTeam = true; last.hard = true;
+            return l;
+        }
+    }
+}

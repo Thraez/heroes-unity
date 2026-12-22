@@ -29,7 +29,7 @@ namespace Heroes.Presentation
             PrefSound = "heroes.sound", PrefVibration = "heroes.vibration", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
             PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons", PrefPlayLogs = "heroes.playlogs";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs };
+            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs, ChapterProgress.Pref, ChapterProgress.PrefBroken };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -174,7 +174,7 @@ namespace Heroes.Presentation
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
             HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder,
-            HeroesSettings.Discoveries,
+            HeroesSettings.Discoveries, HeroesSettings.Chapter,
         };
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes
