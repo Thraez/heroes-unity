@@ -440,6 +440,7 @@ namespace Heroes.Presentation
                 case "buoy": return who + " healed the team " + JsMath.Round(100.0 * Data.BuoyHeal).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
                 case "afterimage": return who + " broke " + n + (n == 1 ? " new gem" : " new gems");
+                case "shortfuse": return who + " left a fuse: it blasts with your next swap";
                 case "cover": { int f = e.Int("for"); return who + " took the hit for " + (f == e.Int("slot") ? "himself" : FirstOf(f)); }
                 case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");
                 case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";

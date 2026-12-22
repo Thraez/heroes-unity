@@ -79,6 +79,7 @@ namespace Heroes.Presentation.Abilities
                 else if (r.Kind == "swell") add(name + " " + count, r.C);
                 else if (r.Kind == "wall") add(name + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "doublestep") { if (r.H.Hp > 0) add(name + ": " + (r.N > 0 ? "free swap ready" : "next swap costs the move") + ", " + Moves(Mathf.Max(0, r.Left)), r.C); }
+                else if (r.Kind == "countdown") add(name + " " + r.N + "x, " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "kiln") add(name + " " + count + " blasts, " + Moves(Mathf.Max(0, r.Left)), r.C);
             }
             foreach (var h in g.team) if (h.Shots > 0 && h.Hp > 0) add("Longshot, " + h.Shots + (h.Shots == 1 ? " match" : " matches"), h.C);

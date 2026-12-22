@@ -38,7 +38,7 @@ namespace Heroes.Logic.Bots
             if (g.tu != null) o.tu = new Teamup { Made = g.tu.Made, M = g.tu.M.Select(m => new TeamupMember { H = H(m.H), Base = m.Base }).ToList() };
             o.byShape = new Dictionary<string, int>(g.byShape); o.pst = new Dictionary<string, int>(g.pst);
             o.hpc = A(g.hpc); o.hpq = L(g.hpq); o.hpFires = A(g.hpFires); o.hpPaid = A(g.hpPaid); o.hpIn = A(g.hpIn); o.hpDive = A(g.hpDive); o.hpLow = A(g.hpLow); o.hpLowMove = A(g.hpLowMove);
-            o.last = C(g.last); if (o.last != null) o.last.Sh = A(g.last.Sh);
+            o.fuses = L(g.fuses); o.last = C(g.last); if (o.last != null) o.last.Sh = A(g.last.Sh);
             return o;
         }
     }
@@ -104,6 +104,7 @@ namespace Heroes.Logic.Bots
                 case "banish": case "ban": x = s.Hit + 6; break;
                 case "frenzy": case "forge": case "doublestep": x = s.Hit + 14; break;
                 case "kiln": x = s.Hit + s.Rest * 1.5; break;
+                case "countdown": x = s.Hit + 3; break;
                 case "longshot": x = s.Hit + 10; break;
                 case "castnet": x = s.Hit + 10; break;
                 case "wall": case "hightide": x = s.Hit + 8; break;
@@ -140,6 +141,7 @@ namespace Heroes.Logic.Bots
             foreach (var r in g.ramps) if (r.Kind == "doublestep" && r.H.Hp > 0) v += FreeSwap * (r.N + r.Left - (r.Born > g.made ? 0 : 1));
             foreach (var h in g.team) if (h.Hp > 0) v += 0.8 * Blast * h.Shots;
             foreach (var u in g.burns) v += 0.9 * u.Per * u.Left;
+            foreach (var r in g.ramps) if (r.Kind == "countdown") v += 0.9 * Math.Min(r.H.Atk * g.atkMul * r.Cap, Math.Max(r.H.Atk * g.atkMul * (r.Base + 0.5 * r.Left), r.Top));
             foreach (var r in g.ramps) if (r.Kind == "kiln") v += 0.9 * r.H.Atk * g.atkMul * (r.Base + r.Per * Math.Min(r.Cap, r.N + 0.4 * r.Left)); else if (r.Kind == "surge") v += 0.9 * r.H.Atk * r.Per * Math.Min(r.Cap, r.N + 2 * r.Left);
             var bs = g.boss; if (g.lab.@break) v += Daze * bs.Brk / bs.BrkMax;
             if (g.vuln > 0) v += 120 * g.vuln; if (g.hex > 0) v += 120 * g.hex;

@@ -135,7 +135,7 @@ namespace Heroes.Logic
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
-    // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
+    // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 1: the row and column of At, as a blast (Short Fuse). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
     public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
@@ -150,8 +150,10 @@ namespace Heroes.Logic
     // Kind "wall" (Thorne) shields the hero over each matched gem for Per, at most Cap per hero per move: Got is what each slot
     // got in move GotMade. Kind "kiln" (Vessa) counts the blasts that go off (N, at most Cap) and ends in one hit of Base plus
     // Per for each, in attacks.
+    // Kind "countdown" (Tamsin): Top is the hardest hit the boss took while it runs, before the boss's own multipliers; it
+    // lands again when the window ends, at least Base and at most Cap attacks of hers. N is that hit in whole attacks, for show.
     // Kind "doublestep" (Sola): N is 1 while this move's free swap is ready and 0 once it is used (Rules.FreeSwapReady).
-    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base; public double[] Got; public int GotMade = -1; }
+    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base, Top; public double[] Got; public int GotMade = -1; }
     // What the last main ability did, for Quill's Reread: who cast it, and the damage (before the boss's own multipliers),
     // healing (a share of health, and a flat part) and shields (by slot) it has given so far. An ability that pays later (a
     // burn, a wave) adds to it as it pays, for as long as it is the last one.
@@ -251,6 +253,7 @@ namespace Heroes.Logic
         public int[] hpFires;       // how often each slot's piece power worked
         public int hpStepMade;      // the move (turn) Sola's free step was last used on
         public int hpGlint;         // the boss attack (GlintMark) Dawn's Glint last delayed
+        public List<int> fuses = new List<int>();   // Short Fuse (Tamsin's piece): the spaces that blast with the next swap
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;

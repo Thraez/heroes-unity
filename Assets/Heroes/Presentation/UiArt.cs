@@ -38,7 +38,7 @@ namespace Heroes.Presentation
         public static Sprite PieceIcon(string key)
         {
             if (key == "buoy") key = "spring";   // both heal and are Mirel's; she has one painted mark
-            if (key == "cover") key = "bark";
+            if (key == "cover") key = "bark"; if (key == "shortfuse") key = "anvil";
             if (key == "afterimage") key = "thread";   // Wren's two, the same way
             for (int s = 0; s < pieceIcons.Length; s++)
             {

@@ -101,7 +101,7 @@ namespace Heroes.Logic
         static void NextBoss(Game g)
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; AddCharge(g, x, 0); }
-            var kilns = g.ramps.Where(x => x.Kind == "kiln").Select(x => x.H).ToList();
+            var kilns = g.ramps.Where(Holds).Select(x => x.H).ToList();
             g.burns = new List<Burn>(); g.ramps.Clear(); g.pair = false; foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
@@ -599,14 +599,15 @@ namespace Heroes.Logic
         }
         static void PotOut(Game g) { g.potBase = g.potDealt = 0; g.potMul = 1; g.potLinks = 0; g.potSlot = -1; g.potC = 0; }
         // fin: the last hit of a combo, already worked out (ComboEnd).
-        static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false, bool fin = false)
+        static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false, bool fin = false, bool echo = false)
         {
             if (g.over) return 0;
-            double pot = -1;
+            double pot = -1, raw = d;
             if (!fin) { d = Lands(g, d, c); if (g.lab.combo && !ab && g.res != null) { pot = d / g.potMul; g.potBase += pot; g.potDealt += d; g.potSlot = slot; g.potC = c; } }
             if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
+            if (!echo && g.ramps.Count > 0) CountMark(g, raw, slot);
             if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D) && !WallOn(g.lab, b.D)) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
@@ -684,7 +685,7 @@ namespace Heroes.Logic
         {
             g.own[c] += n;
             if (g.lab.tapfire) foreach (var x in g.team) if (x.C == c && x.HeldAt == g.made && x.Charge >= x.Need) x.Trig = g.own[c];
-            foreach (var r in g.ramps) if (r.C == c && r.Kind != "wall" && r.Kind != "kiln" && r.Kind != "doublestep") RampAdd(g, r, n);
+            foreach (var r in g.ramps) if (r.C == c && r.Kind != "wall" && !Holds(r) && r.Kind != "doublestep") RampAdd(g, r, n);
             foreach (var u in g.burns) if (u.Cap > 0 && u.C == c && u.Left > 0 && g.team[u.Slot].Hp > 0) StokeAdd(g, u, n);
         }
         static void RampAdd(Game g, Ramp r, int n)
@@ -721,10 +722,10 @@ namespace Heroes.Logic
         static void RampEnd(Game g, Ramp r)
         {
             Ev(g, E("ramp").Add("op", "end").Add("kind", r.Kind).Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("cap", r.Cap));
-            double d = r.Kind == "surge" ? r.H.Atk * g.atkMul * r.Per * r.N : r.Kind == "kiln" ? KilnHit(g, r) : 0; if (d <= 0) return;
+            double d = r.Kind == "surge" ? r.H.Atk * g.atkMul * r.Per * r.N : r.Kind == "kiln" ? KilnHit(g, r) : r.Kind == "countdown" ? CountHit(g, r) : 0; if (d <= 0) return;
             var log = LogOf(g, r.H, r.Kind); if (log != null) log.Hit += d;
-            HitBoss(g, d, r.C, true, r.H.Slot, true);
-            if (r.Kind == "kiln" && !g.over && r.H.Hp > 0) AddCharge(g, r.H, 0);   // a bar that filled while she gathered fires now
+            HitBoss(g, d, r.C, true, r.H.Slot, true, echo: r.Kind == "countdown");
+            if (Holds(r) && !g.over && r.H.Hp > 0) AddCharge(g, r.H, 0);   // a bar that filled while she gathered fires now
         }
         // ---- the Lab's abilities of 16 Dec (docs/abilities-new.md "Third batch") ----
         // The log of the last ability, when it is this hero's and this kind; else null.
@@ -746,9 +747,23 @@ namespace Heroes.Logic
                 if (to.Count > 0) Ev(g, E("ramp").Add("op", "grow").Add("kind", "wall").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("to", to).Add("cap", r.Cap).Add("left", r.Left));
             }
         }
-        // Kiln Pressure (Vessa): the ramp while she gathers, or null.
-        static Ramp KilnOf(Game g, Hero h) { foreach (var r in g.ramps) if (r.Kind == "kiln" && r.H == h) return r; return null; }
+        // The ramp a hero is gathering (Kiln Pressure, Countdown), or null.
+        static Ramp KilnOf(Game g, Hero h) { foreach (var r in g.ramps) if (Holds(r) && r.H == h) return r; return null; }
+        // The two that gather for a while and then pay in one hit: the hero's next cast waits for it.
+        static bool Holds(Ramp r) => r.Kind == "kiln" || r.Kind == "countdown";
         static double KilnHit(Game g, Ramp r) => r.H.Atk * g.atkMul * (r.Base + r.Per * r.N);
+        // Countdown (Tamsin): what lands again as it stands, and a hit the boss just took (raw: before its own multipliers).
+        static double CountHit(Game g, Ramp r) { double a = r.H.Atk * g.atkMul; return Math.Min(a * r.Cap, Math.Max(a * r.Base, r.Top)); }
+        static void CountMark(Game g, double raw, int slot)
+        {
+            foreach (var r in g.ramps)
+            {
+                if (r.Kind != "countdown" || raw <= r.Top) continue;
+                double was = CountHit(g, r); r.Top = raw; double now = CountHit(g, r); if (now <= was) continue;
+                r.N = (int)JsMath.Round(now / (r.H.Atk * g.atkMul));
+                Ev(g, E("ramp").Add("op", "grow").Add("kind", "countdown").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", 0).Add("from", slot).Add("cap", r.Cap).Add("left", r.Left));
+            }
+        }
         // A blast gem went off: one more for each kiln, until it is full.
         static void KilnBlast(Game g)
         {
@@ -758,7 +773,7 @@ namespace Heroes.Logic
         static void KilnEarly(Game g)
         {
             if (g.over || g.ramps.Count == 0) return;
-            foreach (var r in g.ramps.ToList()) if (r.Kind == "kiln" && g.ramps.Contains(r) && Lands(g, KilnHit(g, r), r.C) >= g.boss.Hp) { g.ramps.Remove(r); RampEnd(g, r); if (g.over) return; }
+            foreach (var r in g.ramps.ToList()) if (Holds(r) && g.ramps.Contains(r) && Lands(g, r.Kind == "kiln" ? KilnHit(g, r) : CountHit(g, r), r.C) >= g.boss.Hp) { g.ramps.Remove(r); RampEnd(g, r); if (g.over) return; }
         }
         // Cast Net (Pell): in each column the Tide gems sink to the bottom and the rest keep their order above them. Gems that
         // cannot move (ice, shells, locks) stay, and the others pass them; specials, hero pieces and boss pieces go with their
@@ -906,6 +921,13 @@ namespace Heroes.Logic
                 // blast that went off, at most Cap (RampEnd). A cast of hers already waiting goes back into her bar. Her count
                 // starts at 0: StartRamp starts it at the gems matched this move, which is right for a surge or a swell only.
                 var r = StartRamp(g, h, s); r.N = 0; r.Base = s.Hit; r.Per = s.Rest; hit = 0; info.Add("n", 0).Add("cap", r.Cap).Add("moves", r.Moves);
+                if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = Math.Min(h.Need, h.Charge + h.Need); }
+            }
+            else if (s.Kind == "countdown")
+            {
+                // Countdown (Tamsin): nothing lands now. For Moves moves the boss remembers the hardest hit it takes (CountMark), and
+                // then that hit lands again, at least Hit and at most Cap of her attacks (RampEnd). Her next cast waits, as Vessa's.
+                var r = StartRamp(g, h, s); r.N = (int)s.Hit; r.Base = s.Hit; hit = 0; info.Add("n", r.N).Add("cap", r.Cap).Add("moves", r.Moves);
                 if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = Math.Min(h.Need, h.Charge + h.Need); }
             }
             else if (s.Kind == "longshot") { h.Shots = Math.Max(1, (int)s.Pow); h.ShotPrism = false; info.Add("n", h.Shots); }
@@ -1324,6 +1346,8 @@ namespace Heroes.Logic
             if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b));
+            // Short Fuse (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now
+            if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = G[j] }).ToList(); g.fuses.Clear(); }
             if (step) HeroStepEvent(g, a, b, free);
             if (g.hpc != null) Buoys(g);
             return true;
@@ -1491,6 +1515,7 @@ namespace Heroes.Logic
                 {
                     var cells = new List<int>();
                     if (pop.Kind == 6) { for (int r = Math.Max(0, g.GR - pop.N); r < g.GR; r++) for (int c = 0; c < Gemc; c++) cells.Add(r * Gemc + c); }
+                    else if (pop.Kind == 1) { for (int i = 0; i < G.Length; i++) if (i / Gemc == pop.At / Gemc || i % Gemc == pop.At % Gemc) cells.Add(i); KilnBlast(g); }
                     else if (pop.Kind == 7) cells.AddRange(pop.Plain ? pop.Cells.Where(i => Breakable(g, i)) : pop.Cells);
                     else { for (int i = 0; i < G.Length; i++) if (G[i] == pop.K) cells.Add(i); }
                     var took = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();

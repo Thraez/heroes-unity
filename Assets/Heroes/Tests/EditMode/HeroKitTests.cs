@@ -283,6 +283,75 @@ namespace Heroes.Tests.EditMode
             Hit(g, "sweep", -1); Assert.IsFalse(g.team[3].CoverUsed, "not aimed at one hero");
         }
 
+        // ---- Tamsin: Countdown and Short Fuse ----
+
+        // Tamsin, Mirel, Thorne, Sola and Wren on the still board; Tamsin's piece at cell 0 when asked for.
+        static Game Tamsin(bool piece)
+        {
+            var g = Rules.NewGame(Opt(TeamPick.Picks(3, 1, 1, 1, 1), "heropieces")); Assert.AreEqual("Tamsin Slowfuse", g.team[0].Name); Assert.AreEqual(2, g.team[0].R);
+            if (piece) Set(g, Fused, (0, 11)); else Set(g, Still); return g;
+        }
+        // Swapping 6 and 11 (or 11 with the 0 above) makes the row 10 11 12 of Ember: 11 is Tamsin's piece.
+        static readonly string[] Fused = { "01234", "02043", "10423", "12340", "00312" };
+        static Ramp Count(Game g) => g.ramps.SingleOrDefault(r => r.Kind == "countdown");
+        // The first swap that makes a match, and all that comes of it.
+        static List<GameEvent> MoveOn(Game g)
+        {
+            for (int a = 0; a < 25; a++) foreach (int b in new[] { a + 1, a + 5 })
+                if (b < 25 && !(b == a + 1 && b % 5 == 0) && Rules.SwapGems(g, a, b)) { var o = g.ev.ToList(); g.ev.Clear(); o.AddRange(Settle(g)); return o; }
+            Assert.Fail("no swap"); return null;
+        }
+        static GameEvent End(IEnumerable<GameEvent> ev) => ev.SingleOrDefault(e => e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "end");
+
+        [Test]
+        public void CountdownLandsTheHardestHitAgainAfterThreeMoves()
+        {
+            foreach (var other in new[] { false, true })
+            {
+                var g = Tamsin(false); var t = g.team[0]; Cast(g, 0); Settle(g); var r = Count(g); Assert.IsNotNull(r); Assert.AreEqual(9, r.N, "at least nine");
+                if (other) { g.team[3].Sp = new SpDef { Name = "Test", Kind = "nuke", Hit = 14 }; Cast(g, 3); Settle(g); Assert.AreEqual(14 * g.team[3].Atk, r.Top, 1e-6); }
+                var ev = new List<GameEvent>(); int moves = 0; while (Count(g) != null && moves < 6) { ev = MoveOn(g); moves++; }
+                Assert.AreEqual(3, moves); Assert.IsNotNull(End(ev));
+                var hit = ev.Last(e => e.T == "bosshit" && e.Bool("big") && e.Int("slot") == 0); double want = System.Math.Min(20 * t.Atk, System.Math.Max(9 * t.Atk, r.Top));
+                Assert.AreEqual(want, hit.Num("d"), 1.5); if (other) Assert.Greater(hit.Num("d"), 9 * t.Atk + 1);
+            }
+        }
+
+        [Test]
+        public void CountdownStopsAtTwentyAndNeverCountsItsOwnHit()
+        {
+            var g = Tamsin(false); var t = g.team[0]; Cast(g, 0); Settle(g); g.team[3].Sp = new SpDef { Name = "Test", Kind = "nuke", Hit = 90 }; Cast(g, 3); Settle(g);
+            Assert.AreEqual(20, Count(g).N); var r = Count(g); double top = r.Top; r.Left = 1; var ev = MoveOn(g); Assert.AreEqual(20 * t.Atk, ev.Last(e => e.T == "bosshit" && e.Int("slot") == 0 && e.Bool("big")).Num("d"), 1.5);
+            Assert.AreEqual(top, r.Top); Assert.IsNull(Count(g));
+        }
+
+        [Test]
+        public void CountdownGoesOffEarlyWhenItWouldFinishTheBossAndAFullBarWaits()
+        {
+            var g = Tamsin(false); var t = g.team[0]; Cast(g, 0); Settle(g);
+            t.Charge = t.Need - 0.1; Set(g, Fused); t.Charge = t.Need - 0.1; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Settle(g);
+            Assert.IsNotNull(Count(g)); Assert.IsFalse(t.Queued); Assert.AreEqual(t.Need, t.Charge, "her next cast waits, and the bar stays full");
+            Set(g, Fused); g.boss.Hp = 9 * t.Atk + 1; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Settle(g); Assert.IsTrue(g.over && g.won, "nine attacks were enough after the match");
+        }
+
+        [Test]
+        public void CountdownIsLostWhenSheFalls()
+        {
+            var g = Tamsin(false); Cast(g, 0); Settle(g); g.team[0].Hp = 1; Hit(g, "sweep", -1); Assert.LessOrEqual(g.team[0].Hp, 0); Assert.IsNull(Count(g));
+        }
+
+        [Test]
+        public void ShortFuseBlastsItsRowAndColumnWithTheNextSwap()
+        {
+            var g = Tamsin(true); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); g.ev.Clear(); var ev = Settle(g);
+            var p = ev.Single(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "shortfuse"); int j = p.Int("j"); CollectionAssert.AreEqual(new[] { j }, g.fuses);
+            Assert.IsFalse(ev.Any(e => e.T == "blast" && e.Int("at") == j), "not in the move that lit it");
+            // frozen gems and a shell in its reach: the ice breaks like under any blast, the shell stays
+            foreach (var h in g.team) h.Charge = 0; int row = j / 5 * 5, shell = row + (j % 5 == 4 ? 0 : 4); g.piece[shell] = new Piece { K = "shell", N = 3 };
+            ev = MoveOn(g); var b = ev.First(e => e.T == "blast" && e.Int("at") == j && e.Int("kind") == 1); var cells = b.Ints("cells");
+            Assert.IsEmpty(g.fuses); Assert.IsTrue(cells.All(c => c / 5 == j / 5 || c % 5 == j % 5)); Assert.IsFalse(cells.Contains(shell)); Assert.GreaterOrEqual(cells.Count, 5);
+        }
+
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.
         static PlayLogData Head(GameOptions o, bool old)
         {

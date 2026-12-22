@@ -252,6 +252,7 @@ namespace Heroes.Logic
             foreach (var (j, s, key) in fire)
             {
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "shortfuse") { if (!g.fuses.Contains(j)) g.fuses.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
@@ -302,7 +303,7 @@ namespace Heroes.Logic
         {
             switch (power?.Key)
             {
-                case "anvil": return "burst"; case "spring": case "buoy": return "heal"; case "bark": case "cover": return "shield"; case "lightfeet": return "charge";
+                case "anvil": case "shortfuse": return "burst"; case "spring": case "buoy": return "heal"; case "bark": case "cover": return "shield"; case "lightfeet": return "charge";
                 case "moth": return "moth"; case "temper": return ""; default: return "hit";
             }
         }

@@ -91,6 +91,7 @@ namespace Heroes.Logic
                 H("Pyra Flint", 0, 100, 28, 9, S("Stoke", "stoke", 2, "Hits for #hitx, then the boss burns for #powx more over your next #moves moves. Every #rest Ember gems you match, counting the move that filled the bar, add a move of burning, up to #cap more.", pow: 12, rest: 4, moves: 4, cap: 2)),
                 H("Vessa Coalheart", 1, 115, 32, 10, S("Kiln Pressure", "kiln", 9, "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that went off meanwhile, up to #cap blasts. Fires early if that would finish the boss.", rest: 2, moves: 3, cap: 3)),
                 H("Brann Ashward", 3, 170, 32, 11, S("Rekindle", "rekindle", 7, "Brings fallen heroes back at #pow% health and heals the rest #rest%. Half of any healing a hero can't use becomes a shield.", pow: 0.45, rest: 0.2, heal: 0.5)),
+                H("Tamsin Slowfuse", 2, 120, 30, 10, S("Countdown", "countdown", 9, "Marks the boss for #moves{ move| moves}. Then the hardest hit it took meanwhile lands again, for at least #hitx and at most #capx. Goes off early if that would finish the boss.", moves: 3, cap: 20)),
             },
             new[] {
                 H("Pell Shoreling", 0, 120, 28, 9, S("Cast Net", "castnet", 6, "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns. Each match a sunk gem makes right away heals #rest% more.", pow: 0.12, rest: 0.03)),
@@ -146,7 +147,7 @@ namespace Heroes.Logic
             { "special", new WantDef("blasts and prisms (+50%)", "a blast or prism shatter") }, { "ability", new WantDef("other abilities firing (+" + Plain(WantAbility) + ")", "another hero firing") },
         };
         static readonly Dictionary<string, string> WantOf = new Dictionary<string, string> {
-            { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
+            { "Pyra Flint", "chain" }, { "Vessa Coalheart", "big" }, { "Brann Ashward", "hurt" }, { "Tamsin Slowfuse", "special" }, { "Pell Shoreling", "hurt" }, { "Mirel Tidecall", "column" },
             { "Oska Deepfang", "big" }, { "Moss Tender", "ability" }, { "Thorne Mossback", "hurt" }, { "Lio Briarshot", "chain" }, { "Dawn Kestrel", "special" },
             { "Sola Brightstep", "chain" }, { "Garro Sunhammer", "big" }, { "Vey Duskling", "ability" }, { "Wren Gloamweaver", "column" }, { "Ione Duskward", "hurt" },
         };
@@ -161,6 +162,7 @@ namespace Heroes.Logic
             { "Moss Tender", new PiecePowerDef("watering", "Watering", false, "When I am cleared, the standing hero above my column gains 1 charge.") },
             { "Dawn Kestrel", new PiecePowerDef("glint", "Glint", false, "When I am cleared, the boss's next attack waits one more move, once per boss attack.") },
             { "Vey Duskling", new PiecePowerDef("shade", "Shade", true, "Matches through me or beside me hit 25% harder.") },
+            { "Tamsin Slowfuse", new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap.") },
             { "Pell Shoreling", new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a Tide glow and counts as Tide, whatever gem lies under it.") },
             { "Vessa Coalheart", new PiecePowerDef("anvil", "Anvil", false, "When I am cleared, I leave a blast where I was, once per boss attack.") },
             { "Mirel Tidecall", new PiecePowerDef("buoy", "Buoy", true, "Once a move, when I reach the bottom row, I heal standing heroes 10% of their health.") },

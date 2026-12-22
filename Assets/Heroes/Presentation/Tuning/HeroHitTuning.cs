@@ -45,6 +45,12 @@ namespace Heroes.Presentation
         [Tooltip("The largest fire hit there is: her own cast sheet. Match shots keep the smaller fire-burst.")]
         public Look[] vessa = { new Look { sheet = "flip-cast-fire", width = 640, bright = 1f, foot = 0.48f } };
         public Look[] pyra = { new Look { sheet = "flip-fire-burst", width = 420, turn = 12, bright = 1.15f, bits = "ember-coal", count = 16, bitSize = new Vector2(16, 34), bitSpeed = new Vector2(60, 300), bitLife = new Vector2(0.8f, 1.4f), bitWay = new Vector2(90, 110), bitFall = -220 } };
+        [Tooltip("Tamsin: the charge goes off, black powder smoke first and the fire inside it.")]
+        public Look[] tamsin =
+        {
+            new Look { sheet = "flip-smoke", tint = C(0.5f, 0.36f, 0.32f), width = 470, bright = 1f, life = 0.8f },
+            new Look { sheet = "flip-fire-burst", width = 505, turn = -20, mirror = true, bright = 1.2f, bits = "ember-coal", count = 12, bitSize = new Vector2(14, 30), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.6f, 1.1f), bitWay = new Vector2(90, 180), bitFall = 260 },
+        };
         [Tooltip("A tall flame that stands on the boss for a moment, with ash.")]
         public Look[] brann = { new Look { sheet = "flip-fire-stream", width = 320, life = 0.75f, bright = 1.1f, foot = 0.1f, offset = new Vector2(0, -130), swell = new Vector2(0.7f, 1.1f), bits = "fx-dust", count = 8, bitTint = C(0.34f, 0.28f, 0.28f), bitSize = new Vector2(30, 64), bitSpeed = new Vector2(60, 240), bitLife = new Vector2(0.7f, 1.1f), bitWay = new Vector2(90, 120), bitFall = -60 } };
         [Tooltip("Brann: embers that rise behind a hero he raises (no sheet, live particles), a soft gold light behind the ones he heals.")]
@@ -118,7 +124,7 @@ namespace Heroes.Presentation
         {
             switch (kind)
             {
-                case "nuke": case "kiln": return vessa; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
+                case "nuke": case "kiln": return vessa; case "countdown": return tamsin; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
                 case "swell": case "healx": case "hightide": return mirel; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
                 case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": case "longshot": return lio; case "rally": return moss;
                 case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": case "riposte": return orrin; case "frenzy": case "doublestep": return sola;

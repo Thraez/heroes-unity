@@ -90,6 +90,7 @@ namespace Heroes.Presentation
             // the rest show their hips-up figure
             L("brann-ashward", 60, -220, 0.85f, 0.6f, 0.21f, P("lantern", 0.87f, 0.16f), P("hand", 0.09f, 0.25f)),
             L("pyra-flint", 60, -130, 0.75f, 0.6f, 0.25f, P("gauntlet", 0.32f, 0.7f)),
+            L("tamsin-slowfuse", 40, -200, 0.88f, 0.5f, 0.2f, P("charge", 0.25f, 0.5f), P("hand", 0.8f, 0.3f)),
             L("pell-shoreling", 80, -210, 0.9f, 0.6f, 0.26f, P("shell", 0.17f, 0.16f)),
             L("oska-deepfang", 50, -190, 0.9f, 0.56f, 0.31f, P("blade", 0.9f, 0.27f)),
             L("moss-tender", 40, -210, 0.88f, 0.53f, 0.31f, P("can", 0.87f, 0.345f)),
@@ -119,7 +120,7 @@ namespace Heroes.Presentation
         [Tooltip("The same for Wren and Sola, who let go from the band itself.")] public Vector2 bandShutOwn = new Vector2(0.6f, 0.7f);
         [Tooltip("Where each hero's attack starts on its figure in the row: share of the -figure picture, x from the left, y from the top. The name is the hero's slug. A hero not listed starts at its head.")] public Prop[] rowProps =
         {
-            P("pyra-flint", 0.58f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f),
+            P("pyra-flint", 0.58f, 0.71f), P("vessa-coalheart", 0.195f, 0.385f), P("brann-ashward", 0.86f, 0.18f), P("tamsin-slowfuse", 0.25f, 0.5f),
             P("pell-shoreling", 0.16f, 0.15f), P("mirel-tidecall", 0.86f, 0.12f), P("oska-deepfang", 0.9f, 0.27f),
             P("moss-tender", 0.87f, 0.345f), P("thorne-mossback", 0.31f, 0.13f), P("lio-briarshot", 0.89f, 0.13f),
             P("dawn-kestrel", 0.75f, 0.44f), P("sola-brightstep", 0.742f, 0.142f), P("garro-sunhammer", 0.22f, 0.21f), P("orrin-stonevow", 0.89f, 0.52f),
