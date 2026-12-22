@@ -16,13 +16,14 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator AChainCountsUpAndSlams()
         {
+            var rares = new TeamPick[5]; for (int i = 0; i < 5; i++) rares[i] = TeamPick.Pair(i, 1);   // the team the scene loads. No pieces at the start: the scene lays them on other cells
             // the first seed and swap whose real chain is long and fills no bar
-            int seed = 0, a = -1, d = 0; const string lab = "heropieces,hpstart,elements,teamup,break,pieces,fusion,combo"; double want = 0; int links = 0;
+            int seed = 0, a = -1, d = 0; const string lab = "heropieces,elements,teamup,break,pieces,fusion,combo"; double want = 0; int links = 0;
             for (int s = 1; s < 80 && a < 0; s++)
                 for (int j = 0; j < 25 && a < 0; j++) foreach (int by in new[] { 1, 5 })
                     {
                         if (j + by >= 25 || (by == 1 && j % 5 == 4)) continue;
-                        var t = Rules.NewGame(new GameOptions { Seed = s, Boss = 0, Mode = "moves", Lab = Lab.Parse(lab) }); t.ev.Clear();
+                        var t = Rules.NewGame(new GameOptions { Seed = s, Boss = 0, Mode = "moves", Lab = Lab.Parse(lab), Team = rares }); t.ev.Clear();
                         if (!Rules.SwapGems(t, j, j + by)) continue; bool cast = false;
                         for (int i = 0; i < 6000 && t.res != null; i++) { cast |= t.queue.Count > 0; Rules.Step(t, 1.0 / 60); }
                         if (cast) continue; foreach (var e in t.ev) if (e.T == "combo" && e.Int("links") >= 4) { seed = s; a = j; d = by; want = e.Num("total"); links = e.Int("links"); }
