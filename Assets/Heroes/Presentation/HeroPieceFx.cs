@@ -382,7 +382,7 @@ namespace Heroes.Presentation
                 int s = slots != null && i < slots.Count ? slots[i] : -1;
                 var col = g != null && s >= 0 && s < g.team.Length ? Glow(g.team[s].C) : gold;
                 Open(at, col, k.burstSize * (joint ? 1.3f : 1.1f), k);
-                if (s >= 0 && s < 5) fx.CardGlow(s, 0.45f);
+                if (g != null && s >= 0 && s < g.team.Length) FeatureFx.Charge(fx, j, s, g.team[s].C);
                 if (joint) Fx.Bolt(FxLayer.BoardFx, at, mid, gold, k.moteTime * 0.7f, 36, 0, null, FxShape.Glow, 3f, 6, 0, true, true);
             }
             if (!joint) return;

@@ -211,7 +211,9 @@ namespace Heroes.Presentation
                     }
                     break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
-                case "down": s = FirstOf(e.Int("slot")) + (g.lab.wounded ? " is wounded: half strength" : " is down"); t = g.lab.wounded ? 1.5f : 1.1f; break;
+                case "down": s = FirstOf(e.Int("slot")) + (g.lab.wounded ? " is wounded: half strength" : " is down"); t = g.lab.wounded ? 1.5f : 1.1f;
+                    if (Director != null && Director.S != null && Director.DownIn > 0.05f) { string say = s; float len = t; var fight = g; s = null; Director.S.After(Director.DownIn, () => { if (ReferenceEquals(g, fight)) { hudSay = say; hudSayT = len; } }, true); }   // with the blow, not before it
+                    break;
                 case "boost":
                     foreach (var x in Data.Boosts) if (x.Key == e.Str("k")) s = x.Name + "!";
                     t = 0.9f; break;

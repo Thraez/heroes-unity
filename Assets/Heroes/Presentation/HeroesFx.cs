@@ -806,7 +806,10 @@ namespace Heroes.Presentation
                     {
                         int s = e.Int("slot");
                         HeroesAudio.Play(SoundId.Revive, 1, 1, HeroesAudio.PanFor(s / 4f));
-                        FeatureFx.Revive(this, s, e.Int("c"));
+                        // Brann's Rekindle and Revive show the rising themselves, in fire
+                        var by = Cine.Shot != null && Cine.Shot.sp != null ? Cine.Shot.sp.Kind : ""; if (by != "revive" && by != "rekindle") { FeatureFx.Revive(this, s, e.Int("c")); break; }
+                        var g = HeroesPalette.Glow(3);
+                        Fx.Ring(FxLayer.Impact, Card(s), g, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright); Fx.Emit(FxLayer.Impact, Card(s), Fx.Embers(g, HeroesPalette.Core(3)).Count(tk.reviveEmbers));
                         break;
                     }
                 case "piece":
@@ -889,7 +892,7 @@ namespace Heroes.Presentation
             if (team > 0 && big)
             {
                 var view0 = Boss.View; float weak = ElementOf(c); HoldBoss(team); Boss.OnHit(d);
-                S.After(team, () => { Numbers.BossHit(d, c, true, BossCentre, weak, -1, pot); if (Boss.View != null && Boss.View == view0) Boss.View.Hit(d, true, c); Boss.Flinch(); }, true);
+                S.After(team, () => { Numbers.BigOffset = FeatureFx.FinisherNumber; Numbers.BossHit(d, c, true, BossCentre, weak, -1, pot); if (Boss.View != null && Boss.View == view0) Boss.View.Hit(d, true, c); Boss.Flinch(); }, true);
                 return;
             }
             float el = ElementOf(c);   // read now: the boss may change before the bolt lands
@@ -916,6 +919,7 @@ namespace Heroes.Presentation
             }
             // hits of the frame a match broke in belong to that link: they go to the boss together (SendLinkHits)
             if (matchesThisFrame.Count > 0) { linkHits.Add(new LinkHit { d = d, pot = pot, c = c, slot = slot, big = big, el = el }); return; }
+            if (big && Cine.Active) Numbers.BigOffset = FeatureFx.BonusNumber();   // a team-up's extra hits: beside the caster's own number, not over it
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
             Numbers.BossHit(d, c, big, plain, el, -1, pot);
             if (Boss.View != null) Boss.View.Hit(d, big, c);
@@ -941,6 +945,8 @@ namespace Heroes.Presentation
         struct LinkHit { public double d, pot; public int c, slot; public bool big; public float el; }
         readonly List<LinkHit> linkHits = new List<LinkHit>();
         double linkPending; float linkHoldTo = -1;
+        /// <summary>Seconds until the boss attack in the air lands on its hero, the beat of a hero going down included.</summary>
+        public float DownIn => Mathf.Max(0, attackLand - Now) + Tuning<HeroesFxTuning>.I.downDelay;
         /// <summary>When the last link's shot lands on the boss (real time). The chain's end beat waits for it.</summary>
         public float LinkLand { get; private set; } = -1;
 
@@ -983,7 +989,7 @@ namespace Heroes.Presentation
                 // no ring: the painted one stood round the boss as a clear bubble
                 // the element's own hit in place of the plain glow; water's hit is its drops, so it needs no sparks on top
                 var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
-                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1), null, 0, false);
+                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1) * (h.el > 1.01f ? 1.35f : h.el < 0.99f ? 0.75f : 1), null, 0, false);
                 else Fx.Glow(FxLayer.Impact, to, glow, heavy > 0 ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
                 if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(heavy > 0 ? tk.orbSparksBig : tk.orbSparksSmall));
                 if (heavy > 0) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }

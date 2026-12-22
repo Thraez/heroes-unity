@@ -104,10 +104,12 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator ReviveFast() { yield return Revive("revive-fast", true, false); }
         [UnityTest, Timeout(600000)] public IEnumerator ReviveCalm() { yield return Revive("revive-calm", false, true); }
 
-        [UnityTest, Timeout(600000)] public IEnumerator ReviveByHeal()
+        /// <summary>A hero in the middle of the row, with neighbours on both sides.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator ReviveMiddle()
         {
-            yield return Begin(Rime); Lay(Still); foreach (var h in G.team) h.Hp = h.Max * 0.5; G.team[0].Hp = G.team[4].Hp = 0;
-            yield return FxCapture.Frames(30); yield return Film("revive-heal", 150, (4, () => Queue(1))); Saw("revive");
+            yield return Begin(Rime); Lay(Left.Select(r => new string(r.Select(c => c == '0' ? '2' : c == '2' ? '0' : c).ToArray())).ToArray());
+            var h = G.team[2]; h.Hp = 0; h.Rev = Rules.RiseNeed(G.lab) - 1;
+            yield return FxCapture.Frames(30); yield return Film("revive-middle", 120, (6, () => Swap(10, 11))); Saw("revive");
         }
 
         [UnityTest, Timeout(600000)] public IEnumerator Wounded()
@@ -180,9 +182,9 @@ namespace Heroes.Tests.PlayMode
             yield return Begin(Rime, fast, calm); Lay(Left, at); yield return FxCapture.Frames(30);
             yield return Film(clip, 150, (6, () => Swap(10, 11))); Saw("hpiece/team");
         }
-        [UnityTest, Timeout(600000)] public IEnumerator SideBySide() { yield return Side("side", false, false, (0, 0), (1, 1), (2, 2), (3, 3), (4, 4)); }
+        [UnityTest, Timeout(600000)] public IEnumerator SideBySide() { yield return Side("side", false, false, (0, 11), (1, 10), (2, 15), (3, 3), (4, 4)); }
         [UnityTest, Timeout(600000)] public IEnumerator SideByTwo() { yield return Side("side-two", false, false, (0, 0), (1, 1)); }
-        [UnityTest, Timeout(600000)] public IEnumerator SideCalm() { yield return Side("side-calm", true, true, (0, 0), (1, 1), (2, 2)); }
+        [UnityTest, Timeout(600000)] public IEnumerator SideCalm() { yield return Side("side-calm", true, true, (0, 11), (1, 10), (2, 15)); }
 
         // ---- elements: a hit the boss is weak to, then one it shrugs off
         [UnityTest, Timeout(600000)] public IEnumerator Elements()

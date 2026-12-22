@@ -1304,7 +1304,7 @@ namespace Heroes.Presentation
             if (cells == null || cells.Count == 0 || S == null) return;
             var gold = new Color(1f, 0.72f, 0.28f); Vector2 mid = Vector2.zero;
             foreach (int j in cells) mid += HeroesFx.Cell(j) / cells.Count;
-            FeatureFx.Unmark(fx, cells, fx.G != null && Rules.RootsOn(fx.G.lab, fx.G.boss.D));
+            FeatureFx.Unmark(fx, cells, fx.G != null && Rules.RootsOn(fx.G.lab, fx.G.boss.D), left == 0);
             if (left > 0) fx.Numbers.Pop(left + " left", mid, gold, 52);
         }
 

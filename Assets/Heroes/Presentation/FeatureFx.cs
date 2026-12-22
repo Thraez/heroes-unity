@@ -29,9 +29,10 @@ namespace Heroes.Presentation
             var tk = Tuning<HeroesFxTuning>.I; var col = HeroesPalette.Glow(Mathf.Clamp(c, 0, 4)); var body = HeroesFx.Card(slot); var feet = HeroesFx.CardFeet(slot);
             float snap = Calm ? 0 : Len(0.3f);
             if (!Calm) fx.BehindFigures(Fx.Flip(FxLayer.Impact, "flip-gather", body, 330, snap * 24f / 19f, col, 0, 1.1f, 0, true));
-            // the light behind it: the flash, then its own element at its feet
-            var flash = fx.BehindFigures(Fx.Flip(FxLayer.Impact, "flip-light-flash", body, 520, Len(0.6f), Dawn, 0, 1.2f, snap, true));
-            if (flash == null) Fx.Ring(FxLayer.Impact, body, Dawn, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright);
+            // wings of light open behind it (flip-rise), over a flash and its own element at its feet
+            var wings = fx.BehindFigures(Fx.Flip(FxLayer.Impact, "flip-rise", body + new Vector2(0, 205), 760, Len(1.2f), Color.Lerp(col, Dawn, 0.4f), 0, 1.25f, snap * 0.6f, true));
+            fx.BehindFigures(Fx.Flip(FxLayer.Impact, "flip-light-flash", body + new Vector2(0, 90), 640, Len(0.5f), Dawn, 0, 1.1f, snap, true));
+            if (wings == null) Fx.Ring(FxLayer.Impact, body, Dawn, tk.reviveRingFrom, tk.reviveRingTo, tk.reviveRingLife, tk.reviveRingBright);
             ElementFx.Hit(c, feet + new Vector2(0, 40), 300, fx, snap);
             Column(fx, feet, col, snap);
             fx.FigureGlow(slot, Color.Lerp(col, Color.white, 0.6f), Len(0.7f), p => 0.75f * (1 - Ease.OutQuad(p)), 1f, false, true, 1.2f, snap);
@@ -48,7 +49,7 @@ namespace Heroes.Presentation
         // a soft shaft of light that opens behind the hero from its feet up, and thins out
         static void Column(HeroesFx fx, Vector2 feet, Color col, float delay)
         {
-            const float High = 620, Wide = 210;
+            const float High = 900, Wide = 380;
             var it0 = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), feet, new Vector2(Wide, High), Fx.Hdr(col, 0), FxMat.Add(1.1f), Len(0.75f), (it, p) =>
             {
                 it.rt.sizeDelta = new Vector2(Wide * (Calm ? 0.8f : Mathf.Lerp(1.15f, 0.35f, Ease.OutQuad(p))), High * (Calm ? 1 : 0.35f + 0.65f * Ease.OutCubic(Mathf.Clamp01(p * 3))));
@@ -59,6 +60,15 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ team-up
 
+        /// <summary>Where the number of the finisher's shared hit goes: under the caster's own.</summary>
+        public static readonly Vector3 FinisherNumber = new Vector3(0, -150, 1.1f);
+        static float bonusAt = -9; static int bonusN;
+        /// <summary>Where the number of a team-up's extra hit goes: small, down the left of the boss, one under the other. z is its size.</summary>
+        public static Vector3 BonusNumber()
+        {
+            bonusN = Mathf.Abs(HeroesFx.Now - bonusAt) < 0.1f ? bonusN + 1 : 0; bonusAt = HeroesFx.Now;
+            return new Vector3(-265, 40 - 95 * bonusN, 0.55f);
+        }
         /// <summary>Seconds from a team-up to the moment its lights meet in the boss. The stamp and the shared hit wait for it.</summary>
         public static float TeamFlight => Calm ? 0 : CutsceneDirector.FastMode ? 0.2f : 0.3f;
         static float teamLand = -1;
@@ -83,14 +93,13 @@ namespace Heroes.Presentation
                     fx.Nudge(s, Vector2.up * 18, 0.25f);
                     fx.HeroShot(HeroesFx.Card(s), spot, c, col, true, fly, 190, 2, (s < 2 ? 1 : s > 2 ? -1 : i % 2 == 0 ? 0.5f : -0.5f) * 170, 0, null);
                 }
-                ElementFx.Hit(c, spot, finisher ? 470 : 400, null, fly, i == n - 1);
+                ElementFx.Hit(c, spot, 400, null, fly, i == n - 1, finisher ? 0.8f : 1);
             }
             S.After(fly, () =>
             {
                 if (finisher)
                 {
-                    Fx.Flip(FxLayer.Impact, "flip-counter-break", boss, 900, Len(0.8f), Dawn, 0, 1.1f, 0, true);
-                    Fx.Flip(FxLayer.Impact, "flip-light-flash", boss, 760, Len(0.6f), Dawn, 0, 1.1f, 0, true);
+                    Fx.Flip(FxLayer.Impact, "flip-counter-break", boss, 900, Len(0.8f), new Color(1f, 0.8f, 0.4f, 0.6f), 0, 0.9f, 0, true);
                     S.HitStop(3); S.PostPulse(0.8f);
                 }
                 S.Shake(finisher ? 4 : 2, Vector2.up);
@@ -100,8 +109,8 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ marked squares and roots
 
         /// <summary>Marked squares cleared: the frame, or the root round it, breaks off its square, and a light from each runs up to the
-        /// boss, whose attack it was holding up.</summary>
-        public static void Unmark(HeroesFx fx, IReadOnlyList<int> cells, bool roots)
+        /// boss, whose attack it was holding up. With the last one the boss breaks at once, so nothing flies then.</summary>
+        public static void Unmark(HeroesFx fx, IReadOnlyList<int> cells, bool roots, bool last)
         {
             if (S == null || cells == null) return;
             var col = roots ? Violet : Mark; var boss = fx.BossCentre; float d = 0;
@@ -112,9 +121,9 @@ namespace Heroes.Presentation
                 if (!Calm)
                 {
                     Pieces(at, roots, d);
-                    Fx.Bolt(FxLayer.Travel, at, boss + new Vector2(Fx.Rand(-50, 50), Fx.Rand(-60, 40)), col, Len(0.34f), 74, Fx.Rand(-120, 120), null, FxShape.Glow, 1.5f, 8, d + 0.08f, true, true);
+                    if (!last) fx.HeroShot(at, boss + new Vector2(Fx.Rand(-50, 50), Fx.Rand(-60, 40)), roots ? 4 : 0, col, true, Len(0.38f), 90, 1, Fx.Rand(-140, 140), d + 0.08f, null);
                 }
-                Fx.Glow(FxLayer.Impact, boss, col, 330, 0.3f, 1.2f, d + (Calm ? 0 : 0.08f + Len(0.34f)));
+                if (!last) Fx.Glow(FxLayer.Impact, boss, col, 330, 0.3f, 1.2f, d + (Calm ? 0 : 0.08f + Len(0.38f)));
                 d += 0.05f;
             }
             S.Shake(roots ? 2 : 1);
@@ -128,7 +137,7 @@ namespace Heroes.Presentation
             {
                 float a = i * 90 * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Sin(a), Mathf.Cos(a)); float turn0 = -i * 90, spin = Fx.Rand(90, 240) * (Fx.Rand(0, 1) < 0.5f ? -1 : 1), push = Fx.Rand(90, 170), up = Fx.Rand(60, 150);
                 var tint = vine != null ? Bark : Mark; var size = vine != null ? new Vector2(180, 52) : new Vector2(150, 16);
-                S.Sprite(FxLayer.BoardFx, vine != null ? vine : FxTex.Get(FxShape.Square), at + dir * Half, size, tint, FxMat.Alpha(vine != null ? 1f : 1.1f), Len(0.6f), (it, p) =>
+                S.Sprite(FxLayer.BoardFx, vine != null ? vine : FxTex.Get(FxShape.Square), at + dir * Half, size, tint, FxMat.Alpha(vine != null ? 1f : 1.1f), Len(vine != null ? 0.6f : 0.45f), (it, p) =>
                 {
                     float o = Ease.OutQuad(p);
                     it.rt.anchoredPosition = at + dir * (Half + push * o) + new Vector2(0, up * p - 380 * p * p);
@@ -143,6 +152,16 @@ namespace Heroes.Presentation
         }
 
         // ------------------------------------------------------------------ hero pieces side by side
+
+        /// <summary>The charge a group gives: a painted bit in the hero's colour runs from its piece up to the hero, whose card lights as it lands.</summary>
+        public static void Charge(HeroesFx fx, int cell, int slot, int c)
+        {
+            if (S == null || cell < 0 || cell >= 25 || slot < 0 || slot >= 5) return;
+            var col = HeroesPalette.Glow(Mathf.Clamp(c, 0, 4)); float fly = Calm ? 0 : Len(0.42f);
+            if (!Calm) for (int i = 0; i < 3; i++) BoardLook.Mote(S, FxLayer.Travel, HeroesFx.Cell(cell), HeroesFx.Card(slot) + new Vector2((i - 1) * 26, -70), c, col, fly, 62 - 10 * i, 0.1f + 0.07f * i);
+            fx.FigureGlow(slot, col, Len(0.5f), p => 0.65f * Ease.Bump(p, 0.2f), 1f, false, true, 1.2f, fly + (Calm ? 0 : 0.1f));
+            S.After(fly + 0.1f, () => { fx.CardGlow(slot, 0.5f); if (!Calm) fx.Nudge(slot, Vector2.up * 12, 0.22f); }, true);
+        }
 
         /// <summary>The joint hit: once the lights of the pieces have met at <paramref name="mid"/>, each hero's colour flies from there to
         /// the boss, woven together, and lands as the link's own hit does.</summary>

@@ -186,6 +186,9 @@ namespace Heroes.Presentation
             return true;
         }
 
+        /// <summary>Moves the next big number off the boss's middle, for one hit (canvas px; z, when over 0, scales it).</summary>
+        public Vector3 BigOffset;
+
         /// <summary>
         /// Boss damage: every hit adds to the running total beside the boss, and a big one also shows large on the boss.
         /// Small hits had a number each, in a column that climbed into the intent box on a long chain.
@@ -204,14 +207,15 @@ namespace Heroes.Presentation
             string word = weak ? k.weakWord : resist ? k.resistWord : null;
             if (ComboOn && pot < 0 && potOpen && G.res != null) { }   // an ability in the middle of a chain is not in the pot: its own number says it
             else AddTotal(ComboOn && pot >= 0 ? pot : d, run < 0 ? Run : run, weak ? k.weakColour : col, big ? "" : string.IsNullOrEmpty(word) ? chip ?? "" : chip == null ? word : word + " " + chip, big);
+            var off = BigOffset; BigOffset = default;
             if (big)
             {
                 var bc = k.bigChip; var bn = k.bigNumber;
-                var ci = chip != null ? Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c)) : null;
+                var ci = chip != null && off.z == 0 ? Pop(chip, fx.BossCentre + bc.offset, k.chipColour, bc.size, bc.life, bc.rise, bc.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c)) : null;
                 if (ci != null) DarkEdge(ci, ci.data as TextMeshProUGUI, k.smallEdge, k.outlineColour);
                 // white at the top to the glow colour at the bottom, thick dark edge, italic (HTML fin_num, 3681-3684)
-                float bs = bn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f);
-                var it = Pop(s, fx.BossCentre + bn.offset, Color.white, bs, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
+                float bs = bn.size * (weak ? k.weakScale : resist ? k.resistScale : 1f) * (off.z > 0 ? off.z : 1);
+                var it = Pop(s, fx.BossCentre + bn.offset + (Vector2)off, Color.white, bs, bn.life, bn.rise, bn.popFrom, FxLayer.Numbers, 0, HeroesPalette.Shadow(c), k.bigOutline, true);
                 if (it != null && it.data is TextMeshProUGUI bt)
                 {
                     var low = weak ? k.weakColour : resist ? k.resistColour : HeroesPalette.Glow(c);

@@ -49,6 +49,7 @@ namespace Heroes.VFX
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
             "flip-kiln-jet",
             "flip-corona",
+            "flip-rise",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -58,6 +59,7 @@ namespace Heroes.VFX
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
+            "flip-rise",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -106,6 +108,7 @@ namespace Heroes.VFX
             { "flip-kiln", new FlipSheet(5, 4, 20, 9, true, 0, true) }, { "flip-kiln-jet", new FlipSheet(6, 2, 12, 30, false, 7, true) },   // Vessa: 144 x 184 parts of her kiln that KilnProp lays together, and its fire, 168 x 224
             { "flip-bark-plate", new FlipSheet(6, 4, 24, 24, false, 9, true) },      // 160 px: Thorne's plate grows on frames 0 to 9 and bursts on 10 to 23; BarkPlates plays the halves
             { "flip-bark-root", new FlipSheet(8, 2, 16, 60, false, 6, true) },       // 104 x 200, one board cell of a root that climbs a column
+            { "flip-rise", new FlipSheet(4, 3, 12, 12, false, 4, false, 10, 12) },  // 200 px: wings of light behind a hero who stands up again (FeatureFx.Revive), Tools/flipbooks/blender/rise.py
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
         };
 
