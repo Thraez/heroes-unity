@@ -230,6 +230,59 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(ev.Any(e => e.T == "special" || e.T == "fall")); Assert.AreEqual("02410", Col(g, 0));
         }
 
+        // ---- Orrin: Shield Bash and Cover ----
+
+        // Vessa, Mirel, Thorne, Orrin and Wren. Orrin's piece stands in column 1 (Mirel's) at cell 11, or nowhere.
+        static Game Orrin(bool piece)
+        {
+            var g = Rules.NewGame(Opt(TeamPick.Picks(1, 1, 1, 3, 1), "heropieces")); Assert.AreEqual(2, g.team[3].R, "an Epic now");
+            if (piece) Set(g, new[] { "01234", "23401", "43120", "12040", "00312" }, (3, 11)); else Set(g, Still); return g;
+        }
+        static List<GameEvent> Hit(Game g, string kind, int target)
+        {
+            g.boss.Kind = kind; g.boss.Target = target; g.boss.Timer = 1; g.boss.Broken = false; g.hist.Clear(); g.mv = new double[5]; g.pendTick = 1;
+            var ev = Step(g); g.boss.Timer = 999; return ev;
+        }
+        static double Lost(IEnumerable<GameEvent> ev, int slot) => ev.Where(e => e.T == "hurt" && e.Int("slot") == slot).Sum(e => e.Num("d"));
+        static double Bash(Game g) => Cast(g, 3).Single(e => e.T == "bosshit" && e.Bool("big")).Num("d") / g.team[3].Atk;
+
+        [Test]
+        public void ShieldBashGivesBackWhatHeBlockedAndStillHitsWithNothing()
+        {
+            var g = Orrin(false); var o = g.team[3]; Assert.AreEqual(6, Bash(g), 0.05, "nothing blocked"); Assert.AreEqual(40, o.Shield); Settle(g);
+            Hit(g, "strike", 2); Assert.AreEqual(1, o.Blocks, "a strike he took for Thorne counts once, shield or not");
+            Settle(g); Hit(g, "strike", 4); Assert.AreEqual(2, o.Blocks); Settle(g); Assert.AreEqual(10, Bash(g), 0.05); Assert.AreEqual(0, o.Blocks, "spent"); Settle(g);
+            for (int i = 0; i < 6; i++) { o.Hp = o.Max; Hit(g, "strike", 2); Settle(g); }
+            Assert.AreEqual(3, o.Blocks, "three at most"); Assert.AreEqual(12, Bash(g), 0.05);
+        }
+
+        [Test]
+        public void AFallenOrrinKeepsHisCountAndBlocksNothingMeanwhile()
+        {
+            var g = Orrin(false); var o = g.team[3]; o.Blocks = 2; o.Hp = 0; Hit(g, "strike", 2); Assert.AreEqual(2, o.Blocks); Assert.Greater(Lost(Step(g).Concat(g.ev), 3) + 1, 0);
+            o.Hp = o.Max; Settle(g); Assert.AreEqual(10, Bash(g), 0.05);
+        }
+
+        [Test]
+        public void CoverTakesOneAimedAttackAndIsReadyAgainAfterHisCast()
+        {
+            foreach (var kind in new[] { "strike", "slash", "silence" })
+            {
+                var g = Orrin(true); var o = g.team[3]; var ev = Hit(g, kind, 1); Assert.AreEqual(0, Lost(ev, 1), kind); Assert.AreEqual(0, Lost(ev, 3), kind);
+                var c = ev.Single(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "cover"); Assert.AreEqual(1, c.Int("for")); Assert.AreEqual(1, o.Blocks, "it feeds the bash");
+                g.hpc[11] = 3; for (int r = 0; r < 5; r++) g.ice[r * 5 + 1] = 0; Assert.Greater(Lost(Hit(g, kind, 1), 1), 0, kind + ": once only");
+                Settle(g); Cast(g, 3); Settle(g); Assert.IsFalse(o.CoverUsed);
+            }
+        }
+
+        [Test]
+        public void CoverNeedsAFreePieceUnderTheHeroAndLetsAMegaThrough()
+        {
+            var g = Orrin(true); g.ice[11] = 2; Assert.IsNull(Rules.CoverOf(g, g.team[1]), "frozen"); g.ice[11] = 0; Assert.AreSame(g.team[3], Rules.CoverOf(g, g.team[1]));
+            Assert.IsNull(Rules.CoverOf(g, g.team[2]), "another column"); g.team[3].Hp = 0; Assert.IsNull(Rules.CoverOf(g, g.team[1]), "he is down"); g.team[3].Hp = 100;
+            Hit(g, "sweep", -1); Assert.IsFalse(g.team[3].CoverUsed, "not aimed at one hero");
+        }
+
         // A log's header as PlayRecorder writes it. old: without the defaults, as every log before 21 Dec 2026.
         static PlayLogData Head(GameOptions o, bool old)
         {

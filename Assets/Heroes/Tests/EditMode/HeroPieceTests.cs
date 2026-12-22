@@ -547,7 +547,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void StonefallHitsForEveryRowHeFalls()
         {
-            Give("Orrin Stonevow"); var picks = new[] { 2, 2, 2, 3, 2 };
+            Data.PiecePowers["Orrin Stonevow"] = Data.PieceOption("Orrin Stonevow", "stonefall"); var picks = new[] { 2, 2, 2, 3, 2 };
             // Orrin on top of column 1; the Tide line in 6, 11, 16 is cleared under him.
             Game G() { var x = New(picks: picks); Set(x, new[] { "03241", "41203", "31420", "20134", "12301" }, (3, 1)); return x; }
             var g = G(); Rules.SwapGems(g, 16, 17); var ev = Step1(g); var p = Ops(ev, "power").Single();

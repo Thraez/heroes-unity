@@ -80,7 +80,7 @@ namespace Heroes.Logic
         // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
         // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
-        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall, Pell castnet, Mirel hightide; 22 Dec, the Epics: Lio longshot, Quill reread. What they had before is in Former below.
+        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall, Pell castnet, Mirel hightide; 22 Dec, the Epics: Lio longshot, Quill reread, Orrin riposte. What they had before is in Former below.
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
@@ -106,7 +106,7 @@ namespace Heroes.Logic
                 H("Dawn Kestrel", 0, 115, 28, 9, S("Glare", "stun", 6, "The boss's next attack waits #pow{ more move| more moves}. Hits for #hitx.", pow: 1)),
                 H("Sola Brightstep", 1, 120, 28, 10, S("Double Step", "doublestep", 6, "Hits for #hitx. For your next #moves moves you get an extra swap first, and it costs no move.", moves: 3)),
                 H("Garro Sunhammer", 3, 160, 32, 11, S("Sunforge", "temper", 3, "Turns up to #pow random plain Sun gems into blasts.", pow: 2)),
-                H("Orrin Stonevow", 1, 195, 26, 10, S("Bulwark", "selfshield", 6, "Puts a #pow shield on himself. Hits for #hitx. Passive: above 30% health, he takes strikes aimed at a hero beside him, at half damage.", pow: 40), passive: "guard"),
+                H("Orrin Stonevow", 2, 195, 26, 10, S("Shield Bash", "riposte", 6, "Hits for #hitx, plus #restx for each attack he blocked since his last cast, up to #cap, then puts a #pow shield on himself. Passive: above 30% health, he takes strikes aimed at a hero beside him, at half damage.", pow: 40, rest: 2, cap: 3), passive: "guard"),
             },
             new[] {
                 H("Vey Duskling", 0, 115, 30, 9, S("Shade Mark", "hex", 5, "The boss takes 50% more damage for #pow{ move| moves}. Hits for #hitx.", pow: 2)),
@@ -132,6 +132,7 @@ namespace Heroes.Logic
             // 22 Dec, the Epics. Oska only changed his piece.
             new FormerDef { Hero = "Oska Deepfang", Need = 10, Piece = "hook", Sp = S("Riptide", "surge", 2, "Hits for #hitx. Counts the Tide gems you match on the move that filled the bar and your next #moves moves, up to #cap, then hits for #powx attack for each.", pow: 2, moves: 3, cap: 10) },
             new FormerDef { Hero = "Lio Briarshot", Need = 11, Sp = S("Overgrowth", "bloom", 2, "Turns up to #pow gems of the most common colour into the colour of another standing hero, picked at random. Hero pieces keep their colour.", pow: 5) },
+            new FormerDef { Hero = "Orrin Stonevow", Need = 10, Piece = "stonefall", Sp = S("Bulwark", "selfshield", 6, "Puts a #pow shield on himself. Hits for #hitx. Passive: above 30% health, he takes strikes aimed at a hero beside him, at half damage.", pow: 40) },
             new FormerDef { Hero = "Quill Marrow", Need = 9.5, Sp = S("Stash", "stash", 6, "Lifts one plain Dusk gem into a stash slot, and a new gem takes its place. Tap a plain gem to drop it there. That costs a move. Hits for #hitx.") },
         };
         public static FormerDef FormerOf(string hero) { foreach (var f in Former) if (f.Hero == hero) return f; return null; }
@@ -170,7 +171,7 @@ namespace Heroes.Logic
             { "Oska Deepfang", new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") },
             { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the plain gems beside me turn the colour of the standing hero above my column.") },
             { "Garro Sunhammer", new PiecePowerDef("temper", "Temper", true, "A blast in my row or column clears a cross three rows and three columns wide.") },
-            { "Orrin Stonevow", new PiecePowerDef("stonefall", "Stonefall", true, "When I fall, I hit the boss for each row I drop.") },
+            { "Orrin Stonevow", new PiecePowerDef("cover", "Cover", true, "Once until my hero casts again, I stop an attack aimed only at the hero above my column, but not a mega.") },
             { "Ione Duskward", new PiecePowerDef("scythe", "Scythe", false, "When I am cleared, I break the gems on both diagonals through my square, except gems in shells.") },
             { "Quill Marrow", new PiecePowerDef("ditto", "Ditto", false, "When I am cleared, the hardest-hitting match of this move hits the boss again, twice as hard.") },
         };
@@ -178,6 +179,7 @@ namespace Heroes.Logic
         public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
             { "Wren Gloamweaver", new[] { new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast."), ThreadPower } },
             { "Mirel Tidecall", new[] { new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") } },
+            { "Orrin Stonevow", new[] { new PiecePowerDef("stonefall", "Stonefall", true, "When I fall, I hit the boss for each row I drop.") } },
             { "Oska Deepfang", new[] { new PiecePowerDef("hook", "Hook", false, "When I am cleared, up to two nearby plain Tide gems move next to where I was.") } },
         };
         public static PiecePowerDef PieceOption(string hero, string key)
@@ -373,7 +375,7 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall", "hightide" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "riposte", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall", "hightide" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
         public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";

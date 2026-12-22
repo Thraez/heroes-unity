@@ -43,6 +43,7 @@ namespace Heroes.Presentation.Abilities
                         return "Healed " + Pct(share) + ", more with every " + Col(e.Int("c")) + " gem";
                     }
                 case "banish": { int n = e.Ints("cells") != null ? e.Ints("cells").Count : 0; string col = Col(e.Int("from")); return (n == 0 ? "No " + col + " gems fall for " : n + " " + col + (n == 1 ? " gem" : " gems") + " shattered, none fall for ") + e.Int("swaps") + " swaps"; }
+                case "riposte": { int n = e.Int("n"); return n > 0 ? "Gave back " + n + (n == 1 ? " block" : " blocks") : "Shield raised"; }
                 case "bash": { int b = (int)e.Num("bash"); return b > 0 ? "Shield bash +" + b : "Shield raised"; }
                 case "castnet":
                     {

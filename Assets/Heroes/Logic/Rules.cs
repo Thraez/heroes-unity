@@ -442,7 +442,7 @@ namespace Heroes.Logic
             // the hero who will guard a strike, worked out before the hit (after it the guard may be under 30%), so the view
             // sends the attack where the rules land it
             bool strikes = h != null && (k == "mega" ? M.Kind != "sweep" : k != "sweep" && k != "frost" && k != "slash" && k != "drain" && k != "veil" && k != "silence");
-            var guard = strikes ? GuardOf(g, h) : null;
+            var guard = strikes && (k == "mega" || CoverOf(g, h) == null) ? GuardOf(g, h) : null;
             var atk = E("bossatk").Add("kind", k).Add("sweep", sweepy).Add("target", h != null ? h.Slot : -1).Add("guard", guard != null ? guard.Slot : -1);
             if (k == "mega" && spread) atk.Add("embers", Math.Min(SpreadCap, EmberCount(g)));
             Ev(g, atk);
@@ -470,7 +470,7 @@ namespace Heroes.Logic
             }
             else if (k == "slash" && h != null)
             {
-                HurtHero(g, h, D.Slash * mul, 0);
+                if (!Covered(g, h)) HurtHero(g, h, D.Slash * mul, 0);
                 if (!g.over) Root(g, h);   // the root slam grows its shell before the column freezes
                 if (!g.over) { var col = new List<int>(); for (int r = 0; r < g.GR; r++) col.Add(r * Gemc + h.Slot); Ev(g, E("frost").Add("cells", IceCells(g, col, D.SlashThaw)).Add("col", h.Slot)); }
             }
@@ -482,7 +482,7 @@ namespace Heroes.Logic
             else if (k == "veil") Veil(g, h);
             else if (k == "silence" && h != null)
             {
-                HurtHero(g, h, D.Strike * 0.6 * mul, 0);
+                if (!Covered(g, h)) HurtHero(g, h, D.Strike * 0.6 * mul, 0);
                 if (h.Hp > 0) Hush(g, h, D.HushMoves);
             }
             else if (h != null) { var hit = StrikeHero(g, h, D.Strike * mul, D.Drain); Root(g, hit); }
@@ -499,10 +499,34 @@ namespace Heroes.Logic
         // Returns the hero the strike landed on.
         static Hero StrikeHero(Game g, Hero h, double d, double drain, bool mega = false)
         {
+            if (!mega && Covered(g, h)) return h;
             var x = GuardOf(g, h);
-            if (x != null) { Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); HurtHero(g, x, d * 0.5, drain, mega); return x; }
+            if (x != null)
+            {
+                Ev(g, E("guard").Add("slot", x.Slot).Add("from", h.Slot)); int was = x.Blocks; HurtHero(g, x, d * 0.5, drain, mega);
+                if (x.Blocks == was) Block(g, x);   // he stood in for a neighbour: that is a block with or without a shield up
+                return x;
+            }
             HurtHero(g, h, d, drain, mega);
             return h;
+        }
+        /// <summary>Cover (Orrin's piece): the hero whose working piece stands under h with its cover still ready, or null.</summary>
+        public static Hero CoverOf(Game g, Hero h)
+        {
+            if (g.hpc != null && h != null) foreach (var x in g.team) { int j = x.CoverUsed ? -1 : PowerCell(g, x.Slot, "cover"); if (j >= 0 && j % Gemc == h.Slot) return x; }
+            return null;
+        }
+        // An attack aimed at one hero that a Cover takes: no damage, and the cover is spent until its hero casts.
+        static bool Covered(Game g, Hero h)
+        {
+            var x = CoverOf(g, h); if (x == null) return false;
+            x.CoverUsed = true; Ev(g, PowerEvent(g, HeroCell(g, x.Slot), x.Slot, "cover").Add("for", h.Slot)); Block(g, x); return true;
+        }
+        // Shield Bash (Orrin) counts what he blocked: a strike he took for a neighbour, one his piece covered, or a hit his own shield took part of.
+        static void Block(Game g, Hero x)
+        {
+            if (x.Sp.Kind != "riposte" || x.Hp <= 0 || x.Blocks >= (int)x.Sp.Cap) return;
+            x.Blocks++; Ev(g, E("blocked").Add("slot", x.Slot).Add("n", x.Blocks).Add("cap", (int)x.Sp.Cap));
         }
         // The guard hero next to h who takes a strike aimed at h, or null.
         static Hero GuardOf(Game g, Hero h)
@@ -523,6 +547,7 @@ namespace Heroes.Logic
             double lost = drain != 0 && !h.Queued && d > 0 ? h.Charge * drain : 0; h.Charge -= lost;
             Ev(g, E("hurt").Add("c", h.C).Add("slot", h.Slot).Add("d", JsMath.Round(d)).Add("blocked", JsMath.Round(a)).Add("lost", lost));
             if (g.lab.wants && d > 0) g.hurtNow.Add(h.Slot);
+            if (a > 0) Block(g, h);
             if (h.Hp <= 0)
             {
                 g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
@@ -838,7 +863,7 @@ namespace Heroes.Logic
         }
         static void DoSpecial(Game g, Hero h)
         {
-            h.Fires++;
+            h.Fires++; h.CoverUsed = false;
             var s = h.Sp; if (g.lab.bonds && BondedWith(g, h)) { s = s.Clone(); s.Hit = h.Sp.Hit * 1.1; s.Pow = IsAmtPow(s.Kind) ? h.Sp.Pow * 1.1 : h.Sp.Pow; }
             var info = E("special").Add("c", h.C).Add("slot", h.Slot).Add("kind", s.Kind); double hit = s.Hit; g.specials++;
             if (g.lab.wants) foreach (var x in Living(g)) if (x != h && x.Want == "ability") AddCharge(g, x, WantAbility);
@@ -898,6 +923,13 @@ namespace Heroes.Logic
             else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Start, s.Pow * (1 + board.Add)); log.Sh[x.Slot] = s.Pow * (1 + board.Add); } }
             else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Start, s.Pow); log.Sh[h.Slot] = s.Pow; }
+            else if (s.Kind == "riposte")
+            {
+                // Shield Bash (Orrin, docs/hero-roster.md): Rest more for each attack he blocked since his last cast, at most Cap
+                // (Block), then his shield goes back up. With nothing blocked the plain hit and the shield are the ability.
+                hit += s.Rest * h.Blocks; info.Add("n", h.Blocks).Add("cap", (int)s.Cap); h.Blocks = 0;
+                AddShield(h, "sp" + h.Start, s.Pow); log.Sh[h.Slot] = s.Pow;
+            }
             else if (s.Kind == "bash")
             {
                 // Shield Bash (Orrin, docs/abilities-new.md "Second batch, priced"): hits for Rest x what is left of his own

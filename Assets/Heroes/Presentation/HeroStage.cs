@@ -744,8 +744,9 @@ namespace Heroes.Presentation
             var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
             // Lab 'boardcast': what the board adds to this hero's ability right now stands under its name
             double add = h.Hp > 0 && !h.Bench ? Rules.CastBonus(g, h).Add : 0;
-            v.ability.text = h.Sp == null ? "" : add > 0 ? BonusText(h, add) : h.Sp.Name;
-            v.ability.color = Color.Lerp(col, Color.white, add > 0 ? 0.8f : k.abilityWhiten);
+            int kept = h.Hp > 0 && h.Sp != null && h.Sp.Kind == "riposte" ? h.Blocks : 0;   // Shield Bash (Orrin): what the attacks he blocked add to his next cast
+            v.ability.text = h.Sp == null ? "" : add > 0 ? BonusText(h, add) : kept > 0 ? "Bash +" + (h.Sp.Rest * kept).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "x" : h.Sp.Name;
+            v.ability.color = Color.Lerp(col, Color.white, add > 0 || kept > 0 ? 0.8f : k.abilityWhiten);
             v.stripGroup.alpha = gone || h.Bench ? k.stripDownAlpha : 1f;
 
             // glow behind the figure: the director's glow, a pulse while queued or held, the ready breathe

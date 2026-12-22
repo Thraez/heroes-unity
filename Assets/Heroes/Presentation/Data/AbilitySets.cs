@@ -60,7 +60,7 @@ namespace Heroes.Presentation
         /// The abilities the final kits replaced (21 Dec, docs/hero-roster.md). Their numbers are in Data.Former, because the
         /// rules need them too, to replay old logs.
         /// </summary>
-        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall"), F("Sola Brightstep"), F("Lio Briarshot"), F("Quill Marrow") };
+        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall"), F("Sola Brightstep"), F("Lio Briarshot"), F("Quill Marrow"), F("Orrin Stonevow") };
         static Entry F(string hero) { var f = Data.FormerOf(hero); return new Entry(hero, f.Need, f.Sp); }
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -93,7 +93,7 @@ namespace Heroes.Presentation
             { "Vessa Coalheart", new[] { new Variant("nuke", "Kiln Burst: one hit at once", In(Former, "Vessa Coalheart")) } },
             { "Sola Brightstep", new[] { new Variant("frenzy", "Quickstep: a six second rush", In(Former, "Sola Brightstep")) } },
             { "Quill Marrow", new[] { new Variant("stash", "Stash: keeps a Dusk gem for later", In(Former, "Quill Marrow")) } },
-            { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
+            { "Orrin Stonevow", new[] { new Variant("selfshield", "Bulwark: a hit and his shield", In(Former, "Orrin Stonevow")), new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
         static readonly Variant[] none = new Variant[0];
 

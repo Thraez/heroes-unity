@@ -34,7 +34,7 @@ namespace Heroes.Logic
             if (key == "spring" || key == "shade" || key == "hearth") o = Around(g, j);
             else if (key == "temper") { for (int b = 0; b < g.hpc.Length; b++) if (b != j && InLine(b, j)) o.Add(b); }
             else if (key == "tidepool") { int b = GlowCell(g, slot); if (b >= 0) o.Add(b); }
-            else if (key == "bark") for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
+            else if (key == "bark" || (key == "cover" && !g.team[slot].CoverUsed)) for (int i = j - Gemc; i >= 0; i -= Gemc) o.Add(i);
             else if (key == "thread") for (int b = 0; b < g.hpc.Length; b++) if (b / Gemc == j / Gemc && HeroTouching(g, j, b)) o.Add(b);
             return o;
         }
@@ -302,7 +302,7 @@ namespace Heroes.Logic
         {
             switch (power?.Key)
             {
-                case "anvil": return "burst"; case "spring": case "buoy": return "heal"; case "bark": return "shield"; case "lightfeet": return "charge";
+                case "anvil": return "burst"; case "spring": case "buoy": return "heal"; case "bark": case "cover": return "shield"; case "lightfeet": return "charge";
                 case "moth": return "moth"; case "temper": return ""; default: return "hit";
             }
         }

@@ -733,6 +733,7 @@ namespace Heroes.Presentation
                     abilityStopped = FxClock.StopRequest != stopBefore;
                     break;
                 }
+                case "blocked": CardGlow(e.Int("slot"), 0.8f); break;   // Shield Bash (Orrin) keeps one more block
                 case "longshot": Abilities.Longshot.Grow(this, e); break;   // Lio's arrow turns the gem at the end of a match
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":

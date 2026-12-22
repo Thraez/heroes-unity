@@ -101,6 +101,8 @@ namespace Heroes.Logic
         public PiecePowerDef Power;   // the piece power picked for this fight, or null for the one in Data.PiecePowers (Rules.PowerOf)
         public int Shots;             // Longshot (Lio): matches that will still grow by a gem
         public bool ShotPrism;        // this cast has already grown a four into a five
+        public int Blocks;            // Shield Bash (Orrin): attacks he blocked since his last cast
+        public bool CoverUsed;        // Cover, his piece: spent until his next cast
         public bool Queued, Bench;
         public int Hush, Downs, Fires, HeldAt;
         // Tap to fire: gems of this hero's colour matched in the move that filled its held bar (Rules.Matched, AddCharge).

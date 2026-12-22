@@ -16,23 +16,24 @@ MonoBehaviour:
   slug: orrin-stonevow
   colour: 3
   pick: 3
-  rarity: 1
+  rarity: 2
   hp: 195
   atk: 26
   need: 10
   passive: guard
   want: 
   ability:
-    name: Bulwark
-    kind: selfshield
-    text: 'Puts a #pow shield on himself. Hits for #hitx. Passive: above 30% health,
+    name: Shield Bash
+    kind: riposte
+    text: 'Hits for #hitx, plus #restx for each attack he blocked since his last
+      cast, up to #cap, then puts a #pow shield on himself. Passive: above 30% health,
       he takes strikes aimed at a hero beside him, at half damage.'
     pow: 40
     hit: 6
-    rest: 0
+    rest: 2
     heal: 0
     moves: 0
-    cap: 0
+    cap: 3
   abilityLine: 
   abilityLineFor: 
   accent: {r: 1, g: 0.8235294, b: 0.2901961, a: 1}
@@ -40,6 +41,8 @@ MonoBehaviour:
   bobSpeed: 1.1
   breatheScale: 0.015
   note: 
-  codeBaseline: '{"heroName":"Orrin Stonevow","slug":"orrin-stonevow","colour":3,"pick":3,"rarity":1,"hp":195.0,"atk":26.0,"need":10.0,"passive":"guard","want":"","ability":{"name":"Bulwark","kind":"selfshield","text":"Puts
-    a #pow shield on himself. Hits for #hitx. Passive: above 30% health, he takes
-    strikes aimed at a hero beside him, at half damage.","pow":40.0,"hit":6.0,"rest":0.0,"heal":0.0,"moves":0.0,"cap":0.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'
+  codeBaseline: '{"heroName":"Orrin Stonevow","slug":"orrin-stonevow","colour":3,"pick":3,"rarity":2,"hp":195.0,"atk":26.0,"need":10.0,"passive":"guard","want":"","ability":{"name":"Shield
+    Bash","kind":"riposte","text":"Hits for #hitx, plus #restx for each attack he
+    blocked since his last cast, up to #cap, then puts a #pow shield on himself.
+    Passive: above 30% health, he takes strikes aimed at a hero beside him, at half
+    damage.","pow":40.0,"hit":6.0,"rest":2.0,"heal":0.0,"moves":0.0,"cap":3.0},"abilityLine":"","abilityLineFor":"","accent":{"r":1.0,"g":0.8235294222831726,"b":0.29019609093666079,"a":1.0},"bobAmplitude":4.0,"bobSpeed":1.100000023841858,"breatheScale":0.014999999664723874,"note":"","codeBaseline":""}'

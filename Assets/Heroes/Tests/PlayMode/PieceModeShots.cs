@@ -81,7 +81,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(20);
             FxCapture.Shot("pm_" + name + "_before");
             FacesOnBoard(hg, g, key);
-            if (Data.PiecePowerOf(g.team[colour].Name).Passive && key != "stonefall") Assert.Greater(hg.PieceAurasShown, 0, key + " should mark its cells");
+            if (Rules.PowerOf(g.team[colour]).Passive && key != "stonefall") Assert.Greater(hg.PieceAurasShown, 0, key + " should mark its cells");
             bool seen = false; System.Action<GameEvent> on = e => { if (Op(e, "power") && e.Str("key") == key) seen = true; };
             hg.Seen += on;
             Assert.IsTrue(Rules.SwapGems(g, a, b), "the staged swap was refused");

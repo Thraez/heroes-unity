@@ -181,8 +181,8 @@ namespace Heroes.Presentation
             float dq = pieceDrop[j] / Mathf.Max(0.01f, k.dropTime);
             if (dq < 1 && !ReducedMotion) { pos.y = k.dropHeight * (1 - Ease.OutCubic(dq)); sc *= Mathf.LerpUnclamped(0.6f, 1f, Ease.OutBack(dq)); }
             pv.root.anchoredPosition = pos; pv.root.localScale = new Vector3(sc, sc, 1);
-            // Light Feet: a ring while Sola's free step is ready
-            bool ready = pp != null && pp.Key == "lightfeet" && !off && Rules.FreeStepReady(g);
+            // Light Feet: a ring while Sola's free step is ready. Cover: while Orrin will still take an attack
+            bool ready = pp != null && !off && (pp.Key == "lightfeet" ? Rules.FreeStepReady(g) : pp.Key == "cover" && !h.CoverUsed);
             if (pv.ready.gameObject.activeSelf != ready) pv.ready.gameObject.SetActive(ready);
             if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.45f, 1f, PieceBreath(4f)); pv.ready.color = rc; }
         }
@@ -440,6 +440,7 @@ namespace Heroes.Presentation
                 case "buoy": return who + " healed the team " + JsMath.Round(100.0 * Data.BuoyHeal).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
                 case "afterimage": return who + " broke " + n + (n == 1 ? " new gem" : " new gems");
+                case "cover": { int f = e.Int("for"); return who + " took the hit for " + (f == e.Int("slot") ? "himself" : FirstOf(f)); }
                 case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");
                 case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";
                 case "flare": return n <= 0 ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + colour;
