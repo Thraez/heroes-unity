@@ -167,7 +167,7 @@ namespace Heroes.Logic
         {
             var b = g.boss; if (!WallUp(g)) return; b.Mdmg++; int left = b.MegaNeed - (int)b.Mdmg;
             Ev(g, E("wall").Add("op", "crack").Add("line", b.Wall).Add("n", left));
-            if (left <= 0) { b.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("wall", true)); }
+            if (left <= 0) { b.Broken = b.WallFell = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("wall", true)); }
         }
         static bool IsEmber(Piece p) => p != null && p.K == "ember";
         /// <summary>The embers on the board.</summary>
@@ -1123,11 +1123,11 @@ namespace Heroes.Logic
             foreach (var u in g.burns.ToList()) { if (g.stage != stage) break; u.Left--; var log = LogOf(g, g.team[u.Slot], u.Cap > 0 || u.Extra > 0 ? "stoke" : "burn"); if (log != null) log.Hit += u.Per; HitBoss(g, u.Per, u.C, false, u.Slot, true); if (g.over) return; }
             if (g.stage != stage) return;   // nor does the rest of the tick: the next boss gets its full opening wait
             g.burns = g.burns.Where(u => u.Left > 0).ToList();
-            var b = g.boss; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
+            var b = g.boss; bool fell = b.WallFell; b.WallFell = false; if (g.lab.pieces && b.Kind == "mega" && !b.Broken && HasPiece(g, "eye")) b.Timer--;
             if (SpreadOn(g.lab, b.D) && !(b.Kind == "mega" && b.Timer <= 1)) SpreadEmbers(g);   // every move but the one Wildfire lands on
             if (--b.Timer <= 0) { BossAttack(g); if (g.lab.wants) FlushHurt(g); if (!g.over) EnsurePlay(g); }
             else if (RootsOn(g.lab, b.D)) GrowRoot(g);
-            else if (b.D.ChillThaw > 0 && !WallUp(g))
+            else if (b.D.ChillThaw > 0 && !WallUp(g) && !fell)
             {
                 // Chill (Rime Warden): a move with no attack still frosts one gem over. IceRandom keeps MinPlays plays open.
                 var cells = IceRandom(g, 1, b.D.ChillThaw);

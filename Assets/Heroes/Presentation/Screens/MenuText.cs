@@ -294,7 +294,7 @@ namespace Heroes.Presentation
         {
             var l = new List<BoardLine>();
             void Add(string icon, string name, string text) => l.Add(new BoardLine { Icon = icon, Name = name, Text = text });
-            if (d.ChillThaw > 0) Add("frost", "Chill", "On a move it doesn't attack, it can freeze one gem for " + Moves(d.ChillThaw) + "." + (wall ? " Not while its ice wall stands." : ""));
+            if (d.ChillThaw > 0) Add("frost", "Chill", "On a move it doesn't attack, it can freeze one gem for " + Moves(d.ChillThaw) + "." + (wall ? " Not while its ice wall stands, nor on the move you break it." : ""));
             if (d.VeilSwaps > 0 && Does(d, "veil")) Add(VeilIcon, "Veil", "No new gems fall of the colour of the hero with the fullest bar, for " + Number(d.VeilSwaps) + (d.VeilSwaps == 1 ? " swap." : " swaps."));
             if (!pieces) return l;
             if (d.RootShells > 0) Add("slash", "Roots", "Its strikes and slams can grow " + (d.RootShells == 1 ? "a shell" : Number(d.RootShells) + " shells") + " in the struck hero's column.");

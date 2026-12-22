@@ -128,6 +128,8 @@ namespace Heroes.Logic
         // Lab 'icewall': the line the ice wall stands on while the mega charges, or -1. 0 to 3: right of that column. 4 to 7: under
         // row 0 to 3. MegaNeed and Mdmg then count its layers, not damage.
         public int Wall = -1;
+        // The wall came down in the move being played: the Warden chills no gem at its end.
+        public bool WallFell;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of

@@ -364,6 +364,28 @@ namespace Heroes.Tests.EditMode
             var up = Charging("icewall", 1, 5); up.boss.Timer = 5; System.Array.Clear(up.ice, 0, 25); Move(up); Assert.IsTrue(up.ice.All(v => v == 0)); Assert.IsTrue(Rules.WallUp(up));
         }
         [Test]
+        public void NoGemIsChilledOnTheMoveTheIceWallFalls()
+        {
+            int broke = 0, chilledAfter = 0, chilledAsBefore = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = New("icewall,fusion", 1, seed); Next(g, 2, "strike", 1); Move(g); g.boss.Timer = 999; System.Array.Clear(g.ice, 0, 25); g.ev.Clear();
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
+                {
+                    if (j + d >= 25 || (d == 1 && j % 5 == 4) || !Rules.Across(g.boss.Wall, j, j + d)) continue;
+                    var c = GameCopy.Of(g); if (!Rules.SwapGems(c, j, j + d)) continue;
+                    var ev = new List<GameEvent>(); Settle(c, ev); if (!ev.Any(e => e.T == "megabreak")) continue;
+                    // the move ended (Settle waits for its tick) and nothing froze; the next quiet move chills again
+                    broke++; Assert.IsFalse(ev.Any(e => e.T == "frost"), "seed " + seed + " swap " + j + "+" + d); Assert.IsFalse(c.boss.WallFell);
+                    if (Move(c).Any(e => e.T == "frost" && e.Bool("chill"))) chilledAfter++;
+                }
+                // with the switch off a quiet move chills as it always did
+                var off = New("fusion", 1, seed); System.Array.Clear(off.ice, 0, 25); if (Move(off).Any(e => e.T == "frost" && e.Bool("chill"))) chilledAsBefore++;
+            }
+            Assert.Greater(broke, 3); Assert.Greater(chilledAfter, 0); Assert.Greater(chilledAsBefore, 20);
+        }
+
+        [Test]
         public void EveryWordAboutWhiteoutNamesTheIceWallAndNeverDamage()
         {
             var d = Data.Bosses[1]; var trait = HeroesGame.BossTraits(d, true, false, false, true).First(t => t.Key == "mega").Value.Value;
