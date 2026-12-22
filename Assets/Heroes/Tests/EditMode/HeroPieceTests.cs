@@ -505,7 +505,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void HookPullsTheTwoNearestTideGems()
         {
-            Give("Oska Deepfang"); var g = New(); Set(g, Column, (1, 11)); Assert.IsTrue(Rules.SwapGems(g, 16, 17));
+            Data.PiecePowers["Oska Deepfang"] = Data.PieceOption("Oska Deepfang", "hook"); var g = New(); Set(g, Column, (1, 11)); Assert.IsTrue(Rules.SwapGems(g, 16, 17));
             var p = Ops(Step1(g), "power").Single(); Assert.AreEqual("hook", p.Str("key")); Assert.AreEqual(11, p.Int("j"));
             CollectionAssert.AreEqual(new[] { 10, 12 }, p.Ints("cells")); CollectionAssert.AreEqual(new[] { 20, 4 }, p.Ints("from"), "20 is nearest; 4 and 24 tie, the lower cell goes");
             Assert.AreEqual(1, g.gems[10]); Assert.AreEqual(1, g.gems[12]); Assert.AreEqual(3, g.gems[20], "they trade places"); Assert.AreEqual(4, g.gems[4]); Assert.AreEqual(1, g.gems[24]);

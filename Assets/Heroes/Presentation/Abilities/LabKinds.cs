@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Heroes.Presentation.Abilities
 {
-    // The five abilities of 16 Dec (AbilitySets.Batch3), which only the Lab's ability switch hands out. Their storyboards
+    // The five abilities of 16 Dec (docs/hero-swaps-brief.md), all in the data by now. Their storyboards
     // reuse what their heroes already had; new art comes once the owner has picked the ones that stay.
 
     /// <summary>castnet (Pell, Cast Net): Siphon's water and healing. The sinking gems come from the rules' fall event.</summary>

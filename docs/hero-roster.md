@@ -114,7 +114,7 @@ until the art is in, and in the code it is one word in the data.
 | Oska | Riptide | Dive | Make Dive the default. |
 | Lio | Longshot | Graft | Make Longshot the default. |
 | Orrin | Shield Bash, new version | Cover | Move to Epic, build both. |
-| Quill | Reread | Ditto | Make Reread the default. Get him to 6 to 8 casts a run, by a shorter bar first. |
+| Quill | Reread | Ditto | Make Reread the default. Bar 9.5 to 7 (22 Dec): he casts 1.4 times as often as the others in the bot's fights, at the same win rate. |
 
 - **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
   copies a copy. Releases early if it would finish the boss.

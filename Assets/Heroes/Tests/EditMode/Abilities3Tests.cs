@@ -18,7 +18,7 @@ namespace Heroes.Tests.EditMode
         {
             var p = picks ?? Team; var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, p[i]);
             var l = Lab.Parse(lab); l.freepick = true;
-            return Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Team = t, Mode = "moves", Lab = l, Contracts = new string[0], Abilities = AbilitySets.Batch3.Select(e => new AbilityPick { Hero = e.hero, Sp = e.sp.Clone(), Need = e.need }).ToArray(), Pieces = pieces });
+            return Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Team = t, Mode = "moves", Lab = l, Contracts = new string[0], Abilities = new AbilityPick[0], Pieces = pieces });
         }
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
@@ -207,7 +207,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void WholeFightsHoldTogether()
         {
-            var ab = AbilitySets.Batch3.Select(e => new AbilityPick { Hero = e.hero, Sp = e.sp.Clone(), Need = e.need }).ToArray();
+            var ab = new AbilityPick[0];
             foreach (var lab in new[] { "heropieces,elements,teamup,break,pieces,fusion,swapplaces,freepick", "elements,teamup,break,pieces,fusion,freepick" })
                 foreach (int grove in new[] { 1, 2 })
                 {

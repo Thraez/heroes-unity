@@ -33,7 +33,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire,freepick", team: team); CutsceneDirector.FastOverride = true;
             var g = FxCapture.Game.Game; var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, team[i]);
             FxCapture.Game.StartWith(new GameOptions { Seed = 11, Boss = 0, Team = t, Mode = "moves", Lab = Lab.Parse("tapfire,freepick"),
-                Abilities = AbilitySets.Batch3.Select(e => new AbilityPick { Hero = e.hero, Sp = e.sp.Clone(), Need = e.need }).ToArray() });
+                Abilities = new AbilityPick[0] });
             g = FxCapture.Game.Game; yield return Free(g); yield return FxCapture.Frames(20);
             Assert.AreEqual(kind, g.team[slot].Sp.Kind); Lay(g, Still); foreach (var h in g.team) h.Hp = h.Max * 0.5;
             if (kind == "reread") { yield return FxShowcase.Fire(1); yield return Free(g); Lay(g, Still); }

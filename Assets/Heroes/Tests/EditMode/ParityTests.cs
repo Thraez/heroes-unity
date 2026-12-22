@@ -123,10 +123,15 @@ namespace Heroes.Tests.EditMode
         // RimeWarden 1727afc8528eec5c827ad58daf1de3c0,
         // VeilTyrant 793d9f7a401b2eda1d1871de8f5a6435,
         // CinderSwarm e3c4e3b5e0093287f8bfb90e16a2c316.
-        public const string RunOfThree = "33de7ce82599a40720d133574270763f";
-        public const string HollowColossus = "a72766b1631f5d969bd5cabbcc0164f5";
-        public const string RimeWarden = "5b54759acca7e15e3447e8ca07f22ef8";
-        public const string VeilTyrant = "bb4366e3d856f9d16294056a36ab4032";
+        // Retired with the Epics' defaults on 22 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree 33de7ce82599a40720d133574270763f,
+        // HollowColossus a72766b1631f5d969bd5cabbcc0164f5,
+        // RimeWarden 5b54759acca7e15e3447e8ca07f22ef8,
+        // VeilTyrant bb4366e3d856f9d16294056a36ab4032.
+        public const string RunOfThree = "d612ea89e94187fe2bad51d6ace206bf";
+        public const string HollowColossus = "358bff308c7b8d5dded08ee2227c6c47";
+        public const string RimeWarden = "122a1c25aff99e6af4f30fb3bb24c877";
+        public const string VeilTyrant = "1835bee2c5413465660d67cfa2f35184";
         public const string CinderSwarm = "adbf44c8d5473b05fe9b01c5064903b7";
     }
 

@@ -103,7 +103,7 @@ namespace Heroes.Tests.EditMode
             var lio = Data.Heroes[2][2];
             Assert.AreEqual("Lio Briarshot", lio.Name);
             Assert.AreEqual(34, lio.Atk); Assert.AreEqual(115, lio.Hp);
-            Assert.AreEqual("bloom", lio.Sp.Kind); Assert.AreEqual(2, lio.Sp.Hit); Assert.AreEqual(5, lio.Sp.Pow); Assert.AreEqual(11, lio.Need);
+            Assert.AreEqual("longshot", lio.Sp.Kind); Assert.AreEqual(6, lio.Sp.Hit); Assert.AreEqual(2, lio.Sp.Pow); Assert.AreEqual(11, lio.Need);
         }
 
         // ---- Anger: a team that stalls goes down in the end (17 Dec) ----
@@ -484,7 +484,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(22, Def("Ione").Sp.Pow, "Night Cut");
             Assert.AreEqual(2, Def("Wren").Sp.Pow, "Eclipse: swaps without her colour");
             // bars: Common 9, Rare 10, Epic and Legendary 9.5 to 11, so a hero casts about twice in a fight of 40 moves
-            foreach (var h in Data.Heroes.SelectMany(c => c)) Assert.That(h.Need, h.R == 0 ? Is.EqualTo(9.0) : h.R == 1 ? Is.EqualTo(h.Name == "Wren Gloamweaver" ? 9.0 : 10.0) : Is.InRange(9.5, 11.0), h.Name + " bar");
+            foreach (var h in Data.Heroes.SelectMany(c => c)) Assert.That(h.Need, h.R == 0 ? Is.EqualTo(9.0) : h.R == 1 ? Is.EqualTo(h.Name == "Wren Gloamweaver" ? 9.0 : 10.0) : h.Name == "Quill Marrow" ? Is.EqualTo(7.0) : Is.InRange(9.5, 11.0), h.Name + " bar");
             Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
             // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
             Assert.AreEqual(0.05, Data.BrkAb);

@@ -57,20 +57,10 @@ namespace Heroes.Presentation
         };
 
         /// <summary>
-        /// What is left of the third batch (16 Dec, docs/hero-swaps-brief.md): abilities the owner asked to try beside the ones in the
-        /// data. Cast Net, Living Wall and Kiln Pressure moved into the data on 21 Dec, as the owner played them in every run.
-        /// </summary>
-        public static readonly Entry[] Batch3 =
-        {
-            new Entry("Lio Briarshot", 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end.", pow: 2)),
-            new Entry("Quill Marrow", 9.5, S("Reread", "reread", 8, "Copies the damage, healing and shields of the last ability an ally used. Hits for at least #hitx. Copied healing does not raise the fallen.")),
-        };
-
-        /// <summary>
         /// The abilities the final kits replaced (21 Dec, docs/hero-roster.md). Their numbers are in Data.Former, because the
         /// rules need them too, to replay old logs.
         /// </summary>
-        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall"), F("Sola Brightstep") };
+        public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall"), F("Sola Brightstep"), F("Lio Briarshot"), F("Quill Marrow") };
         static Entry F(string hero) { var f = Data.FormerOf(hero); return new Entry(hero, f.Need, f.Sp); }
 
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
@@ -90,7 +80,7 @@ namespace Heroes.Presentation
 
         static readonly Dictionary<string, Variant[]> variants = new Dictionary<string, Variant[]>
         {
-            { "Lio Briarshot", new[] { new Variant("longshot", "Longshot: your next lines grow", In(Batch3, "Lio Briarshot")), new Variant("feed", "Turns gems into the strongest ally's colour", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
+            { "Lio Briarshot", new[] { new Variant("bloom", "Overgrowth: turns a colour into an ally's", In(Former, "Lio Briarshot")), new Variant("feed", "Turns gems into the strongest ally's colour", In(Batch1, "Lio Briarshot")), new Variant("convert", "Turns a colour into Grove", In(Old, "Lio Briarshot")) } },
             { "Wren Gloamweaver", new[] { new Variant("shatter", "Breaks the most common colour", In(Batch1, "Wren Gloamweaver")), new Variant("ban", "Stops a colour falling", In(Old, "Wren Gloamweaver")) } },
             { "Mirel Tidecall", new[] { new Variant("swell", "Undertow: heals for the Tide you match", In(Former, "Mirel Tidecall")), new Variant("wash", "Clears the bottom rows", In(Batch1, "Mirel Tidecall")), new Variant("healx", "Heals for Tide gems on the board", In(Old, "Mirel Tidecall")) } },
             { "Garro Sunhammer", new[] { new Variant("forge", "Rush with harder matches", In(Old, "Garro Sunhammer")) } },
@@ -102,7 +92,7 @@ namespace Heroes.Presentation
             { "Thorne Mossback", new[] { new Variant("shield", "Bark Ward: a shield for everyone", In(Former, "Thorne Mossback")) } },
             { "Vessa Coalheart", new[] { new Variant("nuke", "Kiln Burst: one hit at once", In(Former, "Vessa Coalheart")) } },
             { "Sola Brightstep", new[] { new Variant("frenzy", "Quickstep: a six second rush", In(Former, "Sola Brightstep")) } },
-            { "Quill Marrow", new[] { new Variant("reread", "Reread: repeats an ally", In(Batch3, "Quill Marrow")) } },
+            { "Quill Marrow", new[] { new Variant("stash", "Stash: keeps a Dusk gem for later", In(Former, "Quill Marrow")) } },
             { "Orrin Stonevow", new[] { new Variant("bash", "Hits with the shield he kept", In(Batch2, "Orrin Stonevow")) } },
         };
         static readonly Variant[] none = new Variant[0];
@@ -133,7 +123,6 @@ namespace Heroes.Presentation
             foreach (var e in Old) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch2) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
-            foreach (var e in Batch3) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Former) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
         }
 
@@ -143,7 +132,6 @@ namespace Heroes.Presentation
             foreach (var e in Batch1) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Batch2) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
-            foreach (var e in Batch3) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Former) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }
