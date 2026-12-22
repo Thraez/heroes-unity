@@ -122,7 +122,7 @@ for i in range(len(seeds)):
     s = ob.modifiers.new("thick", "SOLIDIFY"); s.thickness = 0.055; s.offset = -1; s.material_offset_rim = 1; s.use_rim = True
     # the sap behind it stands out a little past the splinter, so light shows in the seams and never as a plate of its own
     wide = np.zeros(own.shape, bool); wide[tuple(keep.T)] = True; grown = wide.copy()
-    for k in (1, -1): grown |= np.roll(wide, k, 0) | np.roll(wide, k, 1)
+    for _ in range(2): grown = grown | np.roll(grown, 1, 0) | np.roll(grown, -1, 0) | np.roll(grown, 1, 1) | np.roll(grown, -1, 1)
     grown &= solid & (gy > 110); sv, sf = [], []
     for r, c in np.argwhere(grown):
         k = len(sv); sf.append((k, k + 1, k + 2, k + 3))
@@ -155,16 +155,16 @@ def grow(t):
     light(1.4 * (1 - max(0, (t - 0.72) / 0.26)))
 
 
-GONE = sorted(range(len(pieces)), key=lambda i: -abs(pieces[i]["home"][0]) - 0.2 * pieces[i]["a"])[:4]
+GONE = sorted(range(len(pieces)), key=lambda i: -abs(pieces[i]["home"][0]) - 0.2 * pieces[i]["a"])[:3]
 
 
 def crack(k):
-    """k 0 whole, 1 cracked, 2 nearly gone: the splinters stand apart, turned a little, and at the end four are missing."""
-    gap = (0, 0.045, 0.07)[k]
+    """k 0 whole, 1 cracked, 2 nearly gone: the splinters stand apart, turned a little, and at the end three are missing."""
+    gap = (0, 0.05, 0.10)[k]
     for i, p in enumerate(pieces):
         home = np.array(p["home"]); at = home * (1 + gap, 1 + gap * 0.8, 1); at[1] -= gap * 0.3 * p["a"]
-        put(p, at, p["spin"] * (0, 0.06, 0.17)[k], 0 if k == 2 and i in GONE else (1, 0.94, 0.86)[k])
-    light((0, 1.2, 0.95)[k], (0, 0, 0.45)[k])
+        put(p, at, p["spin"] * (0, 0.09, 0.24)[k], 0 if k == 2 and i in GONE else (1, 0.90, 0.80)[k])
+    light((0, 1.5, 1.0)[k], (0, 0, 0.6)[k])
 
 
 def burst(f):

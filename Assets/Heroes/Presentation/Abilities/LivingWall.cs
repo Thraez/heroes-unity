@@ -78,9 +78,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Picture width against the plate's own width, and how far the still's middle lies over the plate's.</summary>
         const float StillWide = 1.12f, StillUp = 0.07f, SheetWide = 1.72f;
         /// <summary>Width of a plate, play pixels.</summary>
-        const float Size = 122;
+        const float Size = 116;
         // the middle one stands in front, the other two lean out behind it: place against the ledge under the hero, lean, size
-        static readonly Vector2[] place = { new Vector2(0, 58), new Vector2(-52, 72), new Vector2(52, 72) };
+        static readonly Vector2[] place = { new Vector2(0, 55), new Vector2(-58, 79), new Vector2(58, 79) };
         static readonly float[] lean = { 0, 13, -13 }, big = { 1, 0.92f, 0.92f };
 
         sealed class Plate
@@ -192,7 +192,7 @@ namespace Heroes.Presentation.Abilities
                 float side = i == 2 ? -1 : 1, size = big[i] * (1 + 0.05f * Mathf.Abs(kick) + 0.05f * p.heat * (calm ? 0 : 1));
                 p.rt.anchoredPosition = foot + place[i] + off * 0.6f + new Vector2(5 * kick, 1.2f * sway);
                 p.rt.localRotation = Quaternion.Euler(0, 0, lean[i] + 3 * kick + 0.5f * sway); p.rt.localScale = new Vector3(size * side, size, 1);
-                p.img.color = new Color(1, 1, 1, p.shown); p.hot.color = Fx.Hdr(sap, 0.5f * p.heat * p.shown);
+                float dry = p.stage == 2 ? 0.74f : p.stage == 1 ? 0.9f : 1; p.img.color = new Color(dry, dry, dry, p.shown);   // a spent plate dries out p.hot.color = Fx.Hdr(sap, 0.5f * p.heat * p.shown);
             }
         }
 
@@ -267,7 +267,7 @@ namespace Heroes.Presentation.Abilities
             {
                 int side = i % 2 == 0 ? 1 : -1, k = i / 2; var img = links[i]; var rt = img.rectTransform;
                 rt.localScale = new Vector3(side, 1, 1); rt.anchoredPosition = new Vector2(side * (k + 0.5f) * Link, 0);
-                img.fillAmount = Mathf.Clamp01(reach / Link - k); img.color = Color.white;
+                img.fillAmount = Mathf.Clamp01(reach / Link - k); img.color = new Color(0.86f, 0.86f, 0.86f, 1);
             }
         }
 
