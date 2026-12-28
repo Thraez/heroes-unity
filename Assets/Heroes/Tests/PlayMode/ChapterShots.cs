@@ -16,10 +16,12 @@ namespace Heroes.Tests.PlayMode
     {
         [TearDown] public void Clean() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; SettingsStore.ClearSavedPlayerSettings(); }
 
-        static void Win(HeroesApp app, int upTo) { for (int i = 0; i < upTo; i++) app.Progress.Record(i, true, new[] { 3, 2, 3, 1, 3, 2, 3, 2, 1, 2 }[i], 17 + i, false); }
+        // won with these stars, the first hero of each choice taken, and every new hero met
+        internal static void Win(HeroesApp app, int upTo) { var p = app.Progress; for (int i = 0; i < upTo; i++) { p.Record(i, true, new[] { 3, 2, 3, 1, 3, 2, 3, 2, 1, 2 }[i % 10], 17 + i, false); Settle(app); } }
+        internal static void Settle(HeroesApp app) { var p = app.Progress; if (p.Owned.PendingFight >= 0) p.Choose(p.Owned.Pending[0]); foreach (var s in p.Unmet) p.Meet(s); }
 
         // The page on a screen of another shape: the canvas measures against a target of that size.
-        static IEnumerator Shape(int w, int h, string name)
+        internal static IEnumerator Shape(int w, int h, string name)
         {
             var cam = Camera.main; var old = cam.targetTexture; var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32); cam.targetTexture = rt; yield return FxCapture.Frames(4); cam.Render();
             var was = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = was;
@@ -34,7 +36,7 @@ namespace Heroes.Tests.PlayMode
             app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-01-first-start");
             app.PickChapterFight(9); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-02-hard-before-it-opens");
             Win(app, 3); app.Progress.Record(3, false, 0, 30, false); app.Progress.Record(3, false, 0, 30, false); app.Progress.Record(3, true, 2, 20, true);
-            app.Progress.Record(4, true, 3, 16, false); app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-03-halfway");
+            app.Progress.Record(4, true, 3, 16, false); Settle(app); app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-03-halfway");
             yield return Shape(1080, 2700, "chapter-03b-narrow"); yield return Shape(1500, 2400, "chapter-03c-wide");
             app.Progress.Record(5, false, 0, 30, false); app.Progress.Record(5, false, 0, 30, false); app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-04-easier-offered");
             app.PlayChapter(5); yield return FxCapture.Frames(4); FxCapture.Shot("chapter-05-team");
@@ -45,14 +47,16 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>Plays each fight until its line shows, and takes the picture with the line and the ring up.</summary>
-        [UnityTest, Timeout(1500000)]
-        public IEnumerator FirstMoments()
+        [UnityTest, Timeout(1500000)] public IEnumerator FirstMoments() => Moments(0);
+        [UnityTest, Timeout(1500000)] public IEnumerator SecondMoments() => Moments(1);
+
+        static IEnumerator Moments(int chapter)
         {
-            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var hg = FxCapture.Game; var fights = ChapterData.I.fights; string late = "";
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var hg = FxCapture.Game; var fights = JourneyData.I.chapters[chapter].fights; int from = JourneyData.I.Start(chapter); string late = "";
             for (int n = 0; n < fights.Count; n++)
             {
-                Win(app, n); app.StartChapterFight(n, false); yield return FxCapture.Frames(40);
-                var g = app.Host.Game; var rnd = new System.Random(3); string name = "chapter-1" + n + "-" + fights[n].id; int moves = -1, calm = 0;
+                Win(app, from + n); app.StartChapterFight(from + n, false); yield return FxCapture.Frames(40);
+                var g = app.Host.Game; var rnd = new System.Random(3); string name = "chapter-" + (chapter + 1) + n + "-" + fights[n].id; int moves = -1, calm = 0;
                 for (int f = 0; f < 15000 && !g.over && fights[n].point != ""; f++)
                 {
                     if (app.Coach.LessonShowing) { moves = g.made; break; }
@@ -60,7 +64,7 @@ namespace Heroes.Tests.PlayMode
                     if (app.Coach.LessonShowing || app.Coach.LessonLine != null && calm < 110) continue;   // a player who looks first: the line gets its time to come
                     if (hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
                     if (g.made > 45) break;
-                    g.boss.Hp = Math.Max(g.boss.Hp, g.boss.Max * 0.5); foreach (var h in g.team) h.Hp = h.Max;    // only the wait for the thing matters here
+                    g.boss.Hp = Math.Max(g.boss.Hp, g.boss.Max * 0.5); foreach (var h in g.team) h.Hp = fights[n].point == "hurt" ? Math.Max(h.Hp, h.Max * 0.5) : h.Max;    // only the wait for the thing matters here
                     Soak.Move(hg, g, rnd);
                 }
                 yield return FxCapture.Frames(20); FxCapture.Shot(name);
@@ -82,6 +86,7 @@ namespace Heroes.Tests.PlayMode
             Win(app, 8); app.StartChapterFight(8, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-34-next-is-hard");
             app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, false); app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, false); FxCapture.Shot("chapter-35-hard-easier");
             app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-36-last-won");
+            Win(app, 19); app.StartChapterFight(19, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-37-journey-won");
         }
     }
 }

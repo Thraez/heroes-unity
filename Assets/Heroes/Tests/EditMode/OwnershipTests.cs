@@ -129,6 +129,57 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(FightGate.Check(o, FightKind.Free, Commons, b => false), "no boss beaten: no fight to start");
         }
 
+        // ---------------------------------------------------------------- the choice comes before the next fight
+
+        [Test]
+        public void NoJourneyFightStartsWhileAChoiceWaits()
+        {
+            var p = P(); Assert.IsTrue(p.CanStart(0)); Assert.IsFalse(p.CanStart(1), "not open yet"); p.Record(0, true, 1, 9, false); p.Record(1, true, 1, 9, false);
+            for (int i = 0; i < 5; i++) Assert.IsFalse(p.CanStart(i), "fight " + i); p = P(); Assert.IsFalse(p.CanStart(2), "also after the game was closed");
+            p.Choose(Wren); for (int i = 0; i < 3; i++) Assert.IsTrue(p.CanStart(i), "fight " + i); Assert.IsFalse(p.CanStart(3));
+        }
+
+        /// <summary>Both ways into a journey fight ask first, before they touch anything: a lesson armed for a refused fight would show in the next one.</summary>
+        [Test]
+        public void BothWaysIntoAJourneyFightAskFirst()
+        {
+            string app = File.ReadAllText(Path.Combine(Application.dataPath, "Heroes/Presentation/Screens/HeroesApp.cs"));
+            foreach (var way in new[] { "public void PlayChapter(", "public void StartChapterFight(" })
+            {
+                var body = app.Split(new[] { way }, 0)[1]; body = body.Substring(body.IndexOf('{') + 1).TrimStart(); StringAssert.StartsWith("if (!MayStart(i,", body, way);
+            }
+            StringAssert.Contains("Progress.CanStart(i)", app.Split(new[] { "bool MayStart(" }, 0)[1].Substring(0, 200)); Assert.AreEqual(2, app.Split(new[] { "FightKind.Journey)" }, 0).Length, "one place starts a journey fight");
+        }
+
+        [Test]
+        public void TheChoiceCannotBeDismissed()
+        {
+            foreach (var mid in new[] { false, true }) { Assert.AreEqual(BackTo.Stay, BackButton.Next(BackFrom.Choice, false, mid, true)); Assert.AreEqual(BackTo.Later, BackButton.Next(BackFrom.Join, false, mid, true)); }
+        }
+
+        [Test]
+        public void AGreyedHeroSaysWhereTheyJoin()
+        {
+            var p = P(); Assert.AreEqual("Can join after chapter 1, fight 2", p.WhereJoins(Vessa)); Assert.AreEqual("Joins after chapter 1, fight 3", p.WhereJoins("sola-brightstep")); Assert.AreEqual("Joins at 4 stars", p.WhereJoins("brann-ashward"));
+            p.Record(0, true, 1, 9, false); p.Record(1, true, 1, 9, false); p.Choose(Wren); Assert.AreEqual("Can join after chapter 2, fight 1", p.WhereJoins(Vessa)); Assert.AreEqual("", p.WhereJoins(Wren));
+            var all = new ChapterProgress(() => JourneyData.I, Pre + "x."); for (int c = 0; c < 5; c++) for (int i = 1; i < Data.Offered(c); i++) StringAssert.IsMatch("^(Can join|Joins) (after chapter [12], fight \\d+|at \\d+ stars)$", all.WhereJoins(HeroArtLibrary.Slug(Data.Heroes[c][i].Name)), Data.Heroes[c][i].Name);
+        }
+
+        [Test]
+        public void WhoAWinBringsReadsAsASentence()
+        {
+            Assert.AreEqual("", ChapterScreen.WhoLine(new Bringing())); Assert.AreEqual("Win it and Sola joins you.", ChapterScreen.WhoLine(new Bringing { Heroes = new[] { "sola-brightstep" } }));
+            Assert.AreEqual("Win it and choose Vessa, Thorne or Wren.", ChapterScreen.WhoLine(new Bringing { Heroes = new[] { Vessa, Thorne, Wren }, Choice = true })); Assert.AreEqual("Win it and choose Vessa or Wren.", ChapterScreen.WhoLine(new Bringing { Heroes = new[] { Vessa, Wren }, Choice = true }));
+        }
+
+        /// <summary>Every point a fight's line names is one the coach knows: an unknown one never shows its line.</summary>
+        [Test]
+        public void EveryLessonPointIsKnownToTheCoach()
+        {
+            string coach = File.ReadAllText(Path.Combine(Application.dataPath, "Heroes/Presentation/Screens/TutorialCoach.cs")).Split(new[] { "Rect? LessonSpot(" }, 0)[1];
+            foreach (var f in JourneyData.I.Fights) if (f.point != "") StringAssert.Contains("case \"" + f.point + "\"", coach, f.id);
+        }
+
         /// <summary>The check is only worth something while it is the only way in.</summary>
         [Test]
         public void EveryFightOfTheAppStartsInOnePlace()

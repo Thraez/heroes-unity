@@ -92,6 +92,15 @@ Bots say how often and how long, never whether it is fun.
 
 Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.
 
+### The win flow, added 29 December
+
+- A tap opens the results only once the team has cheered for 0.6 seconds, so a player who keeps tapping never cuts off the kill. After 4.5 seconds they open anyway.
+- One straight line after a win that brings a hero: results, the hero joins (or the choice first), then the team page of the next fight with
+  the newcomer seated and a line that says whose place they took. "Later" goes the same way with the old hero seated. The path is not on the way.
+- A hero the player chose is seated at the confirm. Their page has one button, "Pick your team", and no "Later".
+- After fight 5 that is five taps from the results to the next board: Next fight, a hero, the confirm, Pick your team, Fight.
+- Resetting the journey takes the won heroes too, and the button says so. Free play with no boss beaten names the fight to win first.
+
 ## Out of scope
 
 Buying, hero levels, currencies, boosters, lives, daily rewards, new boss rules, and music. The line between free and paid can later sit

@@ -86,7 +86,7 @@ namespace Heroes.Presentation
             int n = picked.Length; next.Interactable = n > 0; int all = Open.Length; every.SetActive(all > 1); every.SetLabel(n == all ? "Clear" : all == Data.Bosses.Length ? "All four" : "All " + all);
             chosenName.text = n == 0 ? "No boss picked" : n == 1 ? Data.Bosses[picked[0]].Name : BossSet.Names(picked);
             var best = n > 1 ? Store.BestForSet(picked) : null;
-            chosenBest.text = n == 0 ? all == 0 ? "Win a fight of the journey first." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? "Not beaten yet." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
+            chosenBest.text = n == 0 ? all == 0 ? "Win the first fight of the journey, " + app.Journey.Fights[0].name + ", to open its boss here." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? "Not beaten yet." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
         }
 
         void BossCard(int i, bool chosen, bool elements)

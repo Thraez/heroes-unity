@@ -57,6 +57,8 @@ namespace Heroes.Presentation
         public ChapterRecord Of(int i) { var f = Journey.Fights; return i >= 0 && i < f.Count && records.TryGetValue(f[i].id, out var r) ? r : new ChapterRecord(); }
         /// <summary>A fight is open once the one before it is won, over the whole journey. The first is always open.</summary>
         public bool Open(int i) => i >= 0 && i < Journey.Count && (i == 0 || Of(i - 1).Won || Of(i).Won);
+        /// <summary>Whether this fight may start now: it is open and no choice of heroes waits. Every start of a journey fight asks here (HeroesApp).</summary>
+        public bool CanStart(int i) => Open(i) && Owned.PendingFight < 0;
         /// <summary>The first fight not won yet; the last fight when all are.</summary>
         public int Next { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return i; return Mathf.Max(0, n - 1); } }
         public bool Finished { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return false; return n > 0; } }
@@ -77,6 +79,8 @@ namespace Heroes.Presentation
         public Owned Owned => owned ?? (owned = Ownership.Of(Journey, i => Of(i).Stars, id => choices.TryGetValue(id, out var s) ? s : null));
         /// <summary>What a fight not won yet will bring.</summary>
         public Bringing Brings(int i) => Ownership.Brings(Journey, i, n => Of(n).Stars, Owned);
+        /// <summary>Where a hero the player does not have can be won: "Joins after fight 8". Empty when nowhere.</summary>
+        public string WhereJoins(string slug) => Ownership.Where(Journey, slug, n => Of(n).Stars, Owned);
         /// <summary>The next hero that stars bring, or null.</summary>
         public StarStep NextStep => Ownership.NextStep(Journey, Stars, Owned);
         /// <summary>Stores the choice that waits. False when none does or this hero is not part of it.</summary>

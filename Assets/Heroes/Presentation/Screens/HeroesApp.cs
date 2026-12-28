@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         public IFightHost Host { get; set; }
         public RectTransform Frame { get; private set; }
 
-        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage;
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage; JoinScreen joinPage; ChoiceScreen choicePage;
         MenuScreen[] all;
         DiscoveryRibbon ribbon;
         GameObject pauseBtn, bossZone;
@@ -69,9 +69,9 @@ namespace Heroes.Presentation
 
             bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
             pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this); discoveries = new DiscoveriesScreen(this);
-            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this);
+            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this); joinPage = new JoinScreen(this); choicePage = new ChoiceScreen(this);
             if (JourneyStart.Runs) JourneyStart.Run(Store);   // before anything marks this device as played
-            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage };
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage };
             BuildHud();
             foreach (var s in all) s.Build(Frame);
             ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
@@ -273,7 +273,7 @@ namespace Heroes.Presentation
         void HoldFight(bool on) { if (Host != null) Host.Paused = on; }
 
         /// <summary>The first page: the journey, or the boss page while the journey is off.</summary>
-        public void OpenHome() { if (ChapterOn) OpenChapter(); else OpenBossSelect(); }
+        public void OpenHome() { if (ChapterOn) AfterNews(() => OpenChapter(), false); else OpenBossSelect(); }
         public void OpenBossSelect() { LeaveChapterPick(); PlayLog.Note("bossSelect"); HoldFight(true); bossSel.Rebuild(); ShowOnly(bossSel); }
         /// <summary>The team screen: the chapter's own while a chapter fight is on or just over, else the normal one.</summary>
         public void OpenTeamPick()
@@ -300,7 +300,7 @@ namespace Heroes.Presentation
             MenuScreen top = null;
             foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
             var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
-                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : BackFrom.BossInfo;
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : top == joinPage ? BackFrom.Join : top == choicePage ? BackFrom.Choice : BackFrom.BossInfo;
             if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
             switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight, ChapterOn))
             {
@@ -310,7 +310,9 @@ namespace Heroes.Presentation
                 case BackTo.CloseBossInfo: CloseBossInfo(); break;
                 case BackTo.CloseDiscoveries: CloseDiscoveries(); break;
                 case BackTo.Fight: BackToFight(); break;
-                case BackTo.TeamPick: if (from == BackFrom.BossSelect) OpenPlainTeamPick(); else if (InChapterFight) OpenChapter(); else OpenTeamPick(); break;
+                case BackTo.Later: joinPage.Later(); break;
+                case BackTo.Stay: break;
+                case BackTo.TeamPick: if (from == BackFrom.BossSelect) OpenPlainTeamPick(); else if (InChapterFight) AfterNews(() => OpenChapter(), false); else OpenTeamPick(); break;
                 case BackTo.BossSelect: if (chapterPick >= 0) OpenChapter(chapterPick); else OpenBossSelect(); break;
                 case BackTo.Chapter: OpenChapter(); break;
                 case BackTo.AskQuit: top.AskQuit(); break;
@@ -501,18 +503,54 @@ namespace Heroes.Presentation
 
         /// <summary>The path of fights. pick: the fight its card shows, below 0 the next one to win.</summary>
         public void OpenChapter(int pick = -1) { LeaveChapterPick(); PlayLog.Note("chapter"); HoldFight(true); chapterPage.Pick(pick < 0 && InChapterFight && MidFight ? chapterAt : pick); ShowOnly(chapterPage); }
+        /// <summary>
+        /// What the last win brought, before anything else: the choice of heroes that waits, then a page for each hero who joined,
+        /// then <paramref name="then"/>. Asked at the start and on every way out of the results, so a game closed in between
+        /// asks again.
+        /// </summary>
+        /// <param name="toTeam">Whether that is a team page, for the words on the last button. Null: as it was said before.</param>
+        public void AfterNews(Action then, bool? toTeam = null)
+        {
+            if (toTeam.HasValue) OnToTeam = toTeam.Value;
+            var o = Progress.Owned; var met = Progress.Unmet;
+            if (o.PendingFight >= 0) { HoldFight(true); PlayLog.Note("choice"); choicePage.Present(o.Pending, then); choicePage.Hide(); ShowOnly(choicePage); }
+            else if (met.Count > 0) { HoldFight(true); PlayLog.Note("join"); joinPage.Present(met[0], then); joinPage.Hide(); ShowOnly(joinPage); }
+            else then?.Invoke();
+        }
+        /// <summary>After the pages of new heroes comes the team page of a fight.</summary>
+        public bool OnToTeam { get; private set; }
+        /// <summary>The hero takes the place of their colour in the journey's team.</summary>
+        public void AddToJourneyTeam(string slug) { if (!Ownership.Find(slug, out int c, out int i)) return; var t = Progress.Team; if (t[c] == i) return;
+            Seated = Data.Heroes[c][i].Name.Split(' ')[0] + " takes " + Data.Heroes[c][t[c]].Name.Split(' ')[0] + "'s place."; seatedColour = c; t[c] = i; Progress.Team = t; }
+        int seatedColour = -1;
+        /// <summary>The two pages of a new hero, for tests.</summary>
+        public JoinScreen JoinPage => joinPage;
+        public ChoiceScreen ChoicePage => choicePage;
+
+        // No journey fight starts while a choice waits: the player is asked, and the fight goes on from there.
+        bool MayStart(int i, Action again)
+        {
+            if (Progress.CanStart(i)) return true;
+            if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
+            return false;
+        }
+
         /// <summary>A picture on the path was tapped.</summary>
         public void PickChapterFight(int i) { chapterPage.Pick(i); }
 
         /// <summary>Starts an open chapter fight, over the team screen first where the player picks the team.</summary>
         public void PlayChapter(int i, bool easier = false)
         {
-            if (!Progress.Open(i)) return;
+            if (!MayStart(i, () => PlayChapter(i, easier))) return;
             if (Journey.Fights[i].freeTeam) OpenChapterTeam(i, easier); else StartChapterFight(i, easier);
         }
 
+        /// <summary>"Sola takes Dawn's place.", for the team page of the next fight. Null: nobody new was seated since the last fight.</summary>
+        public string Seated { get; private set; }
+
         void OpenChapterTeam(int i, bool easier)
         {
+            if (seatedColour >= 0) { InspectHero(seatedColour, Progress.Team[seatedColour]); seatedColour = -1; }   // the newcomer's card is the one in view
             PlayLog.Note("chapterTeam"); chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
         }
 
@@ -522,7 +560,9 @@ namespace Heroes.Presentation
         /// <summary>Starts a chapter fight now with the team saved for it.</summary>
         public void StartChapterFight(int i, bool easier)
         {
+            if (!MayStart(i, () => StartChapterFight(i, easier))) return;   // before anything of the new fight is written down
             LeaveChapterPick();
+            Seated = null; seatedColour = -1;
             var data = Journey.Chapter(i); var f = Journey.Fights[i]; string line = "teach." + f.id;
             var o = data.Options(f, TeamPick.Picks(Progress.Team), easier && Progress.OfferEasier(i), ChapterData.SeedOf(f, Progress.Of(i).Tries == 0));
             chapterAt = i; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
@@ -538,8 +578,8 @@ namespace Heroes.Presentation
         /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
         public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) PlayChapter(chapterAt + 1); else OpenChapter(chapterAt); }
 
-        /// <summary>Forget the chapter's stars, lines and team (Settings).</summary>
-        public void ResetChapter() { Progress.Reset(); if (chapterPage.Visible) OpenChapter(); }
+        /// <summary>Forget the journey's stars, lines, won heroes and team (Settings).</summary>
+        public void ResetChapter() { Progress.Reset(); Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
 
         // A new player starts with the chapter's first fight when the chapter is on, else with the tutorial.
         void FirstLaunch() { if (ChapterOn) StartChapterFight(0, false); else StartTutorial(); }
@@ -620,8 +660,8 @@ namespace Heroes.Presentation
         public static bool ResultsDue(float since, float cheer, bool tapped, UiTheme t)
         {
             if (cheer < 0) return since >= t.resultsDelay;
-            // a tap meant for the board in the moment the fight ends does not count
-            return (tapped && since >= 0.3f) || cheer >= t.resultsCheer.x || since >= t.resultsCheer.y;
+            // a player still tapping the board does not cut off the kill: a tap counts once the team has cheered a moment
+            return (tapped && cheer >= t.resultsTap) || cheer >= t.resultsCheer.x || since >= t.resultsCheer.y;
         }
 
         static bool Tapped() { var p = UnityEngine.InputSystem.Pointer.current; return p != null && p.press.wasPressedThisFrame; }

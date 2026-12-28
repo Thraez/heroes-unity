@@ -78,6 +78,17 @@ namespace Heroes.Presentation
             b.Heroes = left.ToArray(); b.Choice = rest > 1; return b;
         }
 
+        /// <summary>Where a hero not won yet comes from, as a short line. "Can join" where the player chooses between several.</summary>
+        public static string Where(JourneyData j, string slug, Func<int, int> stars, Owned o)
+        {
+            for (int i = 0; i < j.Count; i++)
+            {
+                var b = Brings(j, i, stars, o); if (Array.IndexOf(b.Heroes, slug) < 0) continue;
+                return (b.Choice ? "Can join after " : "Joins after ") + "chapter " + (j.ChapterOf(i) + 1) + ", fight " + j.Number(i);
+            }
+            var s = j.starSteps.Find(x => x.hero == slug); return s != null ? "Joins at " + s.stars + " stars" : "";
+        }
+
         /// <summary>The next hero that stars bring, or null when there is none left.</summary>
         public static StarStep NextStep(JourneyData j, int total, Owned o)
         {

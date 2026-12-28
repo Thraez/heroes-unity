@@ -96,13 +96,13 @@ namespace Heroes.Presentation
             launcher = UiParts.Fitted(Card, "Launcher fight: bests and feats are not saved", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
 
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
-            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) app.NextChapterFight(); else app.FightAgain(); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
+            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
             easierNote = UiParts.Text(Card, ChapterScreen.EasierNote, k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
             var foot = UiParts.RowBox(Card, "Foot");
-            again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => app.FightAgain(), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
-            team = UiParts.Button(foot, "Change team", UiStyle.Secondary, () => app.OpenTeamPick(), UiIcon.Team, small: true);
-            toChapter = UiParts.Button(foot, "Chapter", UiStyle.Secondary, () => app.OpenChapter(), null, small: true); toChapter.rt.name = "ResultsChapter";
+            again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => Leave(app.FightAgain), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
+            team = UiParts.Button(foot, "Change team", UiStyle.Secondary, () => Leave(app.OpenTeamPick, true), UiIcon.Team, small: true);
+            toChapter = UiParts.Button(foot, "Journey", UiStyle.Secondary, () => Leave(() => app.OpenChapter()), null, small: true); toChapter.rt.name = "ResultsChapter";
             copy = UiParts.Button(foot, "Copy result", UiStyle.Secondary, () =>
             {
                 GUIUtility.systemCopyBuffer = copyText;
@@ -231,13 +231,16 @@ namespace Heroes.Presentation
             else { ticker.enabled = false; t = 1e6f; Apply(); }
         }
 
+        // a hero the win brought, or a choice of heroes, comes before the way out that was pressed
+        void Leave(System.Action to, bool toTeam = false) { if (chapter != null) app.AfterNews(to, toTeam); else to(); }
+
         /// <summary>What a chapter fight says and offers in place of the bests: its name, the next fight, and Easier after enough losses.</summary>
         void ShowChapter(Game g)
         {
             bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last);
             again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
-            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the chapter" : "Next fight");
+            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the journey" : "Next fight");
             best.gameObject.SetActive(!on); if (!on) return;
             var f = fights[o.Index];
             bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
@@ -251,6 +254,13 @@ namespace Heroes.Presentation
                 : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * fights.Count + " stars." : "That was the last fight.")
                 : !o.NextOpen ? "This fight was not saved."
                 : "Next: " + UiKit.Tint(fights[o.Index + 1].name, fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + fights[o.Index + 1].news;
+            if (o.Won && o.NextOpen)
+            {
+                if (o.EndsChapter) nextLine.text = UiKit.Tint("Chapter " + (app.Journey.ChapterOf(o.Index) + 1) + " is won!", k.gold) + " " + nextLine.text;
+                string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += "\n" + UiKit.Tint(who, k.gold);
+            }
+            string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
+            if (came.Length > 0) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
         }
 
         void Met(int i, bool yes) { ruleIcons[i].sprite = UiParts.IconSprite(yes ? UiIcon.Check : UiIcon.Cross); }

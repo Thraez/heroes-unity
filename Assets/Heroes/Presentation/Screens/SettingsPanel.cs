@@ -33,7 +33,7 @@ namespace Heroes.Presentation
             share = UiParts.LinkRow(Card, ShareLabel, ShareHelp, UiIcon.Copy, () => share.help.text = PlayLogShare.Press() ?? ShareHelp);
             share.rt.name = "SharePlayLogs";
             // two taps, since stars cannot be brought back
-            chapterReset = UiParts.Button(Card, "", UiStyle.Danger, () => { if (!sure) { sure = true; ShowReset("Tap again to erase the chapter's stars"); } else { app.ResetChapter(); sure = false; ShowReset("Chapter reset"); } }, UiIcon.Restart, true);
+            chapterReset = UiParts.Button(Card, "", UiStyle.Danger, () => { if (!sure) { sure = true; ShowReset("Tap again: erases stars and won heroes"); } else { app.ResetChapter(); sure = false; ShowReset("Journey reset"); } }, UiIcon.Restart, true);
             chapterReset.rt.name = "ResetChapter";
             var foot = UiParts.RowBox(Card, "Foot");
             UiParts.Button(foot, "Reset to defaults", UiStyle.Quiet, () => { Store.ResetToDefaults(); app.RefreshAll(); });
@@ -46,7 +46,7 @@ namespace Heroes.Presentation
 
         void ShowReset(string label) { chapterReset.SetActive(app.ChapterOn); chapterReset.SetLabel(label); }
 
-        protected override void OnShow() { rows.Refresh(); share.help.text = ShareHelp; sure = false; ShowReset("Reset chapter progress"); }
+        protected override void OnShow() { rows.Refresh(); share.help.text = ShareHelp; sure = false; ShowReset("Reset journey: stars and heroes"); }
         public void Refresh() { if (rows != null) { rows.Refresh(); chapterReset.SetActive(app.ChapterOn); } }
     }
 }
