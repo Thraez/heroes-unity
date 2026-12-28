@@ -229,6 +229,14 @@ A second run of 4000 fights a row gave the same picture: two colours +0.7 points
 Only play can say whether the matches under the water are read right, whether the second bite feels like the point, and whether Hook is more fun.
 The water ring carries a small Tide gem on its corner, for "also Tide"; a gem that is Tide itself has the ring only. The big jaws stay in the free space over the boss (between the two boxes, under the Daze row, over the notice strip) on every boss and screen shape, and `KitJaws` checks it. The fin and jaws are drawn in code until there is painted art. The report is `KitBotReport` in `KitTrialsTests.cs`, the clips are `KitClips`.
 
+### Rows 4, 5 and 6 as built, 28 December
+
+**Predictions, written before the bot runs.**
+
+- Row 4: about 4.5 bombs a fight today, about 3 with the switch. Tamsin's team wins about 1 point less.
+- Row 5: Countdown lands at 9 in about 65% of casts and at 20 in about 12%. The win rate stays within 2 points, since today's rule also counts ability hits.
+- Row 6: about 35% of blooms go to own swaps today, all of them with the switch. Used blooms drop from about 2.9 to 2.5 of the 3 a cast gives. Wins stay within 1 point.
+
 ### Details agreed with the table
 
 - **Mirel, 10% a match, 28 December.** At 3% the move did almost nothing: the bots' wave makes 0.33 matches of its own a cast, so she healed 21%

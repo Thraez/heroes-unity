@@ -665,6 +665,8 @@ namespace Heroes.Tests.EditMode
             ("Mirel's team (Vessa, Mirel, Moss, Sola, Wren)", TeamPick.Picks(1, 1, 0, 1, 1), new[] { "", "tideheal", "rallyless", "twocolour,tideheal,rallyless" }),
             ("Oska's team (Vessa, Oska, Moss, Sola, Wren)", TeamPick.Picks(1, 2, 0, 1, 1), new[] { "", "rallyless", "twocolour,tideheal,rallyless" }),
             ("All four (Free picks: Vessa, Pell, Mirel, Oska, Moss)", new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(1, 1), TeamPick.Pair(1, 2), TeamPick.Pair(2, 0) }, new[] { "freepick", "freepick,twocolour,tideheal,rallyless" }),
+            ("Tamsin's team (Tamsin, Mirel, Moss, Sola, Wren)", TeamPick.Picks(3, 1, 0, 1, 1), new[] { "", "bombonce", "countswap", "bombonce,countswap" }),
+            ("Linnea's team (Vessa, Mirel, Linnea, Sola, Wren)", TeamPick.Picks(1, 1, 3, 1, 1), new[] { "", "bloomown" }),
         };
         [Test, Explicit]
         public void KitBotReport()
@@ -682,7 +684,7 @@ namespace Heroes.Tests.EditMode
         }
         sealed class Tally
         {
-            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, own0, own1, own2, own3, waitSwaps, offered; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
+            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, own0, own1, own2, own3, waitSwaps, offered; public int bombs, counts, countLeast, countMost, countEarly, countLost, blooms, bloomsOwn, bloomCasts; public double countSum, bossTurns; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
             public static string Line(string name, Tally[] r)
             {
                 double S(System.Func<Tally, double> f) => r.Sum(f); double P(double a, double b) => b > 0 ? 100 * a / b : 0; double D(double a, double b) => b > 0 ? a / b : 0; int n = r.Length;
@@ -693,6 +695,9 @@ namespace Heroes.Tests.EditMode
                 if (S(x => x.rallies) > 0) o += "; Rally " + D(S(x => x.rallies), n).ToString("0.0") + " a fight, sets off " + D(S(x => x.rallied), S(x => x.rallies)).ToString("0.00") + " heroes, two or more at once " + P(S(x => x.clears), S(x => x.rallies)).ToString("0.0") + "%";
                 if (S(x => x.tides) > 0) o += "; High Tide " + D(S(x => x.tides), n).ToString("0.0") + " a fight, " + D(S(x => x.tideMatches), S(x => x.tides)).ToString("0.00") + " matches stand after each" + (S(x => x.tideNew) > 0 ? " and " + D(S(x => x.tideNew), S(x => x.tides)).ToString("0.00") + " of them are the wave's own (none " + P(S(x => x.own0), S(x => x.tides)).ToString("0.0") + "%, one " + P(S(x => x.own1), S(x => x.tides)).ToString("0.0") + "%, two " + P(S(x => x.own2), S(x => x.tides)).ToString("0.0") + "%, three or more " + P(S(x => x.own3), S(x => x.tides)).ToString("0.0") + "%)" : "") + ", heals " + P(S(x => x.tideHeal), S(x => x.tides)).ToString("0.0") + "%";
                 if (S(x => x.nets) > 0) o += "; Cast Net " + D(S(x => x.nets), n).ToString("0.0") + " a fight, " + D(S(x => x.netMatches), S(x => x.nets)).ToString("0.00") + " matches each, heals " + P(S(x => x.netHeal), S(x => x.nets)).ToString("0.0") + "%";
+                if (S(x => x.bombs) > 0) o += "; bombs " + D(S(x => x.bombs), n).ToString("0.00") + " a fight, " + D(S(x => x.bombs), S(x => x.bossTurns)).ToString("0.00") + " for each boss attack";
+                if (S(x => x.counts) > 0) o += "; Countdown landed " + D(S(x => x.counts), n).ToString("0.00") + " a fight (" + D(S(x => x.countLost), n).ToString("0.00") + " lost), mean " + D(S(x => x.countSum), S(x => x.counts)).ToString("0.0") + " attacks, at the least " + P(S(x => x.countLeast), S(x => x.counts)).ToString("0.0") + "%, at the most " + P(S(x => x.countMost), S(x => x.counts)).ToString("0.0") + "%, early for the kill " + P(S(x => x.countEarly), S(x => x.counts)).ToString("0.0") + "%";
+                if (S(x => x.bloomCasts) > 0) o += "; Full Bloom " + D(S(x => x.bloomCasts), n).ToString("0.00") + " a fight, blooms used " + D(S(x => x.blooms), n).ToString("0.00") + " of " + D(3 * S(x => x.bloomCasts), n).ToString("0.00") + ", on own swaps " + P(S(x => x.bloomsOwn), S(x => x.blooms)).ToString("0.0") + "%";
                 return o;
             }
         }
@@ -705,7 +710,7 @@ namespace Heroes.Tests.EditMode
         }
         static Tally Play(string lab, int seed, int boss, TeamPick[] team)
         {
-            var t = new Tally(); int cur = 0; bool first = false; int rest = -1; var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = boss, Samples = 2 };
+            var t = new Tally(); int cur = 0; bool first = false; int rest = -1; bool ownStep = false; Ramp count = null; int stage = 0, turns = 0; var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = boss, Samples = 2 };
             bot.AfterStep = g =>
             {
                 // the event order: a swap, then its step's matches; a special and what it set off come in one step
@@ -716,8 +721,16 @@ namespace Heroes.Tests.EditMode
                 if (m.Count > 0 && first) { if (m.Any(e => e.Int("n") >= 4)) t.fours++; first = false; }
                 if (m.Count > 1 && m.Sum(e => e.Ints("cells").Count) > m.SelectMany(e => e.Ints("cells")).Distinct().Count()) t.twice++;
                 bool bite = false;
+                if (g.stage == stage) t.bossTurns += System.Math.Max(0, g.boss.N - turns); stage = g.stage; turns = g.boss.N;
                 foreach (var e in g.ev)
                 {
+                    if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "shortfuse") t.bombs++;
+                    if (e.T == "bloomed") { t.blooms++; if (ownStep) t.bloomsOwn++; }
+                    if (e.T == "special" && e.Str("kind") == "blossom") t.bloomCasts++;
+                    if (e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "lost") t.countLost++;
+                    // what it held, not the rounded number on the bomb
+                    if (e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "end" && count != null)
+                    { double a = count.H.Atk * g.atkMul, x = count.Top / a; t.counts++; t.countSum += System.Math.Min(count.Cap, System.Math.Max(count.Base, x)); if (x <= count.Base) t.countLeast++; if (x >= count.Cap) t.countMost++; if (count.Left > 0) t.countEarly++; }
                     if (e.T == "bosshit") { t.dealt += e.Num("d"); if (bite) t.biteDealt += e.Num("d"); bite = false; }
                     if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "ambush") { if (e.Bool("laid")) t.laid++; else t.relaid++; bite = true; }
                     if (e.T == "hpiece" && e.Str("op") == "ambush") { string w = e.Str("what"); if (w == "bite") { t.bites++; bite = true; } else if (w == "swap") t.lostSwap++; else if (w == "fell") t.lostFell++; else t.lostBoss++; }
@@ -727,9 +740,10 @@ namespace Heroes.Tests.EditMode
                     if (h.Sp.Kind == "hightide") { t.tides++; t.tideMatches += e.Int("n"); if (e.Has("heals")) { int k = e.Int("heals"); t.tideNew += k; if (k == 0) t.own0++; else if (k == 1) t.own1++; else if (k == 2) t.own2++; else t.own3++; } t.tideHeal += g.last.Heal; }
                     if (h.Sp.Kind == "castnet") { t.nets++; t.netMatches += e.Int("n"); t.netHeal += g.last.Heal; }
                 }
+                count = g.ramps.Find(x => x.Kind == "countdown") ?? count;
             };
             // the water's matches are counted on the board as the step finds it, before it clears
-            bot.BeforeStep = g => { int w = -1; if (g.hpc != null && g.res != null && g.res.T <= 0) foreach (var h in g.team) if (h.Sp.Kind == "castnet") w = Rules.GlowCell(g, h.Slot); if (w >= 0) t.wet += Rules.FindGroups(g).Count(x => x.Cells.Contains(w)); };
+            bot.BeforeStep = g => { ownStep = g.res != null && g.res.Chain == 0 && g.res.A >= 0; int w = -1; if (g.hpc != null && g.res != null && g.res.T <= 0) foreach (var h in g.team) if (h.Sp.Kind == "castnet") w = Rules.GlowCell(g, h.Slot); if (w >= 0) t.wet += Rules.FindGroups(g).Count(x => x.Cells.Contains(w)); };
             var r = bot.Run(seed, team); if (cur > 0) { t.chain += cur; t.chainMoves++; } t.won = r.won; t.made = r.made; return t;
         }
     }
