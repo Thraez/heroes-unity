@@ -33,9 +33,9 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 2 });
             if (!fast) CutsceneDirector.FastOverride = false;
             yield return FxCapture.Frames(30);
-            var h = FxCapture.Game.Game.team[Slot]; var q = Data.Heroes[4][3];
-            Assert.AreEqual("stash", q.Sp.Kind);
-            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = q.Sp.Clone(); Abil2Kit.RefreshRow();
+            var h = FxCapture.Game.Game.team[Slot]; var q = Data.Heroes[4][3]; var sp = Data.FormerOf(q.Name).Sp;   // Stash, his ability before Reread, still a choice in the Lab
+            Assert.AreEqual("stash", sp.Kind);
+            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = sp.Clone(); Abil2Kit.RefreshRow();
         }
 
         static IEnumerator UntilT(float t)

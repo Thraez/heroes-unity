@@ -14,7 +14,7 @@ namespace Heroes.Logic
         public static double RallyLess = 0.2;
 
         /// <summary>Lab 'tideheal': what High Tide heals more for each match its turn makes, as a share of full health.</summary>
-        public static double TideHeal = 0.03;
+        public static double TideHeal = 0.1;
         const string NetText = "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns.";
         const string TideText = "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. Each match that makes right away heals #rest% more. A column with a frozen gem, a shell or a lock stays still.";
 

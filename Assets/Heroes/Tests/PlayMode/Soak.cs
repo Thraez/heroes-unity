@@ -85,8 +85,8 @@ namespace Heroes.Tests.PlayMode
             var seen = new HashSet<string>(); var kinds = new HashSet<string>();
             foreach (var spec in new[] { ColossusA, RimeB, VeilCFull, CinderD })
                 foreach (var p in spec.Free) { var h = Data.Heroes[p[0]][p[1]]; seen.Add(h.Name); kinds.Add(h.Sp.Kind); }
-            int total = 0; foreach (var col in Data.Heroes) total += col.Length;
-            Assert.AreEqual(17, total, "the roster is not 17 heroes any more: update the soak teams");
+            int total = 0; for (int c = 0; c < Data.Heroes.Length; c++) total += Data.Offered(c);   // a hidden hero joins a team here when its figure is in
+            Assert.AreEqual(17, total, "the menus do not offer 17 heroes any more: update the soak teams");
             Assert.AreEqual(total, seen.Count, "the soak teams miss some heroes");
             Assert.AreEqual(total, kinds.Count, "every hero should have its own ability kind");
         }

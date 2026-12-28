@@ -81,9 +81,9 @@ namespace Heroes.Tests.EditMode
                 // Mirel: the turn puts a vertical line of Ember together in the first column (rows 1 to 3 after it)
                 var g = New(lab, new[] { 1, 1, 1, 1, 1 }); Set(g, new[] { "01234", "03401", "40123", "12040", "00312" }); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3; g.team[3].Hp = 0;
                 var sp = Cast(g, 1).Single(e => e.T == "special"); Assert.AreEqual(1, sp.Int("n"), "test board: the turn makes one match");
-                foreach (var h in g.team) Assert.AreEqual(h.Slot == 3 ? 0 : h.Max * (on ? 0.53 : 0.5), h.Hp, 1e-6, h.Name + " with '" + lab + "'");
-                Assert.AreEqual(on ? 0.23 : 0.2, g.last.Heal, 1e-9, "what Quill would copy"); Assert.AreEqual(on, sp.Has("heals"), "the event stream is untouched with the switch off");
-                if (on) StringAssert.Contains("healed 3% more", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g)); else StringAssert.DoesNotContain("healed", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g));
+                foreach (var h in g.team) Assert.AreEqual(h.Slot == 3 ? 0 : h.Max * (on ? 0.6 : 0.5), h.Hp, 1e-6, h.Name + " with '" + lab + "'");
+                Assert.AreEqual(on ? 0.3 : 0.2, g.last.Heal, 1e-9, "what Quill would copy"); Assert.AreEqual(on, sp.Has("heals"), "the event stream is untouched with the switch off");
+                if (on) StringAssert.Contains("healed 10% more", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g)); else StringAssert.DoesNotContain("healed", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g));
 
                 // Pell: a net that lines Tide up heals 3% more only with the switch off
                 g = New(lab, new[] { 1, 0, 1, 1, 1 }); Set(g, Still); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3;
@@ -113,7 +113,7 @@ namespace Heroes.Tests.EditMode
                 {
                     var g = New(lab, new[] { 1, tide, 1, 1, 3 }, null);   // Reread is his own ability
                     Set(g, new[] { "01234", "03401", "40123", "12040", "00312" }); foreach (var h in g.team) h.Hp = h.Max * 0.1; double before = g.team[0].Hp;
-                    Cast(g, 1); double gave = g.team[0].Hp - before; Assert.Greater(gave, 0); g.res = null; g.queue.Clear(); foreach (var h in g.team) { h.Queued = false; h.Charge = 0; h.Hp = h.Max * 0.1; }
+                    Cast(g, 1); double gave = g.team[0].Hp - before; Assert.Greater(gave, 0); if (tide == 1) Assert.AreEqual(g.team[0].Max * (lab == "" ? 0.2 : 0.3), gave, 1e-6); g.res = null; g.queue.Clear(); foreach (var h in g.team) { h.Queued = false; h.Charge = 0; h.Hp = h.Max * 0.1; }
                     Cast(g, 4); Assert.AreEqual(gave, g.team[0].Hp - before, 1e-6, (tide == 0 ? "Pell" : "Mirel") + " with '" + lab + "'");
                 }
         }
@@ -125,9 +125,9 @@ namespace Heroes.Tests.EditMode
             foreach (System.Func<HeroDef, string> words in new System.Func<HeroDef, string>[] { Data.SpText, MenuText.Ability, h => MenuText.Ability(h, null, null) })
             {
                 StringAssert.Contains("3% more", words(pell)); StringAssert.DoesNotContain("% more", words(mirel));
-                StringAssert.DoesNotContain("% more", words(KitTrials.Of(pell, on))); StringAssert.Contains("12%", words(KitTrials.Of(pell, on))); StringAssert.Contains("3% more", words(KitTrials.Of(mirel, on)));
+                StringAssert.DoesNotContain("% more", words(KitTrials.Of(pell, on))); StringAssert.Contains("12%", words(KitTrials.Of(pell, on))); StringAssert.Contains("10% more", words(KitTrials.Of(mirel, on)));
             }
-            var s = NewStore(); s.SetBool("tideheal", true); StringAssert.Contains("3% more", AbilityChoices.DescribeOf(HeroesSettings.AbilityKey(mirel.Name), HeroesSettings.AbilityDefault, AbilityChoices.KitLab(s))); s.DeleteSaved();
+            var s = NewStore(); s.SetBool("tideheal", true); StringAssert.Contains("10% more", AbilityChoices.DescribeOf(HeroesSettings.AbilityKey(mirel.Name), HeroesSettings.AbilityDefault, AbilityChoices.KitLab(s))); s.DeleteSaved();
         }
 
         // ---- Ambush ----
@@ -439,7 +439,7 @@ namespace Heroes.Tests.EditMode
         }
         sealed class Tally
         {
-            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, waitSwaps, offered; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
+            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, own0, own1, own2, own3, waitSwaps, offered; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
             public static string Line(string name, Tally[] r)
             {
                 double S(System.Func<Tally, double> f) => r.Sum(f); double P(double a, double b) => b > 0 ? 100 * a / b : 0; double D(double a, double b) => b > 0 ? a / b : 0; int n = r.Length;
@@ -448,7 +448,7 @@ namespace Heroes.Tests.EditMode
                 if (S(x => x.laid) > 0) o += "; ambushes laid " + S(x => x.laid) + " (" + D(S(x => x.laid), n).ToString("0.0") + " a fight), big bites " + S(x => x.bites) + " (" + P(S(x => x.bites), S(x => x.laid)).ToString("0.0") + "% landed; left on a swap " + S(x => x.lostSwap) + ", Oska fell " + S(x => x.lostFell) + ", next boss " + S(x => x.lostBoss) + "; a match of 4+ was on offer on " + P(S(x => x.offered), S(x => x.waitSwaps)).ToString("0.0") + "% of the swaps with a shark waiting), cleared while one waited " + S(x => x.relaid) + ", both bites " + P(S(x => x.biteDealt), S(x => x.dealt)).ToString("0.0") + "% of all damage";
                 if (S(x => x.wet) > 0) o += "; matches through Pell's water " + D(S(x => x.wet), n).ToString("0.0") + " a fight, steps where the gem was in two matches " + D(S(x => x.twice), n).ToString("0.00") + " a fight";
                 if (S(x => x.rallies) > 0) o += "; Rally " + D(S(x => x.rallies), n).ToString("0.0") + " a fight, sets off " + D(S(x => x.rallied), S(x => x.rallies)).ToString("0.00") + " heroes, two or more at once " + P(S(x => x.clears), S(x => x.rallies)).ToString("0.0") + "%";
-                if (S(x => x.tides) > 0) o += "; High Tide " + D(S(x => x.tides), n).ToString("0.0") + " a fight, " + D(S(x => x.tideMatches), S(x => x.tides)).ToString("0.00") + " matches stand after each" + (S(x => x.tideNew) > 0 ? " and " + D(S(x => x.tideNew), S(x => x.tides)).ToString("0.00") + " of them are the wave's own" : "") + ", heals " + P(S(x => x.tideHeal), S(x => x.tides)).ToString("0.0") + "%";
+                if (S(x => x.tides) > 0) o += "; High Tide " + D(S(x => x.tides), n).ToString("0.0") + " a fight, " + D(S(x => x.tideMatches), S(x => x.tides)).ToString("0.00") + " matches stand after each" + (S(x => x.tideNew) > 0 ? " and " + D(S(x => x.tideNew), S(x => x.tides)).ToString("0.00") + " of them are the wave's own (none " + P(S(x => x.own0), S(x => x.tides)).ToString("0.0") + "%, one " + P(S(x => x.own1), S(x => x.tides)).ToString("0.0") + "%, two " + P(S(x => x.own2), S(x => x.tides)).ToString("0.0") + "%, three or more " + P(S(x => x.own3), S(x => x.tides)).ToString("0.0") + "%)" : "") + ", heals " + P(S(x => x.tideHeal), S(x => x.tides)).ToString("0.0") + "%";
                 if (S(x => x.nets) > 0) o += "; Cast Net " + D(S(x => x.nets), n).ToString("0.0") + " a fight, " + D(S(x => x.netMatches), S(x => x.nets)).ToString("0.00") + " matches each, heals " + P(S(x => x.netHeal), S(x => x.nets)).ToString("0.0") + "%";
                 return o;
             }
@@ -481,7 +481,7 @@ namespace Heroes.Tests.EditMode
                     if (e.T != "special") continue;
                     var h = g.team[e.Int("slot")];
                     if (h.Sp.Kind == "rally") { int k = g.ev.Count(x => x.T == "ready" && x.Int("slot") != h.Slot); t.rallies++; t.rallied += k; if (k >= 2) t.clears++; }
-                    if (h.Sp.Kind == "hightide") { t.tides++; t.tideMatches += e.Int("n"); if (e.Has("heals")) t.tideNew += e.Int("heals"); t.tideHeal += g.last.Heal; }
+                    if (h.Sp.Kind == "hightide") { t.tides++; t.tideMatches += e.Int("n"); if (e.Has("heals")) { int k = e.Int("heals"); t.tideNew += k; if (k == 0) t.own0++; else if (k == 1) t.own1++; else if (k == 2) t.own2++; else t.own3++; } t.tideHeal += g.last.Heal; }
                     if (h.Sp.Kind == "castnet") { t.nets++; t.netMatches += e.Int("n"); t.netHeal += g.last.Heal; }
                 }
             };

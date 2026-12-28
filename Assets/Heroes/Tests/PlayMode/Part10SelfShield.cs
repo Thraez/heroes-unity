@@ -26,9 +26,9 @@ namespace Heroes.Tests.PlayMode
             CutsceneDirector.FastOverride = fast;
             yield return FxCapture.Frames(30);
             // NewGame clamps picks to 0..2, so Orrin is patched onto the slot's hero before firing
-            var h = FxCapture.Game.Game.team[Slot]; var d = Data.Heroes[Slot][Pick];
-            Assert.AreEqual("selfshield", d.Sp.Kind, "Sun pick 3 should be Orrin");
-            h.Name = d.Name; h.Pick = Pick; h.R = d.R; h.Sp = d.Sp.Clone(); h.Passive = d.Passive; Abil2Kit.RefreshRow();
+            var h = FxCapture.Game.Game.team[Slot]; var d = Data.Heroes[Slot][Pick]; var sp = Data.FormerOf(d.Name).Sp;   // Bulwark, his ability before Shield Bash, still a choice in the Lab
+            Assert.AreEqual("selfshield", sp.Kind, "Sun pick 3 should be Orrin");
+            h.Name = d.Name; h.Pick = Pick; h.R = d.R; h.Sp = sp.Clone(); h.Passive = d.Passive; Abil2Kit.RefreshRow();
             yield return FxShowcase.Fire(Slot);
         }
 

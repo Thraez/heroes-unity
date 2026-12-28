@@ -291,7 +291,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 2 });
             yield return FxCapture.Frames(30);
             var g = FxCapture.Game.Game; var h = g.team[4]; var q = Heroes.Logic.Data.Heroes[4][3];
-            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = q.Sp.Clone(); Abil2Kit.RefreshRow();
+            h.Name = q.Name; h.Pick = 3; h.R = q.R; h.Sp = Heroes.Logic.Data.FormerOf(q.Name).Sp.Clone(); Abil2Kit.RefreshRow();   // Stash, his ability before Reread
             yield return FxShowcase.Fire(4);
             for (int n = 0; n < 900 && !g.stash.HasValue; n++) yield return null;
             Assert.IsTrue(g.stash.HasValue, "nothing was stashed");
