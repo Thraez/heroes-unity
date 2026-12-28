@@ -65,6 +65,23 @@ namespace Heroes.Presentation
             total = null; totalText = totalNote = null;
             totalSum = 0; totalHits = totalSteps = 0; totalRun = Run; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
             HidePersistentChain(); potOpen = false; slamN = 0;
+            Warm();
+        }
+
+        /// <summary>Makes the copies the first link's numbers need while the fight loads, so the first hit does not stop to make them.</summary>
+        void Warm()
+        {
+            if (S == null || spareRoot != null || !S.gameObject.activeInHierarchy) return;
+            spareEdges.Clear(); spareFaces.Clear();   // the last scene's are gone
+            var layer = S.Layer(FxLayer.Numbers); if (layer == null || !layer.gameObject.activeInHierarchy) return;
+            var go = new GameObject("text_warm", typeof(RectTransform)); go.transform.SetParent(layer, false);
+            var host = go.AddComponent<TextMeshProUGUI>(); host.enabled = false; host.raycastTarget = false;
+            for (int i = 0; i < 6 * 9; i++)
+            {
+                bool face = i % 9 == 8; var c = Copy(host, face ? "text_face" : "text_edge", Vector2.zero);
+                c.text = "8888"; c.ForceMeshUpdate(); Return(c, face ? spareFaces : spareEdges);
+            }
+            UnityEngine.Object.Destroy(go);
         }
 
         /// <summary>

@@ -849,13 +849,13 @@ namespace Heroes.Presentation
         /// </summary>
         readonly System.Collections.Generic.List<int> orderSlots = new System.Collections.Generic.List<int>(), orderIdx = new System.Collections.Generic.List<int>();
 
-        System.Comparison<int> backToFront;
+        System.Comparison<int> backToFront; static readonly System.Comparison<int> upward = (a, b) => a - b;
 
         void OrderHeroes()
         {
             var slots = orderSlots; var idx = orderIdx; slots.Clear(); idx.Clear();
             for (int j = 0; j < heroes.Length; j++) if (heroes[j] != null) { slots.Add(j); idx.Add(heroes[j].root.GetSiblingIndex()); }
-            idx.Sort();
+            idx.Sort(upward);   // the plain Sort() makes a comparer each time
             slots.Sort(backToFront ??= (a, b) =>
             {
                 int ra = Rank(heroes[a]), rb = Rank(heroes[b]);
