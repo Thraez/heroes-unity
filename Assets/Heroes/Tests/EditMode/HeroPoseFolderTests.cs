@@ -31,6 +31,7 @@ namespace Heroes.Tests.EditMode
                 var l = HeroPoseLook.Find(slug); Assert.IsNotNull(l, slug + ": no points.json, or a point is missing");
                 Assert.AreEqual(k.canvas, l.canvas, slug); Assert.That(l.scale, Is.InRange(0.5f, 1.5f), slug);
                 Assert.That(l.hip.x, Is.InRange(0, 1024), slug); Assert.That(l.hip.y, Is.InRange(768, k.figureHeight), slug);
+                float foot = l.hip.y + (k.canvas.y - k.hips.y) / l.scale; Assert.GreaterOrEqual(foot, k.figureHeight - 60, slug + ": the painted bottom would show above the ledge (set hip and scale in Tools/pose-art/heroes.json)");
                 foreach (HeroPose p in Enum.GetValues(typeof(HeroPose)))
                 {
                     string at = HeroPoseArt.PathOf(slug, p); bool file = File.Exists(Root + "/" + slug + "/" + HeroPoseLook.Names[(int)p] + ".png");

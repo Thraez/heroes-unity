@@ -5,9 +5,9 @@
  },
  "hip": {
   "x": 563.4,
-  "y": 1056.9
+  "y": 1184.5
  },
- "scale": 1.001,
+ "scale": 0.895,
  "idleB": false,
  "wideStrike": false,
  "smear": "arc",
