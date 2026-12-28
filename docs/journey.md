@@ -1,0 +1,118 @@
+# The journey
+
+Written 28 December 2026. The owner said "Build the journey". Until now every hero and boss was open from the first launch and a win
+led to "Fight again". The journey gives the player a next fight and a next hero. No new board rules in it.
+
+## What the player gets
+
+1. The game opens on the journey page: the path of fights, the next one lit, and under it who can be won next.
+2. The player starts with the five Commons: Pyra, Pell, Moss, Dawn, Vey.
+3. Some fights have a hero on them. Win the fight and the hero joins. Their face stands on the path from the start, so the
+   player always sees what is coming.
+4. Stars open the five Legendaries, so going back for a third star is worth something.
+5. Two chapters of ten fights. "All bosses" becomes "Free play", the page we have today.
+
+## Who joins, and when
+
+| Where | Hero |
+|---|---|
+| Start | The five Commons |
+| Chapter 1, fight 5 | Choose one of three Rares: Vessa, Thorne, Wren. The next fight is the first where the player picks the team, so the choice counts at once |
+| Chapter 1, fight 8 | Sola |
+| Chapter 1, fight 10 | Mirel |
+| Chapter 2, fight 1 | Choose one of the two Rares left over from the first choice |
+| Chapter 2, fight 2 | The last Rare |
+| Chapter 2, fights 3, 5, 6, 8, 10 | The Epics: Tamsin, Oska, Lio, Quill, Orrin |
+| 20, 28, 36, 44, 52 of 60 stars | The Legendaries: Brann, Garro, Ione, Halda, Linnea |
+
+This is data (`joins` on a fight, a list of star steps beside the chapters), so it can move without code. A hero is named by
+slug, never by its place in the list. A fight or star step whose hero is still hidden (`Data.NoFigureYet`) is skipped.
+
+Rules for it:
+- Everything is shown and fixed. No chance, no currency, no timer, no shop. The three choices are the same for everyone.
+- A win on Easier brings the hero too. A player who struggles must not fall behind in heroes.
+- A hero once won is never lost, whatever happens to the stars.
+- The choice cannot be dismissed by mistake. Closing the game before choosing brings it back at the next start.
+
+## Chapter 2: the rest of the normal game
+
+Chapter 1 teaches the board, casts, the counter, roots and the ice wall. The normal game has more that nothing explains today. Chapter 2
+brings these in one at a time. Names and health are first guesses for the bots to correct.
+
+| Fight | What is new | Boss |
+|---|---|---|
+| 1 | Elements: a boss is weak to one colour | Colossus |
+| 2 | The daze meter | Swarm |
+| 3 | The Warden's chill (held back in chapter 1) | Warden |
+| 4 | Team-up | Tyrant |
+| 5 | Boss pieces | Swarm |
+| 6 | A contract: heals do half | Tyrant |
+| 7 | Two bosses in a row, with elements that pull the team two ways | Colossus, Swarm |
+| 8 | A contract: the boss acts sooner. Marked hard | Warden |
+| 9 | Three bosses in a row | Warden, Tyrant, Swarm |
+| 10 | All four in a row. Marked hard | All four |
+
+Bosses in one fight keep the order of the boss list. If a switch turns out to teach badly in one line, swap it with another and say so here.
+
+## Difficulty
+
+Chapter 1 was tuned with the five Rares. Its fixed teams become the five Commons, so every fight is measured again.
+Bot targets, the player bot, 200 fights a row, with the heroes a player has by then:
+
+- Chapter 1: fights 1 to 4 at 98% or more, 5 to 9 at 88 to 98%, fight 10 at 65 to 78%.
+- Chapter 2: normal fights 80 to 93%, hard ones 60 to 75%. Each with the weakest and the strongest legal team the player can own then.
+- Moves stay at 15 to 30 a boss. Make a fight harder with hits and rules, not with health that makes it longer.
+- Three stars should come to the player bot in 30 to 65% of its wins on normal fights.
+- From the bot's stars on a first run through, say which Legendaries a player would have by the end. Target: one or two. The rest need
+  replays. Move the star steps if not.
+
+Bots say how often and how long, never whether it is fun.
+
+## Free play and people who already play
+
+- Free play offers the heroes the player has won, and the bosses they have beaten in the journey.
+- The daily fight keeps its fixed team, whoever is in it. That is a way to try a hero you do not own.
+- New Lab switch "Everything open" (`allopen`): every hero and boss in Free play. A device that has played before this version gets
+  it on, once. A new install has it off. The journey itself always uses only heroes won there.
+- The old saves stay readable: stars from the first chapter count, and heroes for fights already won join at the first start. The choice
+  of a Rare is asked then.
+- The Lab button leaves the first page for Settings only. It is hidden from players for real at release, not now.
+
+## Screens
+
+- **Journey page.** The chapter page we have, with a way to turn to the other chapter (locked until the first is won, and it says so). A
+  small hero face on a fight that brings one: greyed until won. One line for the next star hero: "Brann joins at 20 stars. You have 14."
+- **A hero joins.** After the results of the winning fight: the hero's painted splash, name, rarity, and the ability in one
+  sentence. One button, "Add to team"; a quieter one, "Later". Cheer pose and the hero's own colour, on the "high" step of the loudness
+  ladder, under 2 seconds before the button answers. A tap skips ahead. Reduced motion shows it still.
+- **Choose a hero.** The three side by side with ability and gem power, tap for more, then confirm.
+- **Results.** The main button stays "Next fight". When the next fight brings a hero, the line under it says who.
+- **Team page in the journey.** Only won heroes can be picked. The rest stand greyed with where they join, so the player has a
+  collection to fill. Text that says "Pick one of three" must match what is offered.
+
+Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.
+
+## Out of scope
+
+Buying, hero levels, currencies, boosters, lives, daily rewards, new boss rules, and music. The line between free and paid can later sit
+between the two chapters without changing anything here.
+
+## Build notes
+
+- **One check guards every fight.** Random team, free picks, the saved team, Restart and the daily each build a team on their own, so
+  greyed cards are not enough. Check the team and bosses against what the player owns in one place in `HeroesApp`, just before the fight
+  starts, with an EditMode test that no path gets a hero the player does not own past it. The daily, the tutorial, the Fight Launcher and
+  Lab previews are the named exceptions.
+- **Owned heroes are worked out, not saved.** Starters, the `joins` of won fights, star steps, and the stored choices. Only the choices are
+  saved. Stars never go down, so nothing can be lost and old saves need no conversion.
+- `ChapterProgress` starts with the team 1,1,1,1,1, five Rares, and `GoodTeam` only checks that a hero is offered. Both must
+  follow ownership, or a new player meets fight 6 with heroes they do not have.
+- `allopen` is a menu setting like `chapter`, not a rule. Nothing about ownership goes into `Logic/`.
+- "Has played before" is read from a key every played device has (`Heroes.Tutorial.Done`), before anything in this version writes it.
+  Test an old device and a new one. The PlayMode tests run with `allopen` on unless they are about ownership.
+- Fight ids are unique over both chapters: stars and the shown lines share one table.
+- A Common's gem power may fill a charge bar (look at Moss's Watering), and fight 5 holds casts back. Check it, and find new first
+  boards for the fights whose team changes.
+- `ChapterReport` always plays team 1,1,1,1,1, and its "any team" draws from every hero, hidden ones too. It must draw from what a
+  player can own at that fight.
+- `Chapter1.asset` and `Chapter2.asset` are written by the Editor's data menu, never by hand.
