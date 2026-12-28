@@ -22,6 +22,8 @@ namespace Heroes.Presentation
         // Parts of the screen the tutorial points at (through IFightHost.PartRect).
         /// <summary>The next-attack line: the intent box (or the Rush box while a Rush runs).</summary>
         public RectTransform BossLinePart => PlateIntentPart != null ? PlateIntentPart : bossLine != null ? bossLine.rectTransform : null;
+        /// <summary>The boss's element pill, with the colour it is weak to.</summary>
+        public RectTransform BossElementPart => plElPill;
         /// <summary>The daze meter under the health bar (hidden when Break meter is off).</summary>
         public RectTransform BreakBarPart => PlateDazePart;
         /// <summary>A board cell's square (it does not move with the gem tweens).</summary>
