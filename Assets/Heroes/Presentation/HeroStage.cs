@@ -223,7 +223,7 @@ namespace Heroes.Presentation
             heroBack = HNode(play, "HeroBack", 0, 0, W, H);
 
             for (int i = 0; i < N; i++) heroes[i] = BuildFigure(i, k);
-            BuildLedge(k);
+            BuildLedge(k); BuildSides(k);
             for (int i = 0; i < N; i++) BuildRingFronts(i, heroes[i], k);
             for (int i = 0; i < N; i++) { BuildStrip(i, heroes[i], k); BuildFront(i, heroes[i], k); }
             BuildRushBar(k);
@@ -360,6 +360,13 @@ namespace Heroes.Presentation
             var painted = UiArt.Cell;
             if (painted != null) { cell.sprite = painted; cell.type = Image.Type.Simple; return; }
             cell.sprite = RoundSprite(Mathf.RoundToInt(Tuning<HeroStageTuning>.I.cellCorner)); cell.type = Image.Type.Sliced;
+        }
+
+        /// <summary>On a screen wider than the play column the row ends at its sides, as it does at a phone's edge: a robe or an arm that reaches past them goes behind these, which have the colour of the empty screen.</summary>
+        void BuildSides(HeroStageTuning k)
+        {
+            var c = Tuning<HeroesGameTuning>.I.screenBack; const float wide = 1200;
+            Img(play, "SideLeft", -wide, k.ledgeY.x, wide, H - k.ledgeY.x, c); Img(play, "SideRight", W, k.ledgeY.x, wide, H - k.ledgeY.x, c);
         }
 
         void BuildLedge(HeroStageTuning k)

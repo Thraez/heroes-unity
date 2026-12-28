@@ -48,6 +48,9 @@ namespace Heroes.Presentation
         {
             ["pyra-flint"] = new[] { new Vector2(0.372f, 0.348f), new Vector2(0.54f, 0.428f) },
             ["brann-ashward"] = new[] { new Vector2(0.445f, 0.283f), new Vector2(0.62f, 0.374f) },
+            ["tamsin-slowfuse"] = new[] { new Vector2(0.567f, 0.333f), new Vector2(0.702f, 0.397f) },
+            ["halda-fathombell"] = new[] { new Vector2(0.33f, 0.387f), new Vector2(0.486f, 0.367f) },
+            ["linnea-firstbloom"] = new[] { new Vector2(0.55f, 0.393f), new Vector2(0.717f, 0.342f) },
             ["pell-shoreling"] = new[] { new Vector2(0.296f, 0.288f), new Vector2(0.463f, 0.19f) },
             ["oska-deepfang"] = new[] { new Vector2(0.433f, 0.385f), new Vector2(0.658f, 0.32f) },
             ["moss-tender"] = new[] { new Vector2(0.413f, 0.434f), new Vector2(0.612f, 0.366f) },

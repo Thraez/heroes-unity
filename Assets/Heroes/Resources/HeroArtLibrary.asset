@@ -166,6 +166,33 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 17760792369443c46b121949c305aac6, type: 3}
     bust: {fileID: 21300000, guid: fe089cce8f568334588ba775e45a9030, type: 3}
     broken: {fileID: 0}
+  - slug: halda-fathombell
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 21300000, guid: e6e966028c662b940af4c646ac73f09c, type: 3}
+    cutin: {fileID: 21300000, guid: 8f11a9d793709db4f85e57062c645af0, type: 3}
+    splash: {fileID: 21300000, guid: ae24491c075a74a4cbffd59188d2cfac, type: 3}
+    bust: {fileID: 21300000, guid: bc94344f7faa44e4bbfe2ae90600457f, type: 3}
+    broken: {fileID: 0}
+  - slug: linnea-firstbloom
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 21300000, guid: b3fb4bd147168a04b9260974f2f231a2, type: 3}
+    cutin: {fileID: 21300000, guid: ab385118f5500294f9953a21590d9c49, type: 3}
+    splash: {fileID: 21300000, guid: 4080731338fa0a04a8150d0bd29d1b98, type: 3}
+    bust: {fileID: 21300000, guid: 5c99125cebe867f459271c943476bd62, type: 3}
+    broken: {fileID: 0}
+  - slug: tamsin-slowfuse
+    bg: {fileID: 0}
+    char: {fileID: 0}
+    fx: {fileID: 0}
+    figure: {fileID: 21300000, guid: 6e80d006508327f43b7090c50b88c421, type: 3}
+    cutin: {fileID: 21300000, guid: 91770680889af4c42afdd05230652a20, type: 3}
+    splash: {fileID: 21300000, guid: 63b94be311c17e648ab39a5d4f850038, type: 3}
+    bust: {fileID: 21300000, guid: 27ba2633e4d7c0c418ddde38853c209d, type: 3}
+    broken: {fileID: 0}
   bosses:
   - slug: cinder-swarm
     bg: {fileID: 21300000, guid: 31ebbe44d2bf6cb48a39271dfadb2a92, type: 3}

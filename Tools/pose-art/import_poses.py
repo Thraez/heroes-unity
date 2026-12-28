@@ -7,13 +7,14 @@ A folder anim-<name> holds wide/pose-*.png and anim-points.json, which names its
 picture is replaced: it overwrites the copies and writes points.json. Nothing else is needed for a new hero: its place on
 the old figure is measured here. Choices made by eye go into heroes.json beside this file (all of them optional):
   hip, scale    the place, when the measured one is off; smear: arc, straight or ground; wideStrike; idleB
-  poses         per pose: scale, shift (play pixels), picture (another file), head, tip
+  poses         per pose: scale, shift (play pixels), picture (another file), head, tip, loose (a canvas point on a prop that floats
+                free of the hero: it is left out, because the effect draws its own from there)
 Canvases are halved: a figure is drawn at about 0.5 play px or less for one canvas px, so half size is one file px for one
 play px. Unity makes the .meta files on import (Editor/ArtPostprocessor.cs sets how).
 """
 import glob, json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 RAW = os.environ.get("HEROES_ART_RAW", "C:/Users/pvpro/Documents/heroes-art-raw")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,8 +34,19 @@ def fit(im, size):
     return im.convert("RGBA").convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
 
 
-def half(src, dst):
+def without(im, at):
+    """The picture without the piece that holds this point. The piece must not touch the hero."""
+    solid = im.getchannel("A").point(lambda v: 255 if v > 8 else 0); all_of_it = np.asarray(solid).astype(bool).sum()
+    if solid.getpixel(tuple(at)) == 0: sys.exit(f"loose: nothing is painted at {at}")
+    ImageDraw.floodfill(solid, tuple(at), 128); piece = solid.point(lambda v: 255 if v == 128 else 0)
+    if np.asarray(piece).astype(bool).sum() > 0.3 * all_of_it: sys.exit(f"loose: the piece at {at} touches the hero")
+    out = np.array(im); out[np.asarray(piece.filter(ImageFilter.MaxFilter(7))) > 0] = 0
+    return Image.fromarray(out)
+
+
+def half(src, dst, loose=None):
     im = Image.open(src)
+    if loose: im = without(im.convert("RGBA"), loose)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     fit(im, (im.width // 2, im.height // 2)).save(dst, optimize=True)
     return im.size
@@ -105,7 +117,7 @@ def hero(src, data):
     dst, rows = f"{ROOT}/Poses/{slug}", []
     for p in HERO_ORDER:
         if not os.path.exists(pics[p]) or (p == "idle-b" and not idle): continue
-        half(pics[p], f"{dst}/{p}.png"); at, f = data["poses"][p], fixes.get(p, {})
+        at, f = data["poses"][p], fixes.get(p, {}); half(pics[p], f"{dst}/{p}.png", f.get("loose"))
         rows.append({"pose": p, "head": xy(f.get("head", at["head"])), "tip": xy(f.get("tip", at["tip"])), "scale": f.get("scale", 1), "shift": f.get("shift", 0)})
     write(dst, {"canvas": xy(CANVAS), "hip": xy(hip), "scale": scale, "idleB": idle, "wideStrike": own.get("wideStrike", False), "smear": own.get("smear", "arc"), "poses": rows})
     print(f"{slug} -> {dst}: hips at {hip} of the old figure, scale {scale}, {'idle-b used' if idle else 'no idle-b'} (jump {jump:.0f}), {'strike2' if os.path.exists(pics['strike2']) else 'no strike2'}")

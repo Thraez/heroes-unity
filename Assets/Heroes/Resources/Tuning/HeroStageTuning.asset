@@ -113,6 +113,21 @@ MonoBehaviour:
     headX: 0.56
     scale: 1
     nudge: 5
+  - hero: Tamsin Slowfuse
+    headTop: 0.07
+    headX: 0.59
+    scale: 1
+    nudge: 0
+  - hero: Halda Fathombell
+    headTop: 0.06
+    headX: 0.51
+    scale: 1
+    nudge: 0
+  - hero: Linnea Firstbloom
+    headTop: 0.05
+    headX: 0.53
+    scale: 1
+    nudge: 0
   props:
   - hero: Vessa Coalheart
     at: {x: 0.195, y: 0.385}
@@ -165,6 +180,7 @@ MonoBehaviour:
   downPose: {x: 95, y: 6}
   woundBelow: 0.25
   woundPose: {x: 8, y: 3}
+  woundedStayTint: {r: 0.62, g: 0.55, b: 0.6, a: 1}
   woundTint: {r: 0.8, g: 0.76, b: 0.8, a: 1}
   downScale: 0.82
   hushTint: {r: 0.55, g: 0.45, b: 0.68, a: 1}

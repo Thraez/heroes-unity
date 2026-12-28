@@ -4,5 +4,6 @@
  "thorne-mossback": {"hip": [450.5, 1306.5], "scale": 0.929, "smear": "ground", "wideStrike": true, "poses": {"strike": {"scale": 0.96}}},
  "sola-brightstep": {"hip": [656.5, 1492.5], "scale": 0.84, "poses": {"strike": {"shift": -90}}},
  "wren-gloamweaver": {"hip": [682.5, 1313], "scale": 0.88, "smear": "straight", "poses": {"strike": {"scale": 1.12}}},
+ "tamsin-slowfuse": {"poses": {"strike": {"loose": [1290, 403]}}},
  "ione-duskward": {"poses": {"strike": {"shift": -45}, "strike2": {"shift": -120}, "follow": {"shift": -85}}}
 }

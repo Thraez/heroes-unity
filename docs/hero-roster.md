@@ -108,9 +108,9 @@ until the art is in, and in the code it is one word in the data.
 
 ## Epics, build second
 
-**State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin,
-Halda and Linnea have rules, tests and a first pass of effects, but no menu offers them until their painted figure exists
-(`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
+**State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin
+has her figure and poses and is in the menus. Halda and Linnea have rules, tests, a first pass of effects and their still
+pictures, but no menu offers them until their poses are painted too (`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
 27.2), Quill 88% and 34.6 (87%, 35.1), Orrin 93% and 36.0 (92%, 35.3); three Epics in one team 70% (67%).
 
 | Hero | Main ability | Piece | Work |
@@ -193,7 +193,7 @@ A match that stood before the wave and only moved down does not count. Standing 
 - Cleared twice, he bites twice and still has one shark. If the swap that brings the big bite also clears him, the big bite lands first and a new shark is laid.
 - It is lost when Oska falls and when the next boss arrives. With Free picks, two Oskas have a shark each.
 - Hook is the other choice under Abilities. A log made with the old `ambush` switch replays as it was played.
-- The small shark drawn at the boss is a stand-in until the painted pictures come.
+- The fin and the jaws at the boss are painted (`oska-fin`, `oska-jaw-up`, `oska-jaw-low`).
 
 **Moss, smaller Rally.** 20% of every other standing hero's bar.
 

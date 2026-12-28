@@ -51,6 +51,9 @@ namespace Heroes.Presentation
             new FigureRow { hero = "Thorne Mossback", headTop = 0.28f, headX = 0.52f, nudge = 25 },
             new FigureRow { hero = "Vessa Coalheart", headTop = 0.07f, headX = 0.48f },
             new FigureRow { hero = "Vey Duskling", headTop = 0.12f, headX = 0.50f },
+            new FigureRow { hero = "Tamsin Slowfuse", headTop = 0.07f, headX = 0.59f },
+            new FigureRow { hero = "Halda Fathombell", headTop = 0.06f, headX = 0.51f },
+            new FigureRow { hero = "Linnea Firstbloom", headTop = 0.05f, headX = 0.53f },
             new FigureRow { hero = "Wren Gloamweaver", headTop = 0.12f, headX = 0.56f, nudge = 5 },
         };
         [Tooltip("The point on a figure that lights up as its ability charges, as shares of the image from its left and from its top. Measured on the PNGs: Vessa's kiln door, Mirel's conch, the acorn on Thorne's necklace, the sun bangle on Sola's raised wrist (her bells hang by her face), Wren's shuttle. A hero not listed has no such light.")]
