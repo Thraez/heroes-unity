@@ -342,3 +342,22 @@ minus its last small edits.
   no more than two films of the old code differ from each other (at most 0.04% of a frame's pixels). The filmed code is a few small edits older than the last commit, and no scene has a cast in it.
 - **What is left.** The slowest frames are the first burst of a blast or prism, which still makes hundreds of small pictures at once. Reusing those in
   `FxStage` is the next step, if a phone shows it matters.
+
+## Round 5: between fights (28 December 2026)
+
+The journey (`docs/journey.md`) is this round's main bet. Beside it, a second look at the two blast games, this time at what happens between
+the last move of a level and the first move of the next. The recorded findings say little about it, so parts of it were read from the shipped code.
+
+| Moment | They do | We do |
+|---|---|---|
+| The win | Toon turns leftover moves into rockets that go off, then waits about 2.5 s. Toy counts them into score, up to 2.8 s, a tap skips | The team cheers for 1.8 s, a tap skips |
+| To the next level | Toon goes over the map, Toy too apart from level 1 | "Next fight" goes straight there |
+| Losing | An offer to buy more moves, then try again | One tap back into the fight |
+
+**Our gap is already short, so their long celebration is not the thing to copy.** What they do better is show progress moving at the moment of the win.
+
+- **In the journey build:** a tap can no longer cut off the boss's death. A win that brings a hero leads in one line to the next fight. If there is
+  room, the results show the won fight stamped and the next one lit.
+- **Next bet, after the journey: leftover specials go off** (Lab switch, off). When the boss dies, the blasts and prisms still on the board go off one after another
+  before the results. The player made them, so the finish is theirs (pillars 1 and 5). Looks and sound only: no damage and no score, at most 1.5 s, a tap skips it,
+  and it stays quieter than the last hit. Drop it if a judge pass on film reads it as damage, or if it hides the boss falling.
