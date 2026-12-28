@@ -64,6 +64,15 @@ namespace Heroes.Presentation
         {
             string hero = HeroOfKey(key); return IsPiece(key) ? (Data.PiecePowerOf(hero)?.Name ?? "None") + " (default)" : DefaultLabel(hero);
         }
+        /// <summary>The name a choice goes by in the ability switch. For a piece it is the power the choice gives under the Lab
+        /// switches: with 'ambush' on, Oska's default and Dive both give Ambush.</summary>
+        public static string LabelOf(SettingInfo info, int i, Lab lab)
+        {
+            string id = info.choices[i], hero = HeroOfKey(info.key); bool first = id == HeroesSettings.AbilityDefault;
+            var pick = IsPiece(info.key) ? Data.PieceOption(hero, id) : null; var p = IsPiece(info.key) ? KitTrials.Piece(hero, pick, lab) : null;
+            if (p != null && !ReferenceEquals(p, pick)) return first ? p.Name + " (default)" : pick.Name + ": now " + p.Name;
+            return first ? DefaultLabelOf(info.key) : info.choiceLabels != null && i < info.choiceLabels.Length ? info.choiceLabels[i] : id;
+        }
         /// <summary>Describe by setting key, for either switch.</summary>
         public static string DescribeOf(string key, string id, Lab lab = null)
         {

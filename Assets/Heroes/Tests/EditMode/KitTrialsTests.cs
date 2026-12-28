@@ -320,6 +320,31 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AHerosGemInBothMatchesIsClearedOnceAndCountsForBoth()
+        {
+            // Vessa's gem (Ember) stands under the water, in an Ember match and a Tide match
+            var g = Pell(Cross); Set(g, Cross, (1, 11), (0, 12)); Assert.AreEqual(2, Rules.FindGroups(g).Count); g.res = new Res { T = 0, Chain = 0 }; var ev = Step(g);
+            Assert.AreEqual(2, ev.Count(e => e.T == "match" && e.Ints("cells").Contains(12)), "both matches"); Assert.AreEqual(2, ev.Count(e => e.T == "bosshit"), "each match hits once");
+            Assert.AreEqual(1, ev.Count(e => e.T == "hpiece" && e.Str("op") == "clear" && e.Int("slot") == 0), "one clear");
+            Assert.LessOrEqual(ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Int("slot") == 0), 1, "her power fires once at most");
+        }
+
+        [Test]
+        public void TheShippedMenusOfferHookAndEverySwitchReachesTheFight()
+        {
+            string oska = HeroesSettings.PieceKey("Oska Deepfang"); var info = HeroesSettings.I.Info(oska); CollectionAssert.AreEqual(new[] { "default", "dive", "hook" }, info.choices);
+            string Labels(Lab l) => string.Join("|", info.choices.Select((c, i) => AbilityChoices.LabelOf(info, i, l)));
+            Assert.AreEqual("Hook (default)|Dive|Hook", Labels(new Lab())); Assert.AreEqual("Ambush (default)|Dive: now Ambush|Hook", Labels(new Lab { ambush = true }));
+            var s = new SettingsStore(HeroesSettings.I, "heroes.kittest."); s.DeleteSaved(); s.Load();
+            foreach (var k in new[] { "twocolour", "ambush", "tideheal", "rallyless" })
+            {
+                Assert.IsNotNull(HeroesSettings.I.Info(k), k); var f = typeof(Lab).GetField(k);
+                Assert.IsFalse((bool)f.GetValue(s.BuildOptions(1).Lab), k); s.SetBool(k, true); Assert.IsTrue((bool)f.GetValue(s.BuildOptions(1).Lab), k + " reaches the fight");
+            }
+            s.DeleteSaved();
+        }
+
+        [Test]
         public void AnIceWallCracksOnceForTheSwap()
         {
             var g = Pell(Rows("23434", "34023", "21104", "43042", "34323"), 11, "heropieces,twocolour,icewall"); Quiet(g);
