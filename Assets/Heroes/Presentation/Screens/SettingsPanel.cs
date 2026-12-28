@@ -12,7 +12,7 @@ namespace Heroes.Presentation
     public sealed class SettingsPanel : MenuScreen
     {
         public const int MaxRows = 7;   // the user picked seven favourites (13 Dec)
-        SettingRowSet rows; UiButton chapterReset; bool sure;
+        SettingRowSet rows; UiRow share; UiButton chapterReset; bool sure;
 
         public SettingsPanel(HeroesApp app) : base(app) { }
 
@@ -30,6 +30,8 @@ namespace Heroes.Presentation
             rows = new SettingRowSet(app);
             foreach (var info in Entries(Store.Defaults)) rows.Add(Card, info);
             UiParts.LinkRow(Card, "Lab and advanced", "Every other switch, sound and test tools", UiIcon.Flask, () => app.OpenLab());
+            share = UiParts.LinkRow(Card, ShareLabel, ShareHelp, UiIcon.Copy, () => share.help.text = PlayLogShare.Press() ?? ShareHelp);
+            share.rt.name = "SharePlayLogs";
             // two taps, since stars cannot be brought back
             chapterReset = UiParts.Button(Card, "", UiStyle.Danger, () => { if (!sure) { sure = true; ShowReset("Tap again to erase the chapter's stars"); } else { app.ResetChapter(); sure = false; ShowReset("Chapter reset"); } }, UiIcon.Restart, true);
             chapterReset.rt.name = "ResetChapter";
@@ -39,9 +41,12 @@ namespace Heroes.Presentation
             close.rt.GetComponent<LayoutElement>().flexibleWidth = Tuning<MenuTuning>.I.settingsCloseShare;
         }
 
+        public static string ShareLabel => PlayLogShare.Shares ? "Share play logs" : "Open the play log folder";
+        public static string ShareHelp => PlayLogShare.Shares ? "Your last fights as a zip. You pick who gets it." : "One file for each fight you played";
+
         void ShowReset(string label) { chapterReset.SetActive(app.ChapterOn); chapterReset.SetLabel(label); }
 
-        protected override void OnShow() { rows.Refresh(); sure = false; ShowReset("Reset chapter progress"); }
+        protected override void OnShow() { rows.Refresh(); share.help.text = ShareHelp; sure = false; ShowReset("Reset chapter progress"); }
         public void Refresh() { if (rows != null) { rows.Refresh(); chapterReset.SetActive(app.ChapterOn); } }
     }
 }

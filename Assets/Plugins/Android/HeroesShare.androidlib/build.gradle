@@ -1,0 +1,13 @@
+apply plugin: 'com.android.library'
+
+// Lets the share menu read the one zip "Share play logs" makes (PlayLogShare.cs). A manifest entry and no code: the
+// FileProvider class comes with androidx.core, which Unity's own activity already brings in.
+android {
+    namespace "com.thraez.heroes.share"
+    compileSdk Integer.parseInt(getProperty("unity.compileSdkVersion"))
+    buildToolsVersion = getProperty("unity.buildToolsVersion")
+
+    defaultConfig {
+        minSdk Integer.parseInt(getProperty("unity.minSdkVersion"))
+    }
+}

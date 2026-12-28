@@ -1262,6 +1262,11 @@ namespace Heroes.Presentation
         /// and a faint glow on that gem. Drawn from state, so it rides the ember's fall and goes when the ember goes out.</summary>
         void UpdateSparks(Game g)
         {
+            if (sparks.Count == 0 && sparkKey == "" && !Rules.SpreadOn(g.lab, g.boss.D)) return;
+            DrawSparks(g);
+        }
+        void DrawSparks(Game g)
+        {
             var l = Rules.SpreadOn(g.lab, g.boss.D) ? Rules.Sparks(g).FindAll(x => fx.PieceShown(x.from)) : new List<(int from, int to)>();
             string key = string.Join(";", l.ConvertAll(x => x.from + ">" + x.to));
             if (key == sparkKey && sparks.TrueForAll(x => x.Alive)) return;
@@ -1291,7 +1296,10 @@ namespace Heroes.Presentation
         void UpdateShoot(int from, int to)
         {
             if (shoot != null && (from != shootFrom || to != shootTo || !shoot.Alive)) { EndItem(shoot); shoot = null; }
-            shootFrom = from; shootTo = to; if (shoot != null || from < 0 || to < 0) return;
+            shootFrom = from; shootTo = to; if (shoot == null && from >= 0 && to >= 0) DrawShoot(from, to);
+        }
+        void DrawShoot(int from, int to)
+        {
             var vine = FxArt.Get("grove-vine", 1); if (vine == null) return;
             Vector2 a = HeroesFx.Cell(from), b = HeroesFx.Cell(to), d = (b - a).normalized; float gap = (b - a).magnitude;
             var grp = S.Group(FxLayer.BoardFx, Vector2.Lerp(a, b, 0.5f), 99999f, null, 0, true);

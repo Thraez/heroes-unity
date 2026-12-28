@@ -251,8 +251,9 @@ namespace Heroes.Presentation
                 {
                     if (g.hpc[a] < 0) continue;
                     // right and down neighbours only, so each pair is drawn once; Thread's row joins show as its aura instead
-                    foreach (int b in new[] { a % N < N - 1 ? a + 1 : -1, a + N < 25 ? a + N : -1 })
+                    for (int side = 0; side < 2; side++)
                     {
+                        int b = side == 0 ? a % N < N - 1 ? a + 1 : -1 : a + N < 25 ? a + N : -1;
                         if (b < 0 || !Rules.HeroTouching(g, a, b)) continue;
                         if (!cells[a].gem.gameObject.activeSelf || !cells[b].gem.gameObject.activeSelf) continue;
                         Vector2 pa = CellLocal(a) + bfx.Offset(a), pb = CellLocal(b) + bfx.Offset(b), d = pb - pa;

@@ -15,6 +15,7 @@ static class P{
  static void Ahead(Game g,int n){for(int m=0;m<n&&!g.over;m++){Settle(g,true);if(g.over||g.offer!=null)return;double best=-1;(int a,int b) at=(-1,-1);
    foreach(var(a,b)in Pairs(g)){var w=SwapWorth.Of(g,a,b);if(w.Ok&&w.Damage>best){best=w.Damage;at=(a,b);}}
    if(at.a<0||!Rules.SwapGems(g,at.a,at.b))return;Settle(g,false);}}
+ static void Switch(Game g,bool on){var k=Environment.GetEnvironmentVariable("SWITCH");if(!string.IsNullOrEmpty(k))(typeof(Lab).GetField(k)??throw new Exception("no switch "+k)).SetValue(g.lab,on);}
  static double Avg(double[] x,int from)=>x.Where((_,i)=>i%2==from).Average();
  static string N(double x)=>x.ToString("0.###",CultureInfo.InvariantCulture);
  static void Main(string[] z){CultureInfo.DefaultThreadCurrentCulture=CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -24,7 +25,7 @@ static class P{
    var g=Rules.NewGame(PlayReplay.Options(d.Head));double dt=(double)d.Head["dt"];int steps=0,turn=0,touch=0,frozen=0;int lastStep=d.Actions.Count>0?d.Actions[^1].Step:0;int ai=0;
    while(ai<d.Actions.Count){
     while(ai<d.Actions.Count&&d.Actions[ai].Step==steps){var a=d.Actions[ai++];
-     if(a.Kind=="swap"&&a.Ok){turn++;
+     if(a.Kind=="swap"&&a.Ok){turn++;Switch(g,true);
       bool any=false;foreach(var(p,q)in Pairs(g))if(g.sg[p]!=0&&g.sg[q]!=0)any=true;
       if(any){touch++;
        var ps=Pairs(g).ToList();var opts=new List<Opt>();
@@ -36,6 +37,7 @@ static class P{
         string Opts()=>string.Join(",",opts.Select(x=>{var w=SwapWorth.Of(g,x.A,x.B);return $"{{\"a\":{x.A},\"b\":{x.B},\"kind\":\"{x.Kind}\",\"now0\":{N(Avg(x.Now,0))},\"now1\":{N(Avg(x.Now,1))},\"later0\":{N(Avg(x.Later,0))},\"later1\":{N(Avg(x.Later,1))},\"links\":{N(x.Links.Average())},\"seen\":{N(w.Damage)},\"mine\":{((x.A==a.A&&x.B==a.B)||(x.A==a.B&&x.B==a.A)?"true":"false")}}}";}));
         o.WriteLine($"{{\"log\":\"{Path.GetFileNameWithoutExtension(path)}\",\"turn\":{turn},\"mega\":{(g.boss.Kind=="mega"?"true":"false")},\"specials\":{g.sg.Count(x=>x!=0)},\"opts\":[{Opts()}]}}");}}
      }
+     Switch(g,false);
      switch(a.Kind){case "swap":Rules.SwapGems(g,a.A,a.B);break;case "places":Rules.SwapPlaces(g,a.A,a.B);break;case "fire":Rules.FireHero(g,a.A);break;case "stash":Rules.PlaceStash(g,a.A);break;case "boost":if(g.offer!=null)Rules.PickBoost(g,a.A);break;}}
     if(ai>=d.Actions.Count)break;Rules.Step(g,dt);g.ev.Clear();steps++;}
    Console.WriteLine($"  {turn} swaps, {touch} with two specials touching, {frozen} of those with no fusion the rules allow");o.Flush();}

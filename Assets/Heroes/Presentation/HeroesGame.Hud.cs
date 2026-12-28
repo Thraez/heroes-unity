@@ -155,7 +155,8 @@ namespace Heroes.Presentation
             return inside;
         }
 
-        static string First(string name) { int i = name.IndexOf(' '); return i > 0 ? name.Substring(0, i) : name; }
+        static readonly WordBook firstNames = new WordBook(name => { int i = name.IndexOf(' '); return i > 0 ? name.Substring(0, i) : name; });
+        static string First(string name) => firstNames[name];
         string FirstOf(int slot) => g != null && slot >= 0 && slot < g.team.Length ? First(g.team[slot].Name) : "a hero";
 
         // ------------------------------------------------------------------ messages
@@ -650,6 +651,17 @@ namespace Heroes.Presentation
 
         /// <summary>The next-attack sentence. ignoreRush words it as if no Rush ran (the Rush box's "Then:" line).</summary>
         string BossLineText(BossState b, BossDef D, out bool soon, bool ignoreRush = false)
+        {
+            // an attack that is not a mega says only its kind (which piece, for a piece), its hero and its wait
+            if (b.Kind == "mega" || g.mode == "timed") return BossLineWords(b, D, out soon, ignoreRush);
+            soon = System.Math.Max(0, b.Timer) <= 1;
+            int at = Rules.BossTarget(g);
+            if (saidLine.New((b.Kind, b.Pk, at, at >= 0 && at < g.team.Length ? g.team[at] : null, b.Timer, g.rush > 0 && !ignoreRush, g.frozen))) saidLine.text = BossLineWords(b, D, out soon, ignoreRush);
+            return saidLine.text;
+        }
+        Said<(string, string, int, Hero, int, bool, bool)> saidLine;
+
+        string BossLineWords(BossState b, BossDef D, out bool soon, bool ignoreRush)
         {
             var M = D.Mega; int tg = Rules.BossTarget(g);
             string nm = tg >= 0 && tg < N ? FirstOf(tg) : "a hero";

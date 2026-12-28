@@ -26,7 +26,10 @@ namespace Heroes.Presentation
 
         internal void FinishBlasts(int chain = 0)
         {
-            if (pendingBlasts.Count == 0) { blastLink = 0; return; }
+            if (pendingBlasts.Count == 0) blastLink = 0; else DrawBlasts(chain);
+        }
+        void DrawBlasts(int chain)
+        {
             chain = Mathf.Max(chain, blastLink);
             var k = Tuning<HitFeelTuning>.I;
             bool sharedCentre = chain >= k.starFromLink;

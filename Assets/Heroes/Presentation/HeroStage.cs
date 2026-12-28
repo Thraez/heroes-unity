@@ -62,7 +62,7 @@ namespace Heroes.Presentation
             public Bar hpBar, ghostBar; public TextEdge hpEdge; public CanvasGroup stripGroup;
             public RectTransform segRoot; public Image stripHit; public Image[] segBack = new Image[16], segFill = new Image[16], segRim = new Image[16]; public int segCount = -1; public float segNeed = -1;
             // feel
-            public float hurtT; public double lastHp = -1; public bool bigHit;
+            public float hurtT; public double lastHp = -1; public bool bigHit; public Said<(bool, int, int, float)> saidHp; public Said<int> saidShield;
             public float hitAge = 99f, leanAt = -1, leanAmp, downK, woundK, readyAt; public bool wasReady, isDown;
             // charge sweep (feel pass): the shown charge eases from sweepFrom to sweepTo; each segment it completes flashes
             public float chShown = -1, sweepFrom, sweepTo, sweepAge = 99f; public float[] segFlash = new float[16];
@@ -705,17 +705,19 @@ namespace Heroes.Presentation
             bool rising = down && !h.Bench && Rules.CanRise(g);   // a benched hero never rises (the rules skip it), so it shows no meter
             bool shieldLabel = shieldNow > 0 && !rising;
             v.shieldT.enabled = shieldLabel;
-            if (shieldLabel) v.shieldT.text = "+" + Mathf.CeilToInt((float)shieldNow);
+            if (shieldLabel) { int sn = Mathf.CeilToInt((float)shieldNow); if (v.saidShield.New(sn)) v.saidShield.text = "+" + sn; v.shieldT.text = v.saidShield.text; }
             if (rising)
             {
                 v.hpBar.Set(h.Rev / Rules.RiseNeed(g.lab)); v.ghostBar.Set(0);
                 hpc = new Color(col.r, col.g, col.b, 0.75f);
-                v.hp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + Mathf.FloorToInt((float)h.Rev) + "/" + (int)Rules.RiseNeed(g.lab) + "</size>";
+                int rev = Mathf.FloorToInt((float)h.Rev), revNeed = (int)Rules.RiseNeed(g.lab);
+                if (v.saidHp.New((true, rev, revNeed, k.hpFontBig))) v.saidHp.text = "<size=" + (k.hpFontBig * 0.7f).ToString("0", CultureInfo.InvariantCulture) + ">Rising " + rev + "/" + revNeed + "</size>";
+                v.hp.text = v.saidHp.text;
             }
             else
             {
-                string small = (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture);
-                v.hp.text = cur + "<size=" + small + ">/" + max + "</size>";
+                if (v.saidHp.New((false, cur, max, big * k.hpFontSmallShare))) v.saidHp.text = cur + "<size=" + (big * k.hpFontSmallShare).ToString("0", CultureInfo.InvariantCulture) + ">/" + max + "</size>";
+                v.hp.text = v.saidHp.text;
             }
             v.hpFill.color = hpc; v.hp.fontSize = big;
             float ff = 1f - Mathf.Clamp01(v.hitAge / Mathf.Max(0.01f, Tuning<HeroesGameHudTuning>.I.hpFlashTime * 1.5f));
@@ -847,12 +849,14 @@ namespace Heroes.Presentation
         /// </summary>
         readonly System.Collections.Generic.List<int> orderSlots = new System.Collections.Generic.List<int>(), orderIdx = new System.Collections.Generic.List<int>();
 
+        System.Comparison<int> backToFront; static readonly System.Comparison<int> upward = (a, b) => a - b;
+
         void OrderHeroes()
         {
             var slots = orderSlots; var idx = orderIdx; slots.Clear(); idx.Clear();
             for (int j = 0; j < heroes.Length; j++) if (heroes[j] != null) { slots.Add(j); idx.Add(heroes[j].root.GetSiblingIndex()); }
-            idx.Sort();
-            slots.Sort((a, b) =>
+            idx.Sort(upward);   // the plain Sort() makes a comparer each time
+            slots.Sort(backToFront ??= (a, b) =>
             {
                 int ra = Rank(heroes[a]), rb = Rank(heroes[b]);
                 if (ra != rb) return ra - rb;

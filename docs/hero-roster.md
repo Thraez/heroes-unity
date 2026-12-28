@@ -225,6 +225,10 @@ The water ring carries a small Tide gem on its corner, for "also Tide"; a gem th
 
 ### Details agreed with the table
 
+- **Mirel, 10% a match, 28 December.** At 3% the move did almost nothing: the bots' wave makes 0.33 matches of its own a cast, so she healed 21%
+  instead of 20%. Asked "Should Mirel heal 10% more for each match her wave makes?", the owner said "Yes, 10%". Only matches the
+  raised row makes itself count, not the chain after them, so setting up the bottom row is what pays. About 23% a cast for the bots, 40% with
+  two matches. This replaces the 3% in row 2; Pell keeps his flat 12%.
 - **Ambush, details.** Only the player's next swap counts, not falling gems. One ambush waits at a time and the shark can be seen waiting. The
   owner called an older Ambush "clear now, but dull. Drop it unless it becomes more than a double hit", so the second bite must feel like
   the point. Hook stays in the Lab to compare. In the owner's logs a hero piece is cleared about 8 times a boss, and 37% of swaps

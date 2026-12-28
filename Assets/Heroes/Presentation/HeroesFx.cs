@@ -967,7 +967,11 @@ namespace Heroes.Presentation
         /// </summary>
         void SendLinkHits()
         {
-            if (linkHits.Count == 0) return;
+            if (linkHits.Count > 0) SendLinkHitsNow();   // apart, so a frame without hits makes no garbage
+        }
+
+        void SendLinkHitsNow()
+        {
             var tk = Tuning<HeroesFxTuning>.I;
             int lead = -1, mi = 0;
             for (int i = 0; i < linkHits.Count; i++)
