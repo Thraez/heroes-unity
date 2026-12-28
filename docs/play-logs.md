@@ -29,7 +29,7 @@ while writing stops that fight's log with one warning in the console, never sile
 
 ## Sharing
 
-Settings, **Share play logs** (Android). It makes a zip of cleaned copies of the last 60 fights and opens Android's own share menu. The player
+Settings, **Share play logs** (Android). It makes a zip of cleaned copies of the last 20 fights and opens Android's own share menu. The player
 picks who gets it, or backs out. The game sends nothing itself, has no network code for it and asks for no permission. On a PC the row is
 **Open the play log folder** and does that. Code: `Presentation/PlayLogShare.cs`; the manifest entry that lets the picked app read that one zip
 is `Assets/Plugins/Android/HeroesShare.androidlib`. The logs on the device are never changed.

@@ -302,22 +302,26 @@ All within 3 points. No boss moved by more than 3 points.
 
 ### Round 4, item 3: share play logs (28 December): kept
 
-Settings has a new row at the bottom. On Android it is **Share play logs**: it zips cleaned copies of the last 60 fights and opens Android's own share
+Settings has a new row at the bottom. On Android it is **Share play logs**: it zips cleaned copies of the last 20 fights and opens Android's own share
 menu, where the player picks a target or backs out. On a PC it is **Open the play log folder**. What a log holds, field by field, and what is
 left out is in `docs/play-logs.md`, "Sharing".
 
 - **What stays home:** the local time (with the UTC time it gives the time zone), the exact time, the exact screen size and dpi, and the log's file
   name. A log with a file path, an e-mail or web address, or the phone's model name in it is left out whole.
 - **It is an allowlist.** A new header field stays home until someone lets it in, and a test fails until they decide. A cleaned log still replays the same fight.
+- **Tried on the owner's six real logs** (read only): all six go through, and nothing in the zip gives a time, a path or a name. Making it took 2.2 s at first,
+  now 0.13 s on a PC. The tap waits for it, so the zip stops at 20 fights.
 - **The APK builds** (`Heroes.Editor.HeroesAndroidBuild.Apk`, 0 errors, 149 MB). In the finished file the provider is there, closed to other apps
-  except for the one file being shared, and its class is in the code. The permissions are vibration and internet. Internet is Unity's own, and this adds none.
+  except for the one file being shared, and its class is in the code. The permissions are the same as in the APK of 22 December, from before this work:
+  vibration and internet, and internet is put there by Unity.
 - **Sharing itself was not tested on a phone.** To try it: play a fight, open Settings, tap the row, pick Drive or mail, and open the zip on the other side.
 
 ### Round 4, item 4: smooth on a phone (28 December): garbage down, frame time the same on a PC
 
 Tool: `Tests/PlayMode/Smooth.cs` (`-testCategory Smooth`). Each scene plays four times and every frame is the middle of the last three.
 `HEROES_SMOOTH=stacks` names who made the garbage, and `HEROES_SMOOTH=film:name` films the scenes to compare pictures.
-Before is commit c004a7a.
+The garbage column is commit 7556669 against b6093ff, the other columns c004a7a (the same drawing code, with main merged in) against b6093ff
+minus its last small edits.
 
 | Scene | The game's own garbage a frame | Worst single frame | Frame time, middle | Slowest frame |
 |---|---|---|---|---|
@@ -335,6 +339,6 @@ Before is commit c004a7a.
   numbers made nine new text objects each and now reuse them. Every outlined label made its own material, which TextMesh Pro never destroyed, so they
   piled up through a fight; now labels with the same outline share one.
 - **No picture changed.** All five scenes were filmed before and after without particles, which are random each time. The new frames differ from the old
-  no more than two films of the old code differ from each other (at most 0.04% of a frame's pixels).
+  no more than two films of the old code differ from each other (at most 0.04% of a frame's pixels). The filmed code is a few small edits older than the last commit, and no scene has a cast in it.
 - **What is left.** The slowest frames are the first burst of a blast or prism, which still makes hundreds of small pictures at once. Reusing those in
   `FxStage` is the next step, if a phone shows it matters.

@@ -18,8 +18,8 @@ namespace Heroes.Presentation
     /// </summary>
     public static class PlayLogShare
     {
-        /// <summary>The newest fights that go in one zip.</summary>
-        public const int Most = 60;
+        /// <summary>The newest fights that go in one zip. The tap waits while it is made: about 20 ms a log on a PC, several times that on a phone.</summary>
+        public const int Most = 20;
         public const string ZipName = "heroes-playlogs.zip";
 
         /// <summary>The header fields that may leave the device. A field that is not here stays home, so a new one has to be let in on purpose.
@@ -31,13 +31,14 @@ namespace Heroes.Presentation
         };
         static readonly string[] Lines = { "{\"k\":\"ev\"", "{\"k\":\"act\"", "{\"k\":\"move\"", "{\"k\":\"note\"", "{\"k\":\"end\"" };
         // a drive or a phone path, a network path, an e-mail address, a web address
+        static readonly char[] Signs = { '/', '\\', '@' };   // each of those has one of these, and nearly no line does: the slow check is for the rest
         static readonly Regex Personal = new Regex(@"[A-Za-z]:(\\\\|/)|\\\\\\\\|/(data|storage|sdcard|home|Users|mnt|var|tmp|private)/|[\w.+-]+@[\w-]+\.\w|\w+://", RegexOptions.CultureInvariant);
 
         /// <summary>One line as it may be shared, or null when it must not be: not a line the log writes, or it holds a path, an address or one of <paramref name="names"/>.</summary>
         public static string Clean(string line, IReadOnlyList<string> names = null)
         {
             if (string.IsNullOrEmpty(line)) return null;
-            if (line.StartsWith("{\"k\":\"head\""))
+            if (line.StartsWith("{\"k\":\"head\"", StringComparison.Ordinal))
             {
                 if (!(PlayJson.Parse(line) is Dictionary<string, object> h)) return null;
                 var o = new Dictionary<string, object>(); foreach (var kv in h) if (Head.Contains(kv.Key)) o[kv.Key] = kv.Value;
@@ -45,8 +46,8 @@ namespace Heroes.Presentation
                 if (h.TryGetValue("screen", out var sc) && sc is List<object> wh && wh.Count == 2 && wh[0] is double w && wh[1] is double t && w > 0) o["aspect"] = Math.Round(t / w, 1);
                 line = PlayJson.Line(o);
             }
-            else if (!Lines.Any(p => line.StartsWith(p, StringComparison.Ordinal)) || !line.EndsWith("}")) return null;
-            if (Personal.IsMatch(line)) return null;
+            else if (!Lines.Any(p => line.StartsWith(p, StringComparison.Ordinal)) || !line.EndsWith("}", StringComparison.Ordinal)) return null;
+            if (line.IndexOfAny(Signs) >= 0 && Personal.IsMatch(line)) return null;
             if (names != null) foreach (var n in names) if (!string.IsNullOrEmpty(n) && n.Length >= 3 && line.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0) return null;
             return line;
         }
@@ -54,12 +55,12 @@ namespace Heroes.Presentation
         /// <summary>A whole log, cleaned, or null: it has no header, or a line that must not go. A last line cut off by a crash is dropped.</summary>
         public static string CleanLog(IReadOnlyList<string> lines, IReadOnlyList<string> names = null)
         {
-            if (lines == null || lines.Count == 0 || !lines[0].StartsWith("{\"k\":\"head\"")) return null;
+            if (lines == null || lines.Count == 0 || !lines[0].StartsWith("{\"k\":\"head\"", StringComparison.Ordinal)) return null;
             var sb = new StringBuilder();
             for (int i = 0; i < lines.Count; i++)
             {
                 if (lines[i].Length == 0) continue;
-                if (i > 0 && i == lines.Count - 1 && !lines[i].EndsWith("}")) break;
+                if (i > 0 && i == lines.Count - 1 && !lines[i].EndsWith("}", StringComparison.Ordinal)) break;
                 var c = Clean(lines[i], names); if (c == null) return null; sb.Append(c).Append('\n');
             }
             return sb.ToString();
@@ -117,7 +118,7 @@ namespace Heroes.Presentation
                 // the one folder Assets/Plugins/Android/HeroesShare.androidlib lets another app read, and only the file the player shares
                 string zip = Path.Combine(cache.Call<string>("getAbsolutePath"), "share", ZipName);
                 var (n, no) = Zip(PlayLog.Folder, zip, Names());
-                if (n == 0) return no > 0 ? "Nothing was shared: the logs hold something personal." : "No play logs yet. Play a fight first.";
+                if (n == 0) return no > 0 ? "Nothing was shared: the logs could not be read, or hold something personal." : "No play logs yet. Play a fight first.";
                 using (var file = new AndroidJavaObject("java.io.File", zip))
                 using (var provider = new AndroidJavaClass("androidx.core.content.FileProvider"))
                 using (var uri = provider.CallStatic<AndroidJavaObject>("getUriForFile", activity, activity.Call<string>("getPackageName") + ".heroesshare", file))
