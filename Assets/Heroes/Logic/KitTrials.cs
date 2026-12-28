@@ -26,10 +26,15 @@ namespace Heroes.Logic
         /// <summary>Pell's Tide Pool under Lab 'twocolour': the same power, by its new words.</summary>
         public static readonly PiecePowerDef TwoColour = new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a ring of water. It counts as Tide and as its own colour, and can finish a match of each at once.");
 
+        const string Tamsin = "Tamsin Slowfuse";
+        /// <summary>Tamsin's Short Fuse under Lab 'bombonce': the same power, by its new words.</summary>
+        public static readonly PiecePowerDef BombOnce = new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap, once per boss attack.");
+
         /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
         /// default). Null when the default stays.</summary>
         public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
-            lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour : pick;
+            lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour
+            : lab != null && lab.bombonce && hero == Tamsin && (pick == null || pick.Key == BombOnce.Key) ? BombOnce : pick;
 
         /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
         public static SpDef Sp(SpDef s, Lab lab)

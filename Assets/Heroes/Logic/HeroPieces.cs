@@ -74,7 +74,7 @@ namespace Heroes.Logic
         static int PowerCell(Game g, int slot, string key)
         {
             if (g.hpc == null || slot < 0 || g.team[slot].Hp <= 0) return -1;
-            var p = PowerOf(g.team[slot]); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && g.hpAnvil == GlintMark(g))) return -1;
+            var p = PowerOf(g.team[slot]); if (p == null || (key != null && p.Key != key) || (p.Key == "glint" && g.hpGlint == GlintMark(g)) || (p.Key == "anvil" && g.hpAnvil == GlintMark(g)) || (p.Key == "shortfuse" && g.lab.bombonce && g.hpFuse == GlintMark(g))) return -1;
             int j = HeroCell(g, slot); return j >= 0 && !(p.Passive && g.ice[j] != 0) ? j : -1;
         }
         static GameEvent PowerEvent(Game g, int j, int slot, string key) { g.hpFires[slot]++; return Hp("power").Add("j", j).Add("slot", slot).Add("key", key); }
@@ -89,7 +89,7 @@ namespace Heroes.Logic
         static void StartHeroPieces(Game g)
         {
             g.hpc = new int[g.gems.Length]; for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = -1;
-            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5]; g.hpDive = new int[5]; g.hpDiveMove = -1; g.hpLow = new bool[5]; g.hpLowMove = new[] { -1, -1, -1, -1, -1 };
+            g.hpq = new List<int>(); g.hpFires = new int[5]; g.hpStepMade = -1; g.hpMove = -1; g.hpTopMove = -1; g.hpGlint = -1; g.hpAnvil = -1; g.hpFuse = -1; g.hpPaid = new bool[5]; g.hpIn = new int[5]; g.hpDive = new int[5]; g.hpDiveMove = -1; g.hpLow = new bool[5]; g.hpLowMove = new[] { -1, -1, -1, -1, -1 };
             foreach (var h in g.team) if (!h.Bench) g.hpq.Add(h.Slot);
         }
         // Lab 'hpstart', once the board is dealt. The events are dropped: the view draws the first board as it is.
@@ -255,7 +255,7 @@ namespace Heroes.Logic
                 if (key == "anvil") { if (g.hpAnvil == GlintMark(g)) continue; g.hpAnvil = GlintMark(g); born.Add((j, g.team[s].C, 1)); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "seedpod") { if (!g.newSeeds.Contains(j) && !g.seeds.Contains(j)) g.newSeeds.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "fang") (g.res.Fangs ??= new List<(int, int)>()).Add((j, s));   // she bites after the fall
-                else if (key == "shortfuse") { if (!g.fuses.Contains(j)) g.fuses.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
+                else if (key == "shortfuse") { if (g.lab.bombonce) { if (g.hpFuse == GlintMark(g)) continue; g.hpFuse = GlintMark(g); } if (!g.fuses.Contains(j)) g.fuses.Add(j); Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "glint") { if (g.hpGlint == GlintMark(g)) continue; g.hpGlint = GlintMark(g); g.boss.Timer += GlintWait; Ev(g, PowerEvent(g, j, s, key)); }
                 else if (key == "watering") { var h = g.team[j % Gemc]; if (h.Hp <= 0) continue; Ev(g, PowerEvent(g, j, s, key).Add("to", h.Slot)); AddCharge(g, h, WaterCharge); }
                 else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }

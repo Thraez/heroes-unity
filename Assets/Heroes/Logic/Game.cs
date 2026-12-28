@@ -60,7 +60,8 @@ namespace Heroes.Logic
         // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
         // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
         // twocolour: the gem under Pell's Tide Pool counts as Tide and as its own colour.
-        public bool rallyless, tideheal, twocolour;
+        // bombonce: Tamsin's Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil leaves her blast.
+        public bool rallyless, tideheal, twocolour, bombonce;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -274,6 +275,7 @@ namespace Heroes.Logic
         public List<int> fuses = new List<int>();   // Short Fuse (Tamsin's piece): the spaces that blast with the next swap
         public List<int> seeds = new List<int>(), newSeeds = new List<int>();   // Seedpod (Linnea's piece): the spaces a match can open, and those left by the move in play, which wait for the next swap
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
+        public int hpFuse;          // the same mark for the last bomb Tamsin's Short Fuse left, with Lab 'bombonce'
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;
         public bool[] hpLow;        // Buoy: each slot's piece stood in the bottom row at the last look

@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour" };
+        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour", "bombonce" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -229,10 +229,11 @@ namespace Heroes.Tests.EditMode
             string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "heroes-kit-test-" + System.Guid.NewGuid().ToString("N")); System.IO.Directory.CreateDirectory(dir);
             try
             {
-                foreach (int tide in new[] { 0, 1, 2 })
+                // Vessa, Moss and each Tide hero in turn; then Tamsin and Linnea
+                foreach (var (seed, picks) in new[] { (4300, new[] { 1, 0, 0, 1, 1 }), (4301, new[] { 1, 1, 0, 1, 1 }), (4302, new[] { 1, 2, 0, 1, 1 }), (4303, new[] { 3, 1, 3, 1, 1 }) })
                 {
-                    var r = PlayReplay.Run(PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo," + string.Join(",", Keys)), 4300 + tide, 0, 60000, TeamPick.Picks(1, tide, 0, 1, 1))));
-                    Assert.AreEqual(-1, r.FirstDiff, "Tide hero " + tide + ": " + r.Why);
+                    var r = PlayReplay.Run(PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo," + string.Join(",", Keys)), seed, 0, 60000, TeamPick.Picks(picks))));
+                    Assert.AreEqual(-1, r.FirstDiff, "Team " + string.Join(",", picks) + ": " + r.Why);
                 }
             }
             finally { System.IO.Directory.Delete(dir, true); }
@@ -354,7 +355,7 @@ namespace Heroes.Tests.EditMode
         public void EverySwitchReachesTheFight()
         {
             var s = new SettingsStore(HeroesSettings.I, "heroes.kittest."); s.DeleteSaved(); s.Load();
-            foreach (var k in new[] { "twocolour", "tideheal", "rallyless" })
+            foreach (var k in new[] { "twocolour", "tideheal", "rallyless", "bombonce" })
             {
                 Assert.IsNotNull(HeroesSettings.I.Info(k), k); var f = typeof(Lab).GetField(k);
                 Assert.IsFalse((bool)f.GetValue(s.BuildOptions(1).Lab), k); s.SetBool(k, true); Assert.IsTrue((bool)f.GetValue(s.BuildOptions(1).Lab), k + " reaches the fight");
@@ -411,6 +412,53 @@ namespace Heroes.Tests.EditMode
         {
             var s = NewStore(); StringAssert.DoesNotContain("own colour", AbilityChoices.PieceOf("Pell Shoreling", s).Text); s.SetBool("twocolour", true); StringAssert.Contains("as Tide and as its own colour", AbilityChoices.PieceOf("Pell Shoreling", s).Text); s.DeleteSaved();
             Assert.AreEqual("tidepool", Rules.PowerOf(Pell(Cross).team[1]).Key);
+        }
+
+        // ---- Lab 'bombonce': Tamsin's Short Fuse, once per boss attack ----
+
+        // Swapping 6 and 11 makes the row 10 11 12 of Ember; Tamsin (slot 0) has her piece in cell 11.
+        static readonly string[] Fused = { "01234", "02043", "10423", "12340", "00312" };
+        static Game Bombs(string lab, params (int slot, int hero)[] more)
+        {
+            var o = Opt("heropieces," + lab, new[] { 3, 1, 1, 1, 1 }); foreach (var (slot, hero) in more) o.Team[slot] = TeamPick.Pair(0, hero);
+            var g = Rules.NewGame(o); Assert.AreEqual("Tamsin Slowfuse", g.team[0].Name); return g;
+        }
+        // Clears slot's piece with the swap and returns the events of the whole move.
+        static List<GameEvent> Clear(Game g, int slot) { Set(g, Fused, (slot, 11)); Quiet(g); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); return Settle(g); }
+        static int Left(List<GameEvent> ev, string key = "shortfuse") => ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == key);
+
+        [Test]
+        public void ShortFuseLeavesOneBombForEachBossAttack()
+        {
+            foreach (string lab in new[] { "", "bombonce" })
+            {
+                bool on = lab != ""; var g = Bombs(lab); Assert.AreEqual(1, Left(Clear(g, 0))); Assert.AreEqual(1, g.fuses.Count); Set(g, Fused, (0, 11)); Assert.AreEqual(!on, Rules.HeroPieceOn(g, 0), "spent until the next attack, as Anvil");
+                var ev = Clear(g, 0); Assert.IsTrue(ev.Any(e => e.T == "blast"), "the first bomb still goes off with the next swap"); Assert.AreEqual(on ? 0 : 1, Left(ev), lab); Assert.AreEqual(on ? 0 : 1, g.fuses.Count, lab);
+                g.boss.N++; Set(g, Fused, (0, 11)); Assert.IsTrue(Rules.HeroPieceOn(g, 0)); Assert.AreEqual(1, Left(Clear(g, 0)), "an attack later she can again");
+                g.fuses.Clear(); int n = g.boss.N; g.stage++; Assert.AreEqual(n, g.boss.N); Assert.AreEqual(1, Left(Clear(g, 0)), "and on the next boss");
+            }
+        }
+
+        [Test]
+        public void TwoTamsinsShareTheBombAsTwoVessasShareTheBlast()
+        {
+            var g = Bombs("bombonce", (1, 3)); Assert.AreEqual(1, Left(Clear(g, 0))); Assert.AreEqual(0, Left(Clear(g, 1)), "one for the team"); g.boss.N++; Assert.AreEqual(1, Left(Clear(g, 1)));
+            g = Bombs("bombonce", (1, 1), (2, 1)); Assert.AreEqual(1, Left(Clear(g, 1), "anvil")); Assert.AreEqual(0, Left(Clear(g, 2), "anvil"), "Anvil's own rule is the same");
+            Assert.AreEqual(1, Left(Clear(g, 0)), "Vessa's blast does not use up Tamsin's bomb");
+        }
+
+        [Test]
+        public void ABombLeftStaysWhenTamsinFalls()
+        {
+            var g = Bombs("bombonce"); Clear(g, 0); g.team[0].Hp = 0; int at = g.fuses.Single(); Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11));
+            Assert.IsTrue(Settle(g).Any(e => e.T == "blast" && e.Int("at") == at)); Assert.AreEqual(0, Left(Clear(g, 0)), "a fallen hero's gem has no power");
+        }
+
+        [Test]
+        public void TheWordsOfShortFuseFollowTheSwitch()
+        {
+            var s = NewStore(); StringAssert.DoesNotContain("once per boss attack", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Text); s.SetBool("bombonce", true);
+            StringAssert.Contains("once per boss attack", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Text); Assert.AreEqual("shortfuse", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Key); s.DeleteSaved();
         }
 
         // ---- the bots: 400 fights a row, same seeds, each switch alone against off, then all four (docs/hero-roster.md) ----

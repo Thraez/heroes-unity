@@ -55,6 +55,8 @@ namespace Heroes.Presentation
                 "Pell: two colours", "Tide Pool keeps the gem's own colour") },
             { "tideheal", new Line("Mirel: matches heal", "High Tide heals " + Pct(KitTrials.TideHeal) + " more for each match its row makes. Pell's Cast Net stops doing that.",
                 "Mirel: matches heal", "High Tide heals for its matches") },
+            { "bombonce", new Line("Tamsin: one bomb per attack", "Short Fuse leaves a bomb once per boss attack, like Vessa's Anvil.",
+                "Tamsin: one bomb per attack", "Short Fuse once per boss attack") },
             { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",
                 "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)", "Only the swapped gem charges bars. Bars are 40% smaller.") },
             { "freepick", new Line("Free picks", "Any 5 heroes. Heroes of the same colour share its matches.",
