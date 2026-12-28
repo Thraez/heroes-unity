@@ -278,11 +278,11 @@ with it, so they agree. Fathom Drop leaves no blast of its own. The one fight th
 
 A second run of 4000 fights a row gave the same picture: one bomb 2.2 points down and three moves longer, whole swap +0.1, own swaps 0.9 down.
 
-- **One bomb:** the prediction was wrong about today. She leaves 10.6 bombs a fight, not 4.5, because a bomb often clears her gem again. The switch
+- **One bomb:** the prediction was wrong about today. She leaves 10.6 bombs a fight, not 4.5, because blasts clear her gem too: 72% of her bombs came when no match had taken it. The switch
   cuts that by more than half and is the only one of the three that costs real strength.
 - **Whole swap:** ordinary swaps do not reach the cap. The weak side is the other end: about 7 casts in 10 land at the least, so for the bots no swap is usually kept.
   If ability hits counted too, 47.0% would land at the least and 13.3% at the most (same 400 fights, whole swap alone).
-- **Own swaps:** one bloom in five is left over at the end of a fight, against one in ten today. The bots do not hold blooms back or chase them, so they cannot say
+- **Own swaps:** one bloom in five goes unused, against one in ten today. The bots do not hold blooms back or chase them, so they cannot say
   whether a player passes up better moves to spend one.
 
 ### Details agreed with the table
