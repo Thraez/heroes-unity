@@ -1063,6 +1063,7 @@ namespace Heroes.Presentation
             if (s.sp != null && s.kind == "nuke") return "One huge hit: " + Fmt(s.sp.Hit) + "x attack";
             if (s.sp != null && s.kind == "nukex" && s.sp.Heal <= 0) return "Harder for every Tide gem";
             if (s.sp != null && s.kind == "shield") return "A " + Mathf.RoundToInt((float)s.sp.Pow) + " point shield on every hero";
+            if (s.sp != null && s.kind == "countdown" && s.sp.Pow > 0) return "A third of your best swap lands again";   // Lab 'countswap'
             if (s.kind != null && Caps.TryGetValue(s.kind, out var c)) return c;
             return s.sp != null && !string.IsNullOrEmpty(s.sp.Text) ? s.sp.Text : "";
         }

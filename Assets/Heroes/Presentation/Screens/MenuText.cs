@@ -63,12 +63,16 @@ namespace Heroes.Presentation
         };
         const string NetNoMore = "Heals the team #pow% and sinks the #colour gems that can move to the bottom of their columns.";
         const string TideMore = "Heals standing heroes #pow% and moves the bottom row to the top. Each match that makes right away heals #rest% more. A column with a frozen gem, a shell or a lock stays still.";
+        const string CountSwap = "Marks the boss for #moves{ move| moves}, then a third of your best swap lands again, chain and combo bonus included, between #hitx and #capx. Goes off early if that would finish the boss.";
+        const string BloomOwn = "Hits for #hitx. The next #pow{ match| matches} of three your own swaps make each leave a blast.";
         const string NukexNoHeal = "Hits #powx for every #colour gem on the board#ripcap.";
 
         static string LineOf(SpDef sp)
         {
             if (sp.Kind == "castnet" && sp.Rest <= 0) return NetNoMore;   // Lab 'tideheal' moves the healing for each match to High Tide
             if (sp.Kind == "hightide" && sp.Rest > 0) return TideMore;
+            if (sp.Kind == "countdown" && sp.Pow > 0) return CountSwap;   // Lab 'countswap'
+            if (sp.Kind == "blossom" && sp.Rest > 0) return BloomOwn;   // Lab 'bloomown'
             if (sp.Kind != null && byKind.TryGetValue(sp.Kind, out var s)) return s;
             if (sp.Kind == "nukex" && sp.Heal <= 0) return NukexNoHeal;
             return sp.Name != null && abilities.TryGetValue(sp.Name, out s) ? s : null;

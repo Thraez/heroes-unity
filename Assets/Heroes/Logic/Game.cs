@@ -60,7 +60,10 @@ namespace Heroes.Logic
         // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
         // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
         // twocolour: the gem under Pell's Tide Pool counts as Tide and as its own colour.
-        public bool rallyless, tideheal, twocolour;
+        // bombonce: Tamsin's Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil leaves her blast.
+        // bloomown: only the matches the player's own swap makes get Linnea's Full Bloom and use it up.
+        // countswap: Tamsin's Countdown repeats a third of the best whole swap, not the hardest hit.
+        public bool rallyless, tideheal, twocolour, bombonce, bloomown, countswap;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -155,7 +158,7 @@ namespace Heroes.Logic
     // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 1: the row and column of At, as a blast (Short Fuse). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Fangs, Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
+    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public double Raw; public int RawBy = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Fangs, Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
     public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
@@ -169,8 +172,10 @@ namespace Heroes.Logic
     // Per for each, in attacks.
     // Kind "countdown" (Tamsin): Top is the hardest hit the boss took while it runs, before the boss's own multipliers; it
     // lands again when the window ends, at least Base and at most Cap attacks of hers. N is that hit in whole attacks, for show.
+    // With Lab 'countswap' Per is the share it repeats and Top that share of the best whole swap; Swaps counts the player's swaps
+    // since the cast, Kept is the one it holds (0: none yet), Late says the swap it was cast in has not settled.
     // Kind "doublestep" (Sola): N is 1 while this move's free swap is ready and 0 once it is used (Rules.FreeSwapReady).
-    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base, Top; public double[] Got; public int GotMade = -1; }
+    public sealed class Ramp { public string Kind; public Hero H; public int C, N, Cap, Left, Moves, Born; public double Per, Base, Top; public double[] Got; public int GotMade = -1; public int Swaps, Kept; public bool Late; }
     // What the last main ability did, for Quill's Reread: who cast it, and the damage (before the boss's own multipliers),
     // healing (a share of health, and a flat part) and shields (by slot) it has given so far. An ability that pays later (a
     // burn, a wave) adds to it as it pays, for as long as it is the last one.
@@ -274,6 +279,7 @@ namespace Heroes.Logic
         public List<int> fuses = new List<int>();   // Short Fuse (Tamsin's piece): the spaces that blast with the next swap
         public List<int> seeds = new List<int>(), newSeeds = new List<int>();   // Seedpod (Linnea's piece): the spaces a match can open, and those left by the move in play, which wait for the next swap
         public int hpAnvil;         // the same mark for the last blast Vessa's Anvil left
+        public int hpFuse;          // the same mark for the last bomb Tamsin's Short Fuse left, with Lab 'bombonce'
         public int[] hpDive;        // Dive: rows each slot's piece has fallen in move hpDiveMove, or -1 once it has dived
         public int hpDiveMove;
         public bool[] hpLow;        // Buoy: each slot's piece stood in the bottom row at the last look

@@ -55,7 +55,7 @@ namespace Heroes.Presentation.Abilities
                 case "hightide": { int n = e.Int("n"), cols = e.Ints("cols") != null ? e.Ints("cols").Count : 0; return cols == 0 ? "Team healed, no column could turn" : n == 0 ? "The bottom row is on top" : "The bottom row is on top: " + n + (n == 1 ? " match" : " matches"); }
                 case "doublestep": return "An extra swap in each of your next " + e.Int("moves") + " moves";
                 case "wall": return "Matches shield the hero above them";
-                case "blossom": return "The next " + e.Int("n") + " threes bloom";
+                case "blossom": return (sp != null && sp.Rest > 0 ? "Your next " : "The next ") + e.Int("n") + " threes bloom";
                 case "fathom": { int n = e.Int("n"); return n > 0 ? n + (n == 1 ? " Tide gem" : " Tide gems") + " dragged down" : "The floor gives way"; }
                 case "countdown": return "The count is on: " + e.Int("moves") + (e.Int("moves") == 1 ? " move" : " moves");
                 case "kiln": return "Gathering heat for " + e.Int("moves") + (e.Int("moves") == 1 ? " move" : " moves");

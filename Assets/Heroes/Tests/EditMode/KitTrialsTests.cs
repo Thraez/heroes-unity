@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour" };
+        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour", "bombonce", "bloomown", "countswap" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -229,10 +229,11 @@ namespace Heroes.Tests.EditMode
             string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "heroes-kit-test-" + System.Guid.NewGuid().ToString("N")); System.IO.Directory.CreateDirectory(dir);
             try
             {
-                foreach (int tide in new[] { 0, 1, 2 })
+                // Vessa, Moss and each Tide hero in turn; then Tamsin and Linnea
+                foreach (var (seed, picks) in new[] { (4300, new[] { 1, 0, 0, 1, 1 }), (4301, new[] { 1, 1, 0, 1, 1 }), (4302, new[] { 1, 2, 0, 1, 1 }), (4303, new[] { 3, 1, 3, 1, 1 }) })
                 {
-                    var r = PlayReplay.Run(PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo," + string.Join(",", Keys)), 4300 + tide, 0, 60000, TeamPick.Picks(1, tide, 0, 1, 1))));
-                    Assert.AreEqual(-1, r.FirstDiff, "Tide hero " + tide + ": " + r.Why);
+                    var r = PlayReplay.Run(PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo," + string.Join(",", Keys)), seed, 0, 60000, TeamPick.Picks(picks))));
+                    Assert.AreEqual(-1, r.FirstDiff, "Team " + string.Join(",", picks) + ": " + r.Why);
                 }
             }
             finally { System.IO.Directory.Delete(dir, true); }
@@ -354,7 +355,7 @@ namespace Heroes.Tests.EditMode
         public void EverySwitchReachesTheFight()
         {
             var s = new SettingsStore(HeroesSettings.I, "heroes.kittest."); s.DeleteSaved(); s.Load();
-            foreach (var k in new[] { "twocolour", "tideheal", "rallyless" })
+            foreach (var k in new[] { "twocolour", "tideheal", "rallyless", "bombonce", "bloomown", "countswap" })
             {
                 Assert.IsNotNull(HeroesSettings.I.Info(k), k); var f = typeof(Lab).GetField(k);
                 Assert.IsFalse((bool)f.GetValue(s.BuildOptions(1).Lab), k); s.SetBool(k, true); Assert.IsTrue((bool)f.GetValue(s.BuildOptions(1).Lab), k + " reaches the fight");
@@ -413,6 +414,248 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("tidepool", Rules.PowerOf(Pell(Cross).team[1]).Key);
         }
 
+        // ---- Lab 'bombonce': Tamsin's Short Fuse, once per boss attack ----
+
+        // Swapping 6 and 11 makes the row 5 6 7 of Ember; Tamsin (slot 0) has her piece in cell 11, so it is in that match.
+        static readonly string[] Fused = { "01234", "02043", "10423", "12340", "00312" };
+        static Game Bombs(string lab, params (int slot, int hero)[] more)
+        {
+            var o = Opt("heropieces," + lab, new[] { 3, 1, 1, 1, 1 }); foreach (var (slot, hero) in more) o.Team[slot] = TeamPick.Pair(0, hero);
+            var g = Rules.NewGame(o); Assert.AreEqual("Tamsin Slowfuse", g.team[0].Name); return g;
+        }
+        // Clears slot's piece with the swap and returns the events of the whole move.
+        static List<GameEvent> Clear(Game g, int slot) { Set(g, Fused, (slot, 11)); Quiet(g); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); return Settle(g); }
+        static int Left(List<GameEvent> ev, string key = "shortfuse") => ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == key);
+
+        [Test]
+        public void ShortFuseLeavesOneBombForEachBossAttack()
+        {
+            foreach (string lab in new[] { "", "bombonce" })
+            {
+                bool on = lab != ""; var g = Bombs(lab); Assert.AreEqual(1, Left(Clear(g, 0))); Assert.AreEqual(1, g.fuses.Count); Set(g, Fused, (0, 11)); Assert.AreEqual(!on, Rules.HeroPieceOn(g, 0), "spent until the next attack, as Anvil");
+                var ev = Clear(g, 0); Assert.IsTrue(ev.Any(e => e.T == "blast"), "the first bomb still goes off with the next swap"); Assert.AreEqual(on ? 0 : 1, Left(ev), lab); Assert.AreEqual(on ? 0 : 1, g.fuses.Count, lab);
+                g.boss.N++; Set(g, Fused, (0, 11)); Assert.IsTrue(Rules.HeroPieceOn(g, 0)); Assert.AreEqual(1, Left(Clear(g, 0)), "an attack later she can again");
+                g.fuses.Clear(); int n = g.boss.N; g.stage++; Assert.AreEqual(n, g.boss.N); Assert.AreEqual(1, Left(Clear(g, 0)), "and on the next boss");
+            }
+        }
+
+        [Test]
+        public void TwoTamsinsShareTheBombAsTwoVessasShareTheBlast()
+        {
+            var g = Bombs("bombonce", (1, 3)); Assert.AreEqual(1, Left(Clear(g, 0))); Assert.AreEqual(0, Left(Clear(g, 1)), "one for the team"); g.boss.N++; Assert.AreEqual(1, Left(Clear(g, 1)));
+            g = Bombs("bombonce", (1, 1), (2, 1)); Assert.AreEqual(1, Left(Clear(g, 1), "anvil")); Assert.AreEqual(0, Left(Clear(g, 2), "anvil"), "Anvil's own rule is the same");
+            Assert.AreEqual(1, Left(Clear(g, 0)), "Vessa's blast does not use up Tamsin's bomb");
+        }
+
+        [Test]
+        public void ABombLeftStaysWhenTamsinFalls()
+        {
+            var g = Bombs("bombonce"); Clear(g, 0); g.team[0].Hp = 0; int at = g.fuses.Single(); Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11));
+            Assert.IsTrue(Settle(g).Any(e => e.T == "blast" && e.Int("at") == at)); Assert.AreEqual(0, Left(Clear(g, 0)), "a fallen hero's gem has no power");
+        }
+
+        [Test]
+        public void TheWordsOfShortFuseFollowTheSwitch()
+        {
+            var s = NewStore(); StringAssert.DoesNotContain("once per boss attack", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Text); s.SetBool("bombonce", true);
+            StringAssert.Contains("once per boss attack", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Text); Assert.AreEqual("shortfuse", AbilityChoices.PieceOf("Tamsin Slowfuse", s).Key); s.DeleteSaved();
+        }
+
+        // ---- Lab 'bloomown': only the player's own swap gets and spends Linnea's Full Bloom ----
+
+        // Linnea in slot 2 with three blooms ready. Swapping 6 and 11 on Fused lines up 5 6 7.
+        static Game Linnea(string lab, string[] rows, int left = 3)
+        {
+            var g = New("heropieces," + lab, new[] { 1, 1, 3, 1, 1 }); Assert.AreEqual("Linnea Firstbloom", g.team[2].Name); Set(g, rows); g.team[2].Blooms = left; return g;
+        }
+        // The blooms of the first step after the swap, and those of all the steps after it.
+        static (int first, int later) Bloomed(Game g)
+        {
+            var one = new List<GameEvent>(); while (g.res != null && g.res.Chain == 0) one.AddRange(Step(g));
+            return (one.Count(e => e.T == "bloomed"), Settle(g).Count(e => e.T == "bloomed"));
+        }
+
+        [Test]
+        public void OnlyTheMatchesOfTheSwapGetAndSpendFullBloom()
+        {
+            // the same swap on many refills: off, falling gems spend the rest; on, only the swap's own match does
+            int fell = 0;
+            foreach (string lab in new[] { "", "bloomown" }) for (int seed = 1; seed <= 20; seed++)
+            {
+                var o = Opt("heropieces," + lab, new[] { 1, 1, 3, 1, 1 }); o.Seed = seed; var g = Rules.NewGame(o); Set(g, Fused); g.team[2].Blooms = 3; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); var (first, later) = Bloomed(g);
+                Assert.AreEqual(1, first, "the swap's match blooms"); Assert.AreEqual(3 - first - later, g.team[2].Blooms); if (lab == "") fell += later; else Assert.AreEqual(0, later, "seed " + seed);
+            }
+            Assert.Greater(fell, 0, "today falling gems spend it");
+        }
+
+        [Test]
+        public void ACastNeitherGetsNorSpendsFullBloom()
+        {
+            foreach (string lab in new[] { "", "bloomown" })
+            {
+                // three Sun already stand on the board when Mirel's wave rolls: a step no swap began
+                var g = Linnea(lab, new[] { "01234", "23401", "43330", "12040", "00412" }); var ev = Cast(g, 1); ev.AddRange(Settle(g));
+                Assert.IsTrue(ev.Any(e => e.T == "match" && e.Int("n") == 3), "test board"); if (lab == "") Assert.Less(g.team[2].Blooms, 3); else { Assert.AreEqual(3, g.team[2].Blooms); Assert.IsFalse(ev.Any(e => e.T == "bloomed")); }
+            }
+        }
+
+        [Test]
+        public void FreeSwapsRushSwapsFusionsAndTheStashedGemAreOwnSwaps()
+        {
+            var g = Linnea("bloomown", Fused); g.rush = 5; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual((1, 0), Bloomed(g), "a swap in a Rush");
+            // Sola's Double Step: the free swap and the paid one after it are a swap each
+            g = Linnea("bloomown", Fused); Cast(g, 3); Settle(g); g.team[2].Blooms = 3; Set(g, Fused); int made = g.made; Assert.IsTrue(Rules.FreeSwapReady(g)); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual(made, g.made, "free"); Assert.AreEqual((1, 0), Bloomed(g));
+            Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual(made + 1, g.made); Assert.AreEqual((1, 0), Bloomed(g)); Assert.AreEqual(1, g.team[2].Blooms);
+            // a fusion spends it only on a three the swap lines up as well
+            g = Linnea("bloomown,fusion", Fused); g.sg[6] = g.sg[11] = 1; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); var ev = new List<GameEvent>(); while (g.res.Chain == 0) ev.AddRange(Step(g)); Assert.IsTrue(ev.Any(e => e.T == "fusion")); int now = ev.Count(e => e.T == "match" && e.Int("n") == 3);
+            Assert.AreEqual(1, now); Assert.AreEqual(now, ev.Count(e => e.T == "bloomed")); Settle(g); Assert.AreEqual(3 - now, g.team[2].Blooms);
+            g = Linnea("bloomown,fusion", Still); g.sg[0] = g.sg[1] = 1; Assert.IsTrue(Rules.SwapGems(g, 0, 1)); Settle(g); Assert.AreEqual(3, g.team[2].Blooms, "no three, nothing spent");
+            // Quill's stashed gem, dropped into a line, is the move's swap
+            g = Linnea("bloomown", Fused); g.stash = 0; Assert.IsTrue(Rules.PlaceStash(g, 6)); Assert.AreEqual((1, 0), Bloomed(g), "the stashed gem");
+        }
+
+        [Test]
+        public void ASwapWithoutAThreeKeepsFullBloomAndItLastsIntoTheNextFight()
+        {
+            // a match of four needs no bloom
+            var g = Linnea("bloomown", Fours); Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); Settle(g); Assert.AreEqual(3, g.team[2].Blooms);
+            g.team[2].Hp = 0; Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual((0, 0), Bloomed(g), "not while she is down"); Assert.AreEqual(3, g.team[2].Blooms); g.team[2].Hp = 1; Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual((1, 0), Bloomed(g), "raised, she has them still");
+            foreach (string lab in new[] { "", "bloomown" })
+            {
+                var o = Opt("heropieces," + lab, new[] { 1, 1, 3, 1, 1 }); o.Boss = null; o.Bosses = new[] { 0, 1 }; g = Rules.NewGame(o); Set(g, Still); g.team[2].Blooms = 2; g.boss.Hp = 1; Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB));
+                while (g.stage == 0) Step(g); Assert.LessOrEqual(1, g.team[2].Blooms, "today's rule: the next boss does not take them");
+            }
+        }
+
+        [Test]
+        public void TwoLinneasSpendOneBloomForAMatchAndQuillDoesNotCopyIt()
+        {
+            var o = Opt("bloomown", new[] { 1, 1, 3, 1, 3 }); o.Team[1] = TeamPick.Pair(2, 3); var g = Rules.NewGame(o); Set(g, Fused); g.team[1].Blooms = g.team[2].Blooms = 3; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.AreEqual((1, 0), Bloomed(g));
+            Assert.AreEqual(2, g.team[1].Blooms, "the first of the two pays"); Assert.AreEqual(3, g.team[2].Blooms); g.team[1].Blooms = g.team[2].Blooms = 0;
+            Set(g, Still); Cast(g, 2); Settle(g); g.team[2].Blooms = 0; Set(g, Still); var hit = Cast(g, 4).Single(e => e.T == "bosshit" && e.Int("slot") == 4 && e.Bool("big")).Num("d");
+            Assert.Greater(hit, 0); Assert.IsTrue(g.team.All(h => h.Blooms == 0), "Reread repeats her hit, never the blooms");
+        }
+
+        [Test]
+        public void TheWordsOfFullBloomFollowTheSwitch()
+        {
+            var d = Data.Heroes[2][3]; var on = KitTrials.Of(d, Lab.Parse("bloomown")); Assert.AreEqual(3, on.Sp.Pow); Assert.AreEqual(0, d.Sp.Rest, "the data is never written");
+            foreach (System.Func<HeroDef, string> words in new System.Func<HeroDef, string>[] { Data.SpText, MenuText.Ability }) { StringAssert.DoesNotContain("own swaps", words(d)); StringAssert.Contains("The next 3 matches of three your own swaps make", words(on)); }
+            foreach (string lab in new[] { "", "bloomown" }) { var g = Linnea(lab, Still); string tag = null; Presentation.Abilities.Ramps.Tags(g, (t, c) => tag = t); Assert.AreEqual(lab == "" ? "Full Bloom, 3 matches" : "Full Bloom, your next 3 matches", tag); }
+        }
+
+        // ---- Lab 'countswap': Tamsin's Countdown repeats a third of the best whole swap ----
+
+        // Tamsin (slot 0) has cast on a board at rest, against a boss with no trait in the way.
+        static Game Counting(string lab, int seed = 11, params int[] bosses)
+        {
+            var o = Opt("countswap," + lab, new[] { 3, 1, 1, 1, 1 }); o.Seed = seed; if (bosses.Length > 0) { o.Boss = null; o.Bosses = bosses; }
+            var g = Rules.NewGame(o); Set(g, Fused); Cast(g, 0); Settle(g); g.boss.Hp = g.boss.Max = 1e7; return g;
+        }
+        static Ramp Count(Game g, int slot = 0) => g.ramps.SingleOrDefault(r => r.Kind == "countdown" && r.H.Slot == slot);
+        // One swap on Fused with every bar empty; its gem damage as the boss's plate adds it up.
+        // blasts: five specials stand on the board and set each other off.
+        static double SwapFor(Game g, List<GameEvent> all = null, bool blasts = false)
+        {
+            Set(g, Fused); if (blasts) { g.sg[5] = g.sg[20] = g.sg[18] = 1; g.sg[8] = g.sg[23] = 2; } g.boss.Hp = g.boss.Max = 1e7; double was = g.dealt; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); var ev = new List<GameEvent>();
+            while (g.res != null && !g.over) { ev.AddRange(Step(g)); foreach (var h in g.team) { h.Charge = 0; h.Queued = false; } g.queue.Clear(); }
+            all?.AddRange(ev); return ev.Where(e => e.T == "bosshit" && !(e.Bool("big") && e.Int("slot") == 0)).Sum(e => e.Num("d"));
+        }
+
+        [Test]
+        public void CountdownKeepsAThirdOfTheBestWholeSwap()
+        {
+            foreach (string lab in new[] { "", "combo" })
+            {
+                int kept = 0, least = 0, most = 0, longer = 0;
+                for (int seed = 1; seed <= 40; seed++)
+                {
+                    var g = Counting(lab, seed); g.vuln = 0; var r = Count(g); double a = r.H.Atk * g.atkMul, best = 0; Assert.AreEqual(1 / 3.0, r.Per, 1e-12); Assert.AreEqual(9, r.N); Assert.AreEqual(20, r.Cap); if (seed % 2 == 0) { r.Base = 1; r.Cap = seed % 4 == 0 ? 3 : 20; } var ev = new List<GameEvent>();
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        ev.Clear(); double sum = SwapFor(g, ev, (seed + i) % 3 == 0); if (ev.Any(e => e.T == "chain")) longer++; if (sum > best * 1.0001 + 3) best = sum;
+                        var grow = ev.Where(e => e.T == "ramp" && e.Str("op") == "grow" && e.Str("kind") == "countdown").ToList(); Assert.LessOrEqual(grow.Count, 1, "once a swap, when it has come to rest"); if (grow.Count == 1) { kept++; Assert.AreEqual(i, grow[0].Int("swap")); Assert.AreEqual(i, r.Kept); }
+                    }
+                    Assert.IsNull(Count(g), "three moves"); Assert.AreEqual(best / 3, r.Top, 3, "a third of all of it, " + lab + " seed " + seed);
+                    double want = System.Math.Min(r.Cap * a, System.Math.Max(r.Base * a, r.Top)); Assert.AreEqual(want, ev.Last(e => e.T == "bosshit" && e.Bool("big") && e.Int("slot") == 0).Num("d"), 1); if (r.Top <= r.Base * a) least++; if (r.Top >= r.Cap * a) most++;
+                }
+                Assert.Greater(kept, 0, "test boards: none kept"); Assert.Greater(least, 0); Assert.Greater(most, 0); Assert.Greater(longer, 0, "a chain counts whole");
+            }
+        }
+
+        [Test]
+        public void TheSumIsBeforeTheBossesOwnMultipliers()
+        {
+            // the same swap on a dazed boss: half as much again lands, the same third is kept, and the daze counts once when it lands again
+            var g = Counting("combo"); double plain = SwapFor(g); double top = Count(g).Top; g = Counting("combo"); g.vuln = 99; double more = SwapFor(g); Assert.Greater(more, plain * 1.1); Assert.AreEqual(top, Count(g).Top, 1e-6);
+        }
+
+        [Test]
+        public void AbilitiesAndTheEchoItselfAreNotPartOfASwap()
+        {
+            var g = Counting(""); var r = Count(g); g.team[3].Sp = new SpDef { Name = "Test", Kind = "nuke", Hit = 90 }; Cast(g, 3); Settle(g); Assert.AreEqual(0, r.Top, "a cast at rest"); Assert.AreEqual(0, r.Swaps);
+            // cast in the middle of the swap's chain: the swap keeps its own gems only
+            Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); double gems = 0; while (g.res.Chain == 0) gems += Step(g).Where(e => e.T == "bosshit").Sum(e => e.Num("d")); g.team[3].Queued = true; g.queue.Add(3);
+            var ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "special")); gems += ev.Where(e => e.T == "bosshit" && !e.Bool("big")).Sum(e => e.Num("d")); Assert.AreEqual(gems / 3, r.Top, 5); Assert.AreEqual(1, r.Swaps);
+            // two Tamsins: each keeps the swap for herself, and the first one's blast is nothing to the second
+            var o = Opt("countswap", new[] { 3, 1, 1, 1, 1 }); o.Team[1] = TeamPick.Pair(0, 3); g = Rules.NewGame(o); Set(g, Still); Cast(g, 0); Settle(g); Cast(g, 1); Settle(g); g.boss.Hp = 1e7; var one = Count(g); var two = Count(g, 1); one.Left = 1; SwapFor(g);
+            Assert.IsNull(Count(g)); Assert.AreEqual(one.Top, two.Top); Assert.AreEqual(1, two.Swaps); double had = two.Top; Set(g, Still); Settle(g); Assert.AreEqual(had, two.Top);
+        }
+
+        [Test]
+        public void TheSwapSheWasCastInIsNotCounted()
+        {
+            var g = New("countswap", new[] { 3, 1, 1, 1, 1 }); Set(g, Fused); g.boss.Hp = 1e7; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); while (g.res.Chain == 0) Step(g); g.team[0].Queued = true; g.queue.Add(0); Settle(g);
+            var r = Count(g); Assert.IsNotNull(r); Assert.AreEqual(0, r.Swaps); Assert.AreEqual(0, r.Top); Assert.AreEqual(3, r.Left); Assert.IsFalse(r.Late); SwapFor(g); Assert.AreEqual(1, r.Swaps); Assert.Greater(r.Top, 0);
+        }
+
+        [Test]
+        public void CountdownEndsEarlyOnAKillIsLostWithTamsinAndDoesNotReachTheNextBoss()
+        {
+            // the swap leaves the boss with less than her hit: it lands at once
+            var g = Counting(""); Set(g, Fused); var r = Count(g); double sum = 0; { var t = Counting(""); sum = SwapFor(t); }
+            Set(g, Fused); g.boss.Hp = sum + 9 * r.H.Atk * g.atkMul - 2; foreach (var h in g.team) h.Charge = 0; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Settle(g); Assert.IsTrue(g.over && g.won); Assert.Greater(r.Left, 0);
+            g = Counting(""); SwapFor(g); g.team[0].Hp = 1; g.team[0].Shield = 0; g.boss.Kind = "sweep"; g.boss.Timer = 1; g.pendTick = 1; Settle(g); Assert.LessOrEqual(g.team[0].Hp, 0, "test boss"); Assert.IsNull(Count(g));
+            // the swap that beats a boss gives the next one nothing
+            g = Counting("", 11, 0, 1); Set(g, Fused); g.boss.Hp = 1; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); while (g.stage == 0) Step(g); Assert.IsNull(Count(g)); if (g.res != null) Assert.AreEqual(0, g.res.Raw);
+        }
+
+        [Test]
+        public void RereadRepeatsWhatTheCountdownReallyLanded()
+        {
+            var o = Opt("countswap", new[] { 3, 1, 1, 1, 3 }); var g = Rules.NewGame(o); Assert.AreEqual("reread", g.team[4].Sp.Kind); Set(g, Fused); Cast(g, 0); Settle(g); var r = Count(g); r.Left = 1; r.Top = 14 * r.H.Atk * g.atkMul; Set(g, Fused); g.boss.Hp = 1e7; foreach (var h in g.team) h.Charge = -99;
+            Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Settle(g); Assert.IsNull(Count(g)); Assert.AreEqual(14 * r.H.Atk * g.atkMul, g.last.Hit, 1e-6, "what landed, not the whole swap"); Assert.AreEqual("countdown", g.last.Kind);
+        }
+
+        [Test]
+        public void TheTagSaysWhichSwapItKeptAndShowsNoNumberBeforeOne()
+        {
+            string Tag(Game x) { string t = null; Presentation.Abilities.Ramps.Tags(x, (s, c) => t = t ?? s); return t; }
+            var g = Counting(""); var r = Count(g); double a = r.H.Atk * g.atkMul; Assert.AreEqual("Countdown, no swap kept yet, 3 moves", Tag(g)); r.Swaps = 1; r.Left = 2; Assert.AreEqual("Countdown 9x (the least), 2 moves", Tag(g)); r.Swaps = r.Kept = 2; r.N = 14; r.Left = 1; Assert.AreEqual("Countdown 14x (swap 2), 1 move", Tag(g));
+            var d = Data.Heroes[0][3]; var on = KitTrials.Of(d, Lab.Parse("countswap")); Assert.AreEqual(0, d.Sp.Pow, "the data is never written"); Assert.AreEqual(1 / 3.0, KitTrials.CountShare, "the words say a third");
+            foreach (System.Func<HeroDef, string> words in new System.Func<HeroDef, string>[] { Data.SpText, MenuText.Ability }) { StringAssert.Contains("hardest hit", words(d)); StringAssert.Contains("a third of your best swap", words(on)); StringAssert.Contains("9x", words(on)); StringAssert.Contains("20x", words(on)); }
+        }
+
+        // ---- the first chapter's 'noblasts' and the pieces and abilities that make blasts ----
+
+        [Test]
+        public void NoBlastsHoldsBackWhatMatchesLeaveAndNotWhatHeroesMake()
+        {
+            foreach (string held in new[] { "", "noblasts," })
+            {
+                // Vessa's Anvil, the measure: her blast is left either way
+                var g = Bombs(held + "bombonce", (1, 1)); var ev = Clear(g, 1); Assert.AreEqual(1, Left(ev, "anvil"), held); Assert.AreEqual(1, ev.Count(e => e.T == "born"), held + ": Anvil's blast");
+                // Tamsin's Short Fuse: the bomb is laid, and goes off with the next swap
+                Clear(g, 0); int at = g.fuses.Single(); Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.IsTrue(Settle(g).Any(e => e.T == "blast" && e.Int("at") == at && e.Int("kind") == 1), held + ": the bomb");
+                // Halda's Fathom Drop leaves no blast of its own: it breaks the bottom two rows, and one that lies there goes off
+                g = New("heropieces," + held, new[] { 1, 3, 1, 1, 1 }); Assert.AreEqual("fathom", g.team[1].Sp.Kind); Set(g, Still); g.sg[17] = 1; Cast(g, 1); while (g.res != null && g.res.Chain == 0) { ev = Step(g); }
+                Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 6), held + ": the rows"); Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 1), held + ": the blast in them"); Assert.IsFalse(ev.Any(e => e.T == "born"));
+                // a match of four leaves one only when they are not held back, and Linnea's bloom is not spent on a blast that cannot come
+                g = New("heropieces," + held, new[] { 1, 1, 3, 1, 1 }); Set(g, Fours); g.team[2].Blooms = 3; Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "born"), held + ": a match of four");
+                Set(g, Fused); g.res = null; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "bloomed"), held + ": Full Bloom"); Assert.AreEqual(held == "" ? 2 : 3, g.team[2].Blooms);
+            }
+        }
+
         // ---- the bots: 400 fights a row, same seeds, each switch alone against off, then all four (docs/hero-roster.md) ----
 
         // Colours are free here so that one team can field all four heroes; the other rows field the hero the switch is about.
@@ -422,6 +665,8 @@ namespace Heroes.Tests.EditMode
             ("Mirel's team (Vessa, Mirel, Moss, Sola, Wren)", TeamPick.Picks(1, 1, 0, 1, 1), new[] { "", "tideheal", "rallyless", "twocolour,tideheal,rallyless" }),
             ("Oska's team (Vessa, Oska, Moss, Sola, Wren)", TeamPick.Picks(1, 2, 0, 1, 1), new[] { "", "rallyless", "twocolour,tideheal,rallyless" }),
             ("All four (Free picks: Vessa, Pell, Mirel, Oska, Moss)", new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(1, 1), TeamPick.Pair(1, 2), TeamPick.Pair(2, 0) }, new[] { "freepick", "freepick,twocolour,tideheal,rallyless" }),
+            ("Tamsin's team (Tamsin, Mirel, Moss, Sola, Wren)", TeamPick.Picks(3, 1, 0, 1, 1), new[] { "", "bombonce", "countswap", "bombonce,countswap" }),
+            ("Linnea's team (Vessa, Mirel, Linnea, Sola, Wren)", TeamPick.Picks(1, 1, 3, 1, 1), new[] { "", "bloomown" }),
         };
         [Test, Explicit]
         public void KitBotReport()
@@ -439,7 +684,7 @@ namespace Heroes.Tests.EditMode
         }
         sealed class Tally
         {
-            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, own0, own1, own2, own3, waitSwaps, offered; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
+            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, own0, own1, own2, own3, waitSwaps, offered; public int bombs, counts, countLeast, countMost, countEarly, countLost, blooms, bloomsOwn, bloomCasts; public double countSum, bossTurns; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
             public static string Line(string name, Tally[] r)
             {
                 double S(System.Func<Tally, double> f) => r.Sum(f); double P(double a, double b) => b > 0 ? 100 * a / b : 0; double D(double a, double b) => b > 0 ? a / b : 0; int n = r.Length;
@@ -450,6 +695,9 @@ namespace Heroes.Tests.EditMode
                 if (S(x => x.rallies) > 0) o += "; Rally " + D(S(x => x.rallies), n).ToString("0.0") + " a fight, sets off " + D(S(x => x.rallied), S(x => x.rallies)).ToString("0.00") + " heroes, two or more at once " + P(S(x => x.clears), S(x => x.rallies)).ToString("0.0") + "%";
                 if (S(x => x.tides) > 0) o += "; High Tide " + D(S(x => x.tides), n).ToString("0.0") + " a fight, " + D(S(x => x.tideMatches), S(x => x.tides)).ToString("0.00") + " matches stand after each" + (S(x => x.tideNew) > 0 ? " and " + D(S(x => x.tideNew), S(x => x.tides)).ToString("0.00") + " of them are the wave's own (none " + P(S(x => x.own0), S(x => x.tides)).ToString("0.0") + "%, one " + P(S(x => x.own1), S(x => x.tides)).ToString("0.0") + "%, two " + P(S(x => x.own2), S(x => x.tides)).ToString("0.0") + "%, three or more " + P(S(x => x.own3), S(x => x.tides)).ToString("0.0") + "%)" : "") + ", heals " + P(S(x => x.tideHeal), S(x => x.tides)).ToString("0.0") + "%";
                 if (S(x => x.nets) > 0) o += "; Cast Net " + D(S(x => x.nets), n).ToString("0.0") + " a fight, " + D(S(x => x.netMatches), S(x => x.nets)).ToString("0.00") + " matches each, heals " + P(S(x => x.netHeal), S(x => x.nets)).ToString("0.0") + "%";
+                if (S(x => x.bombs) > 0) o += "; bombs " + D(S(x => x.bombs), n).ToString("0.00") + " a fight, " + D(S(x => x.bombs), S(x => x.bossTurns)).ToString("0.00") + " for each boss attack";
+                if (S(x => x.counts) > 0) o += "; Countdown landed " + D(S(x => x.counts), n).ToString("0.00") + " a fight (" + D(S(x => x.countLost), n).ToString("0.00") + " lost), mean " + D(S(x => x.countSum), S(x => x.counts)).ToString("0.0") + " attacks, at the least " + P(S(x => x.countLeast), S(x => x.counts)).ToString("0.0") + "%, at the most " + P(S(x => x.countMost), S(x => x.counts)).ToString("0.0") + "%, early for the kill " + P(S(x => x.countEarly), S(x => x.counts)).ToString("0.0") + "%";
+                if (S(x => x.bloomCasts) > 0) o += "; Full Bloom " + D(S(x => x.bloomCasts), n).ToString("0.00") + " a fight, blooms used " + D(S(x => x.blooms), n).ToString("0.00") + " of " + D(3 * S(x => x.bloomCasts), n).ToString("0.00") + ", on own swaps " + P(S(x => x.bloomsOwn), S(x => x.blooms)).ToString("0.0") + "%";
                 return o;
             }
         }
@@ -462,7 +710,7 @@ namespace Heroes.Tests.EditMode
         }
         static Tally Play(string lab, int seed, int boss, TeamPick[] team)
         {
-            var t = new Tally(); int cur = 0; bool first = false; int rest = -1; var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = boss, Samples = 2 };
+            var t = new Tally(); int cur = 0; bool first = false; int rest = -1; bool ownStep = false; Ramp count = null; int stage = 0, turns = 0; var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = boss, Samples = 2 };
             bot.AfterStep = g =>
             {
                 // the event order: a swap, then its step's matches; a special and what it set off come in one step
@@ -473,8 +721,16 @@ namespace Heroes.Tests.EditMode
                 if (m.Count > 0 && first) { if (m.Any(e => e.Int("n") >= 4)) t.fours++; first = false; }
                 if (m.Count > 1 && m.Sum(e => e.Ints("cells").Count) > m.SelectMany(e => e.Ints("cells")).Distinct().Count()) t.twice++;
                 bool bite = false;
+                if (g.stage == stage) t.bossTurns += System.Math.Max(0, g.boss.N - turns); stage = g.stage; turns = g.boss.N;
                 foreach (var e in g.ev)
                 {
+                    if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "shortfuse") t.bombs++;
+                    if (e.T == "bloomed") { t.blooms++; if (ownStep) t.bloomsOwn++; }
+                    if (e.T == "special" && e.Str("kind") == "blossom") t.bloomCasts++;
+                    if (e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "lost") t.countLost++;
+                    // what it held, not the rounded number on the bomb
+                    if (e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "end" && count != null)
+                    { double a = count.H.Atk * g.atkMul, x = count.Top / a; t.counts++; t.countSum += System.Math.Min(count.Cap, System.Math.Max(count.Base, x)); if (x <= count.Base) t.countLeast++; if (x >= count.Cap) t.countMost++; if (count.Left > 0) t.countEarly++; }
                     if (e.T == "bosshit") { t.dealt += e.Num("d"); if (bite) t.biteDealt += e.Num("d"); bite = false; }
                     if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "ambush") { if (e.Bool("laid")) t.laid++; else t.relaid++; bite = true; }
                     if (e.T == "hpiece" && e.Str("op") == "ambush") { string w = e.Str("what"); if (w == "bite") { t.bites++; bite = true; } else if (w == "swap") t.lostSwap++; else if (w == "fell") t.lostFell++; else t.lostBoss++; }
@@ -484,9 +740,10 @@ namespace Heroes.Tests.EditMode
                     if (h.Sp.Kind == "hightide") { t.tides++; t.tideMatches += e.Int("n"); if (e.Has("heals")) { int k = e.Int("heals"); t.tideNew += k; if (k == 0) t.own0++; else if (k == 1) t.own1++; else if (k == 2) t.own2++; else t.own3++; } t.tideHeal += g.last.Heal; }
                     if (h.Sp.Kind == "castnet") { t.nets++; t.netMatches += e.Int("n"); t.netHeal += g.last.Heal; }
                 }
+                count = g.ramps.Find(x => x.Kind == "countdown") ?? count;
             };
             // the water's matches are counted on the board as the step finds it, before it clears
-            bot.BeforeStep = g => { int w = -1; if (g.hpc != null && g.res != null && g.res.T <= 0) foreach (var h in g.team) if (h.Sp.Kind == "castnet") w = Rules.GlowCell(g, h.Slot); if (w >= 0) t.wet += Rules.FindGroups(g).Count(x => x.Cells.Contains(w)); };
+            bot.BeforeStep = g => { ownStep = g.res != null && g.res.Chain == 0 && g.res.A >= 0; int w = -1; if (g.hpc != null && g.res != null && g.res.T <= 0) foreach (var h in g.team) if (h.Sp.Kind == "castnet") w = Rules.GlowCell(g, h.Slot); if (w >= 0) t.wet += Rules.FindGroups(g).Count(x => x.Cells.Contains(w)); };
             var r = bot.Run(seed, team); if (cur > 0) { t.chain += cur; t.chainMoves++; } t.won = r.won; t.made = r.made; return t;
         }
     }

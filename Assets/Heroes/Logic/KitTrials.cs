@@ -26,10 +26,20 @@ namespace Heroes.Logic
         /// <summary>Pell's Tide Pool under Lab 'twocolour': the same power, by its new words.</summary>
         public static readonly PiecePowerDef TwoColour = new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a ring of water. It counts as Tide and as its own colour, and can finish a match of each at once.");
 
+        /// <summary>Lab 'countswap': the share of the best whole swap Countdown repeats, and the least and the most it lands, both in
+        /// Tamsin's own attacks. The texts say "a third".</summary>
+        public static double CountShare = 1 / 3.0, CountLeast = 9, CountMost = 20;
+        const string CountText = "Marks the boss for #moves{ move| moves}. Then a third of your best swap in that time lands again, with its whole chain and combo bonus: at least #hitx and at most #capx. Ability hits don't count. Goes off early if that would finish the boss.";
+        const string BloomText = "Hits for #hitx. The next #pow{ match| matches} of three your own swaps make each leave a blast. Falling gems and abilities don't use them up.";
+        const string Tamsin = "Tamsin Slowfuse";
+        /// <summary>Tamsin's Short Fuse under Lab 'bombonce': the same power, by its new words.</summary>
+        public static readonly PiecePowerDef BombOnce = new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap, once per boss attack.");
+
         /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
         /// default). Null when the default stays.</summary>
         public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
-            lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour : pick;
+            lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour
+            : lab != null && lab.bombonce && hero == Tamsin && (pick == null || pick.Key == BombOnce.Key) ? BombOnce : pick;
 
         /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
         public static SpDef Sp(SpDef s, Lab lab)
@@ -39,6 +49,10 @@ namespace Heroes.Logic
             // the extra healing for each match belongs to Mirel's wave, and Pell keeps his flat heal
             if (lab.tideheal && s.Kind == "castnet") { s = s.Clone(); s.Rest = 0; s.Text = NetText; }
             if (lab.tideheal && s.Kind == "hightide") { s = s.Clone(); s.Rest = TideHeal; s.Text = TideText; }
+            // Pow is the share, and tells the menus which of the two rules it is
+            if (lab.countswap && s.Kind == "countdown") { s = s.Clone(); s.Pow = CountShare; s.Hit = CountLeast; s.Cap = CountMost; s.Text = CountText; }
+            // Rest 1 tells the menus that only own swaps count
+            if (lab.bloomown && s.Kind == "blossom") { s = s.Clone(); s.Rest = 1; s.Text = BloomText; }
             return s;
         }
         /// <summary>The hero with its ability under these switches, or h itself when nothing changes.</summary>
@@ -75,6 +89,25 @@ namespace Heroes.Logic
             o.RemoveAll(x => x.K != tide); o.InsertRange(0, GroupsIn(g, own).FindAll(x => x.K != tide));
             return o.OrderBy(x => x.Cells[0]).ToList();   // OrderBy keeps the order of equals
         }
+        // ---- Lab 'countswap' (Tamsin). One of the player's swaps has come to rest. whole is all its gem damage, falling gems and the
+        // combo bonus included, before the boss's own multipliers (weak, hexed, dazed): the same hits the combo meter adds up, so
+        // ability hits are not in it. by: the hero who hit last. Every count that ran before the swap keeps a third of it when that
+        // is its best yet. The swap she was cast in is not one of them, as its move is not one of her three. ----
+        static void CountSwap(Game g, double whole, int by)
+        {
+            bool kept = false;
+            foreach (var r in g.ramps)
+            {
+                if (r.Kind != "countdown") continue;
+                if (r.Late) { r.Late = false; continue; }
+                r.Swaps++; double part = whole * r.Per; if (part <= r.Top) continue;
+                double was = CountHit(g, r); r.Top = part; double now = CountHit(g, r); if (now <= was) continue;   // under the least, or already at the most
+                kept = true; r.Kept = r.Swaps; r.N = (int)JsMath.Round(now / (r.H.Atk * g.atkMul));
+                Ev(g, E("ramp").Add("op", "grow").Add("kind", "countdown").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", 0).Add("from", by).Add("swap", r.Kept).Add("cap", r.Cap).Add("left", r.Left));
+            }
+            if (kept) KilnEarly(g);
+        }
+
         // The cells of a match that no earlier match of the step had, for what counts gems and not matches. seen is the caller's.
         static List<int> Fresh(Game g, List<int> cells, HashSet<int> seen) => seen == null ? cells : cells.FindAll(seen.Add);
 
