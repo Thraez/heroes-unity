@@ -1,9 +1,10 @@
-// Should casts wait for the end of the chain? (docs/iteration-plan.md, round 4, items 1 and 2.)
+// What does one Lab switch change? Bots play the same seeds with it off and on (docs/iteration-plan.md, round 4, items 1 and 2).
+// The dropped 'castfinale' prototype is in commit a31ea29; the tool of the commit after it still takes its pace (CINE).
 // 1. Whole fights: the same seeds with a Lab switch off and on, over all four bosses, played by the player bot.
-// 2. Pairs: every move of the fights with the switch off is played again from the same board with the switch off and on. A pair counts
+// 2. Pairs: every move of the fights with the switch off is played again from the same board with the switch off and on (PAIRS=1). A pair counts
 //    when a cast came while the chain still had something to clear, so both sides are the same until that cast.
 // Times are the rules' own clock: fixed steps of 1/60 s from the swap until the board takes the next one. Effects may hold it longer.
-// Usage: dotnet cf.dll FIGHTS_A_BOSS [FIRST_SEED]. SWITCH=castfinale, LAB=,quickchain adds switches to both sides, TEAM=any draws a legal team for each fight, CINE=0.8,0.15,0.45,0.2 tries another finale pace.
+// Usage: dotnet st.dll FIGHTS_A_BOSS [FIRST_SEED]. SWITCH=fuseleft is the switch, LAB=,quickchain adds switches to both sides, TEAM=any draws a legal team for each fight, RUN=1 plays runs of three bosses.
 using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Threading.Tasks; using Heroes.Logic; using Heroes.Logic.Bots;
 static class P
 {
@@ -48,15 +49,14 @@ static class P
     static void Main(string[] z)
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; int n = int.Parse(z[0]), first = z.Length > 1 ? int.Parse(z[1]) : 9001;
-        string Env(string k, string d) => Environment.GetEnvironmentVariable(k) ?? d; sw = Env("SWITCH", "castfinale"); string lab = Env("LAB", ""); bool any = Env("TEAM", "") == "any";
-        var c = Env("CINE", ""); if (c != "") { var v = c.Split(',').Select(double.Parse).ToArray(); Data.FinaleCine = v[0]; Data.FinaleQuicker = v[1]; Data.FinaleLeast = v[2]; Data.FinaleCut = v[3]; }
+        string Env(string k, string d) => Environment.GetEnvironmentVariable(k) ?? d; sw = Env("SWITCH", ""); string lab = Env("LAB", ""); bool any = Env("TEAM", "") == "any"; if (typeof(Lab).GetField(sw) == null) throw new Exception("SWITCH=<a Lab switch>, not '" + sw + "'");
         Console.WriteLine($"{sw}, {n} fights a boss, seeds from {first}, lab {Defaults}{lab}, team {(any ? "any" : "starting five")}\n");
         Console.WriteLine("| boss | switch | won | moves | links a move | longest | damage a move | casts a fight | heroes down | megas landed | fusions | moves of 8+ links | their time, median | with casts | their time, mean | median |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         var all = new[] { new List<F>(), new List<F>() }; int bosses = Data.Bosses.Length; bool run = Env("RUN", "") == "1";   // RUN=1: runs of three bosses in place of single fights
         for (int b = 0; b < (run ? 1 : bosses); b++) for (int on = 0; on < 2; on++)
             {
                 var fs = new F[n]; int bb = b; bool o = on == 1;
-                Parallel.For(0, n, i => { int seed = first + 31 * i; var r = new Rng(seed ^ 0x1234567); var team = any ? TeamPick.Picks(Enumerable.Range(0, 5).Select(k => (int)(r.Next() * 3)).ToArray()) : TeamPick.Picks(1, 1, 1, 1, 1); fs[i] = Fight(run ? -1 : bb, seed, team, lab, o, !o && sw == "castfinale"); });
+                Parallel.For(0, n, i => { int seed = first + 31 * i; var r = new Rng(seed ^ 0x1234567); var team = any ? TeamPick.Picks(Enumerable.Range(0, 5).Select(k => (int)(r.Next() * 3)).ToArray()) : TeamPick.Picks(1, 1, 1, 1, 1); fs[i] = Fight(run ? -1 : bb, seed, team, lab, o, !o && Env("PAIRS", "") == "1"); });
                 all[on].AddRange(fs); Row(run ? "Run of three" : Data.Bosses[b].Name, on, fs);
             }
         Row("**All**", 0, all[0]); Row("**All**", 1, all[1]);

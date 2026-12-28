@@ -226,3 +226,42 @@ reads the board. The random bot is the nearest thing to a lost beginner: it need
 **Choices.** The order is the planned one. Pieces can come before casts because no starting hero's piece pays into a charge bar. Elements,
 team-up, the daze meter, boss pieces and the Warden's chill stay off in all ten fights, because no fight explains them. A chapter fight
 keeps its own stars and never counts as a best score. An Easier win gives one star until the fight is won without it.
+
+### Round 4, item 1: casts wait for the end of the chain (28 December): dropped, not drawn
+
+It saves too little time. The line was 25% less for a long chain with casts, and the best honest reading is 13%. Built in the rules only,
+played by bots, and taken out again. The prototype is in commit a31ea29.
+
+**How it worked.** A hero who filled up during a chain waited until nothing was left to match or go off. Then all who waited cast one after
+another, each quicker than the one before (0.8 s, 0.65 s, 0.5 s, against 1.2 s for a normal cast). Links that those casts started held nothing
+back again, so there was one finale in a move at most (checked in every fight) and the usual limit of 80 links still ended it.
+
+**What must not wait: nothing had to.** The boss hits, and pieces hurt, only after the board is at rest, and a waiting cast always comes before that.
+So waiting never costs a hero its health. In 9,200 fights with the switch on, no hit landed while a cast waited. A cast the player fires by
+hand only starts on a still board, so it never waits either.
+
+Same seeds, player bot, starting five, 1,000 fights a row. Times are the rules' clock.
+
+| Boss | Won, off / on | Moves | Links a move | Damage a move | Casts a fight | Chains of 8+ links with casts, mean time |
+|---|---|---|---|---|---|---|
+| Hollow Colossus | 93.2% / 90.8% | 26.9 / 27.4 | 2.12 / 2.17 | 466 / 453 | 10.98 / 10.76 | 5.30 / 4.50 s |
+| Rime Warden | 94.6% / 95.2% | 23.3 / 23.4 | 2.19 / 2.27 | 460 / 458 | 9.62 / 9.40 | 5.27 / 4.55 s |
+| Veil Tyrant | 97.0% / 96.3% | 24.4 / 24.4 | 2.29 / 2.35 | 473 / 472 | 8.83 / 8.57 | 5.18 / 4.54 s |
+| Cinder Swarm | 88.2% / 87.2% | 23.9 / 24.0 | 2.25 / 2.31 | 488 / 484 | 10.01 / 9.77 | 5.22 / 4.58 s |
+| **All** | **93.3% / 92.4%** | 24.6 / 24.8 | 2.21 / 2.27 | 472 / 467 | 9.86 / 9.62 | **5.24 / 4.54 s, 13% less** |
+
+| The plan's line | Result |
+|---|---|
+| Wins within 3 points | Passes: 0.9 lower. With any legal team 91.9% / 91.7%, runs of three 93.5% / 95.8% |
+| Does not cut chains that casts used to extend by more than 5% | Passes: those chains get 11% longer (5.27 to 5.83 links, 25,652 moves played both ways from the same board) |
+| A long chain with casts takes at least 25% less time | **Fails: 13% less** |
+
+- **Why it cannot reach 25%.** Waiting saves no time by itself. Only the shorter cast does, and the median long chain with casts has one or two of them.
+  The chain also grows a little. Moves played both ways from the same board save 6% with one cast, 13% with two and 19% with three or more.
+- **Faster casts do not save it.** At 0.6, 0.45 and 0.35 s the same moves take 18% less, at 0.5, 0.4 and 0.3 s 20%, and at 0.4, 0.3 and 0.25 s 23%.
+  A cast of under half a second is too short to see who did what, so the finale would be gone before the line was met.
+- **"Long chains speed up" does nearly as much alone.** It takes these chains from 5.24 to 4.70 s and changes no result. Both together give 4.02 s, 23% less.
+- On screen the first cast of each hero also holds the rules for 1.2 s, which this clock does not see. Shortening that hold for
+  casts inside a long chain is a pure pacing change, needs no new rule, and is the better next try.
+
+Tool: `Tools/switchtest/` plays the same seeds with any Lab switch off and on.
