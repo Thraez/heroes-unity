@@ -54,6 +54,9 @@ namespace Heroes.Logic
         // noblasts: matches of 4 and 5 leave nothing. noprisms: a match of 5 leaves a blast. nocasts: bars never fill.
         // nomega: the boss never charges a mega. nochill: the Rime Warden's chill between its attacks is off.
         public bool noblasts, noprisms, nocasts, nomega, nochill;
+        // Kit changes to try (28 Dec, docs/hero-roster.md). See KitTrials.cs.
+        // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
+        public bool rallyless;
         public static Lab Parse(string list)
         {
             var l = new Lab();

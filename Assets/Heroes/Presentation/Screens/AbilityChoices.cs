@@ -27,6 +27,9 @@ namespace Heroes.Presentation
         /// <summary>The picks from the live settings.</summary>
         public static AbilityPick[] Picks(SettingsStore s) => s == null ? new AbilityPick[0] : Picks(h => s.GetString(HeroesSettings.AbilityKey(h)));
 
+        /// <summary>The Lab switches that change a hero's kit (KitTrials), as they stand now: what the menus describe a hero with.</summary>
+        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless") };
+
         /// <summary>The hero's entry in the rules data, or null.</summary>
         public static HeroDef DefaultOf(string hero)
         {
@@ -62,9 +65,9 @@ namespace Heroes.Presentation
             string hero = HeroOfKey(key); return IsPiece(key) ? (Data.PiecePowerOf(hero)?.Name ?? "None") + " (default)" : DefaultLabel(hero);
         }
         /// <summary>Describe by setting key, for either switch.</summary>
-        public static string DescribeOf(string key, string id)
+        public static string DescribeOf(string key, string id, Lab lab = null)
         {
-            string hero = HeroOfKey(key); if (!IsPiece(key)) return Describe(hero, id);
+            string hero = HeroOfKey(key); if (!IsPiece(key)) return Describe(hero, id, lab);
             var p = Data.PieceOption(hero, id) ?? Data.PiecePowerOf(hero); return p == null ? "" : p.Name + ": " + p.Text;
         }
 
@@ -76,12 +79,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>One sentence on the ability a choice gives the hero, with its name in front.</summary>
-        public static string Describe(string hero, string id)
+        public static string Describe(string hero, string id, Lab lab = null)
         {
             var d = DefaultOf(hero); if (d == null || d.Sp == null) return "";
             var v = AbilitySets.VariantOf(hero, id);
-            if (v == null) return d.Sp.Name + ": " + MenuText.Ability(d);
-            var h = d.Clone(); h.Sp = v.sp.Clone(); h.Need = v.need;
+            if (v == null) { d = KitTrials.Of(d, lab); return d.Sp.Name + ": " + MenuText.Ability(d); }
+            var h = d.Clone(); h.Sp = v.sp.Clone(); h.Need = v.need; h = KitTrials.Of(h, lab);
             // the hero asset's own sentence is matched by ability name, and the variants share names with the new
             // abilities, so it is skipped here: it would describe the new one
             return h.Sp.Name + ": " + MenuText.Ability(h, null, null);

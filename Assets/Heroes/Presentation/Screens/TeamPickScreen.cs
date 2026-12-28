@@ -258,11 +258,13 @@ namespace Heroes.Presentation
             var l = new List<HeroDef>(); int n = Data.Heroes[c].Length;
             for (int i = 0; i < n; i++) l.Add(Data.Heroes[c][i]);
             if (app.ChapterPickFor != null) return l;   // the chapter plays every hero as it is in the data
+            var lab = AbilityChoices.KitLab(Store); for (int i = 0; i < n; i++) l[i] = KitTrials.Of(l[i], lab);
             int level = Store.GetInt(HeroesSettings.Level), rank = Store.GetInt(HeroesSettings.Rank); bool credit = Store.GetBool("swapcredit");
             var picks = AbilityChoices.Picks(Store);   // the Lab's ability switch, read the way the fight reads it
             if (level <= 1 && rank <= 0 && !credit && picks.Length == 0) return l;
             var team = new TeamPick[5]; for (int i = 0; i < team.Length; i++) team[i] = TeamPick.Pair(c, Mathf.Min(i, n - 1));
-            var g = Rules.NewGame(new GameOptions { Seed = 1, Team = team, Mode = "moves", Boss = 0, Contracts = new string[0], Lab = new Lab { freepick = true, swapcredit = credit }, Level = level, Rank = rank, Abilities = picks });
+            lab.freepick = true; lab.swapcredit = credit;
+            var g = Rules.NewGame(new GameOptions { Seed = 1, Team = team, Mode = "moves", Boss = 0, Contracts = new string[0], Lab = lab, Level = level, Rank = rank, Abilities = picks });
             for (int i = 0; i < n && i < g.team.Length; i++) { var h = l[i].Clone(); var t = g.team[i]; h.Hp = t.Max; h.Atk = t.Atk; h.Need = t.Need; h.Sp = t.Sp; l[i] = h; }
             return l;
         }
