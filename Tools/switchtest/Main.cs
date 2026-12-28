@@ -10,7 +10,7 @@ static class P
 {
     const string Defaults = "elements,teamup,break,pieces,fusion,heropieces,hpstart,combo,chaintaper";
     struct M { public int Links, Casts, AtCast; public double Time, Dealt; public bool Mid, Over, Clear; }
-    sealed class F { public BotResult R; public List<M> Moves = new List<M>(); public List<(M off, M on)> Pairs = new List<(M, M)>(); public int Falls, Megas, HeldHit, Most, Now, Stops; }
+    sealed class F { public BotResult R; public List<M> Moves = new List<M>(); public List<(M off, M on)> Pairs = new List<(M, M)>(); public int Falls, Megas, HeldHit, Most, Now, Stops, Left, Stayed, At = -1; }
     static string sw;
     static Lab With(string lab, bool on) => Lab.Parse(Defaults + lab + (on ? "," + sw : ""));
     // one move played out from the board before it, by the rules' clock
@@ -40,6 +40,14 @@ static class P
                 int a = e.Int("a"), b = e.Int("b"); f.Moves.Add(Play(rest, a, b, mine, null));
                 if (pairs) for (int s = 0; s < 3; s++) { int q = seed * 31 + g.made * 977 + s; var x = Play(rest, a, b, off, new Rng(q)); if (x.Mid) f.Pairs.Add((x, Play(rest, a, b, onn, new Rng(q)))); }
             }
+            // Lab 'fuseleft': follow the blast a fusion leaves until the board rests, or it goes off
+            foreach (var e in g.ev)
+            {
+                if (e.T == "blast" && e.Int("at") == f.At && e.Int("kind") <= 3) f.At = -1;
+                if (e.T == "fuseleft") { f.At = e.Int("j"); f.Left++; }
+                if (e.T == "fall" && f.At >= 0) { var d = e.Ints("fall"); int to = -1; for (int r = f.At / 5; r < 5; r++) { int j = r * 5 + f.At % 5; if (j - d[j] * 5 == f.At && r >= d[j]) to = j; } f.At = to; }
+            }
+            if (f.At >= 0 && (g.over || Rules.CanSwap(g))) { if (g.sg[f.At] != 0) f.Stayed++; f.At = -1; }
             rest = !g.over && Rules.CanSwap(g) ? GameCopy.Of(g) : null;
         } };
         f.R = bot.Run(seed, team, 250); return f;
@@ -60,6 +68,7 @@ static class P
                 all[on].AddRange(fs); Row(run ? "Run of three" : Data.Bosses[b].Name, on, fs);
             }
         Row("**All**", 0, all[0]); Row("**All**", 1, all[1]);
+        if (all[1].Sum(f => f.Left) > 0) Console.WriteLine($"\nBlasts left by a fusion: {all[1].Sum(f => f.Left)}, of those {100.0 * all[1].Sum(f => f.Stayed) / all[1].Sum(f => f.Left):0}% still there when the board came to rest.");
         var ps = all[0].SelectMany(f => f.Pairs).Where(p => !p.off.Over && !p.on.Over).ToList(); if (ps.Count == 0) return;
         Console.WriteLine("\n| pairs: a cast came before the chain was done | count | links off / on | change | casts off / on | damage off / on | time off / on, mean | change |\n|---|---|---|---|---|---|---|---|");
         void Pair(string name, List<(M off, M on)> l) { double A(Func<(M off, M on), double> q) => Avg(l.Select(q)); double lo = A(p => p.off.Links), ln = A(p => p.on.Links), to = A(p => p.off.Time), tn = A(p => p.on.Time); Console.WriteLine($"| {name} | {l.Count} | {lo:0.00} / {ln:0.00} | {100 * (ln / lo - 1):+0.0;-0.0}% | {A(p => p.off.Casts):0.00} / {A(p => p.on.Casts):0.00} | {A(p => p.off.Dealt):0} / {A(p => p.on.Dealt):0} | {to:0.00} / {tn:0.00} | {100 * (tn / to - 1):+0.0;-0.0}% |"); }

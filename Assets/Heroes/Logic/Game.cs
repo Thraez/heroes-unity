@@ -29,6 +29,8 @@ namespace Heroes.Logic
         // Wounded heroes (17 Dec, the owner's question): a hero at 0 health stays and fights at half strength without its
         // ability, until a heal or Data.WoundNeed matches of its colour bring it back. Five wounded heroes is still a loss.
         public bool wounded;
+        // fuseleft (22 Dec, round 4 item 2): a blast + blast fusion leaves one blast where the two met.
+        public bool fuseleft;
         // Boss counter (17 Dec, the owner: "this thing will kill you in X amount of moves unless you do this action"): a mega
         // marks squares to clear before it lands, in place of damage to deal. See Rules.CounterClear.
         public bool counter;

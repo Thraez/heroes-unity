@@ -1432,7 +1432,7 @@ namespace Heroes.Logic
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
             foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0 && !queue.Contains(j)) queue.Add(j); }
-            var extra = new List<int>(); var fk = new Dictionary<int, int>();
+            var extra = new List<int>(); var fk = new Dictionary<int, int>(); bool leaves = false;
             bool fused = g.res.Fuse;
             if (g.res.Fuse)
             {
@@ -1440,7 +1440,7 @@ namespace Heroes.Logic
                 foreach (int i in new[] { a, b }) if (!gone[i]) { gone[i] = true; extra.Add(i); }
                 S[a] = S[b] = 0; queue.Remove(a); queue.Remove(b);
                 string what = "Blast + blast";
-                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); }
+                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); leaves = g.lab.fuseleft; }
                 else if (sa == 2 && sb == 2) { fk[b] = 4; queue.Insert(0, b); what = "Prism + prism"; }
                 else
                 {
@@ -1525,6 +1525,8 @@ namespace Heroes.Logic
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
                     if (at >= 0 && !g.lab.noblasts) born.Add((at, gr.K, gr.Cells.Count >= 5 && !g.lab.noprisms ? 2 : 1));
                 }
+            // Lab 'fuseleft': on the cell the swap ended on, or the other one when a hero piece or a new special is there.
+            if (leaves) foreach (int j in new[] { g.res.B, g.res.A }) if (gone[j] && HeroAt(g, j) < 0 && !born.Any(x => x.j == j)) { born.Add((j, G[j], 1)); Ev(g, E("fuseleft").Add("j", j)); break; }
             CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
             foreach (var gr in groups)
             {

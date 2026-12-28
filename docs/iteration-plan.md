@@ -237,7 +237,7 @@ another, each quicker than the one before (0.8 s, 0.65 s, 0.5 s, against 1.2 s f
 back again, so there was one finale in a move at most (checked in every fight) and the usual limit of 80 links still ended it.
 
 **What must not wait: nothing had to.** The boss hits, and pieces hurt, only after the board is at rest, and a waiting cast always comes before that.
-So waiting never costs a hero its health. In 9,200 fights with the switch on, no hit landed while a cast waited. A cast the player fires by
+So waiting never costs a hero its health. In 8,400 fights with the switch on, no hit landed while a cast waited. A cast the player fires by
 hand only starts on a still board, so it never waits either.
 
 Same seeds, player bot, starting five, 1,000 fights a row. Times are the rules' clock.
