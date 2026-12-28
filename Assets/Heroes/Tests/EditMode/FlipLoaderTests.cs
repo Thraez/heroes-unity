@@ -37,7 +37,7 @@ namespace Heroes.Tests.EditMode
         {
             var off = FlipLoader.For(Default, 2); var on = FlipLoader.For(Default, 2, fuse: true); on.ExceptWith(off);
             CollectionAssert.AreEquivalent(new[] { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" }, on);
-            float mb = 0; foreach (var n in on) { var t = FxArt.Tex(n); mb += FxArt.PhoneBytes(t.width, t.height) / 1048576f; }
+            float mb = 0; foreach (var n in on) { var t = FxArt.Tex(n); mb += FxArt.PhoneBytes(n, t.width, t.height) / 1048576f; }
             Assert.Less(mb, 4, "the three together");
         }
 
@@ -60,14 +60,14 @@ namespace Heroes.Tests.EditMode
             foreach (var n in FxArt.Flips)
             {
                 var ti = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath("Assets/Heroes/Resources/VFX/" + n + ".png");
-                Assert.AreEqual(UnityEditor.TextureImporterFormat.ASTC_5x5, ti.GetPlatformTextureSettings("Android").format, n + ": run Heroes > Art > Repack effect sheets for Android");
+                Assert.AreEqual(FxArt.PhoneBlock(n) == 5 ? UnityEditor.TextureImporterFormat.ASTC_5x5 : UnityEditor.TextureImporterFormat.ASTC_4x4, ti.GetPlatformTextureSettings("Android").format, n + ": run Heroes > Art > Repack effect sheets for Android");
             }
         }
 
         [Test]
         public void NoTeamNeedsMoreThanFortyMegabytes()
         {
-            var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = FxArt.PhoneBytes(t.width, t.height) / 1048576f; }
+            var size = new Dictionary<string, float>(); foreach (var n in FxArt.Flips) { var t = FxArt.Tex(n); size[n] = FxArt.PhoneBytes(n, t.width, t.height) / 1048576f; }
             float worst = 0; string who = "";
             foreach (var a in Data.Heroes[0]) foreach (var b in Data.Heroes[1]) foreach (var c in Data.Heroes[2]) foreach (var d in Data.Heroes[3]) foreach (var e in Data.Heroes[4]) foreach (var boss in Data.Bosses)
             {

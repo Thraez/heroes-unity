@@ -194,7 +194,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - Seven new abilities to try in the Lab's Abilities section, all off. They borrow effects until the owner picks.
   - Lab look switches, all off: four hit feel tests, Brisk hero casts (each hero's first cast full, repeats 1.2 s) and
     Readable chains (the last two by ChatGPT).
-  - Painted poses for Pyra, Garro, Brann, Orrin and Ione too. Still one figure each: Oska, Lio, Dawn, Moss, Pell, Vey, Quill.
+  - Painted poses for Pyra, Garro, Brann, Orrin and Ione too. Oska since 28 Dec. Still one figure each: Lio, Dawn, Moss, Pell, Vey, Quill.
 
 - **Full test run, 17 Dec, 10:20, on `630e23b`**: fxcheck OK, EditMode 330 of 330, PlayMode 237 passed, 0 failed, 62 skipped (60 are
   clip recorders that only run when asked for, 2 are hero pose tests). No graphics driver loss this time.
@@ -221,6 +221,13 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Open: the owner has not played them. "Casts read the board" only does something with the old Kiln Burst and Bark Ward. The running total beside the
   boss can differ from a cast's big number (it adds the match too).
   Tests: fxcheck OK, EditMode 458 of 459 (1 skipped), PlayMode 275 passed, 142 skipped (they only film when asked), Soak 10 of 10.
+- **Four Epics are finished, 28 Dec** (`docs/hero-roster.md`, "Epics"): Oska Riptide with Dive, Lio Longshot with Graft, Quill Reread
+  (bar 7) with Ditto, and Orrin, now an Epic, with the new Shield Bash and Cover. Each has effects of its own; Pell's Cast Net has too. Oska
+  has battle poses. Open: poses for Lio and Quill.
+- **Three new heroes are built but hidden, 28 Dec**: Tamsin Slowfuse (Ember, Epic), Halda Fathombell (Tide, Legendary) and Linnea Firstbloom
+  (Grove, Legendary) have rules, tests and a first pass of effects. No menu offers them until their painted figure is in
+  (`Data.NoFigureYet`).
+- **Effect memory, 28 Dec**: 27.1 MB in the worst fight, was 38.9; sheets are packed smaller on a phone (`docs/flipbook-plan.md`).
 - **First chapter, 22 Dec** (`docs/iteration-plan.md`, "Round 3"; Lab switch `chapter`, off): ten short fights that each add one thing, on a path
   reached from the boss page, with stars, one line the first time a new thing appears, and "Easier: boss health -15%" after two losses.
   Fights in `Resources/Chapter1.asset` (`ChapterData`), save in `ChapterProgress` (key `heroes.chapter`), page `Screens/ChapterScreen.cs`, lines in

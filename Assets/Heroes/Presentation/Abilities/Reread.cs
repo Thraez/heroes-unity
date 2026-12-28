@@ -28,12 +28,15 @@ namespace Heroes.Presentation.Abilities
             edge = of != null ? Ink.Edge(g.team[who].C) : K.dusk; ally = null;
         }
 
+        FxItem[] written;
+
         public override void Tick(CineShot s)
         {
             if (s.impacted) return; var k = K;
             if (s.At(0.3f, "write")) Write(s, k);
             if (of != null && s.At(k.beats.x, "ally")) ally = InkAlly.Rise(s, who, edge);
             if (!s.At(0.62f, "release")) return;
+            if (written != null) foreach (var it in written) if (it != null) it.age = it.life;   // the writing leaves with his picture, it would hang over the gems
             s.S.Shake(1, Vector2.up);
             if (ally == null || s.Calm) { if (ally == null) Throw(s, k); return; }
             // the line he wrote goes over the row and feeds the figure
@@ -46,7 +49,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (s.Calm) return; float a = 0.3f, b = 0.56f, t0 = s.t; int side = s.figureRight ? -1 : 1;
             Vector2 At() { float q = s.Win(a, b); return s.Prop() + new Vector2(side * k.script.x * q, k.script.y * Mathf.Sin(q * k.script.z * 2 * Mathf.PI) - 30 * q); }
-            foreach (var it in Ink.Line(s.PropLayer, At, edge, k.line.x, k.line.y, s.Real(t0, b))) s.Own(it);
+            written = Ink.Line(s.PropLayer, At, edge, k.line.x, k.line.y, s.Real(t0, b)); foreach (var it in written) s.Own(it);
         }
 
         void Throw(CineShot s, RereadTuning k)

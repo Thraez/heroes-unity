@@ -284,24 +284,29 @@ Not wired yet. A sheet named here that is not in a fight's list must be added to
 
 ### What it costs
 
-Numbers from 22 Dec, with the Rares' own sheets (fourth batch, below). The limit for one fight was 28 MB, then 32, then 36
+Numbers from 28 Dec, with the Epics' own sheets (fifth batch, below). The limit for one fight was 28 MB, then 32, then 36
 when round 3 put the mega break and the heal ribbons in every fight, and is 40 since the Rares and the fusion sheets came
 together. 40 is the ceiling: from here on a new sheet has to shrink or replace an old one. The owner: "i dont mind the 32mb limit, i dont know
 the reason for the limit but i dont mind it being higher either i think".
 `FlipLoaderTests.NoTeamNeedsMoreThanFortyMegabytes` fails a fight past it, and logs the numbers here. A fight loads only
-its own sheets (`FlipLoader`): about 19.4 MB that every fight needs (the five elements, the blast sweep, the prism bolt, the
+its own sheets (`FlipLoader`): a common part that every fight needs (the five elements, the blast sweep, the prism bolt, the
 portal behind a charging boss, the gather, the three chain links, two tumbling bits, daze, shield-break, counter-break and
 heal-rise), then what the team and the boss add.
 
 | Fight | MB |
 |---|---|
-| Default team (Vessa, Mirel, Thorne, Sola, Wren) against the Colossus | 37.2 |
-| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Colossus | 38.7 |
+| Default team (Vessa, Mirel, Thorne, Sola, Wren) | 25.3 |
+| Worst team (Vessa, Mirel, Thorne, Dawn, Vey) against the Rime Warden | 27.1 |
 
-Both count `flip-rise` (Revive meter or Wounded heroes, 0.5 MB) and the three fusion sheets (`fuselink`, 3.6 MB), which load only
-with their switches on. That leaves 1.3 MB, so a new sheet that
-is always loaded needs a higher limit or a smaller neighbour. The casts stay at the 288 px game copies: at the raw 384 px the
-worst fight would be about 43 MB. `portal-swirl` has 320 px cells since round 2 (384 before) to make room.
+**Packing.** Until 22 Dec every sheet took 1 byte a pixel on a phone (ASTC 4x4) and the worst fight was at 38.9 MB. Now they are
+packed at ASTC 5x5, 0.64 bytes a pixel. Held side by side at three times their size, six showed blocks in a soft foot, a thin edge or
+a dark blend: `tide-surge`, `tide-crown`, `cast-water`, `water-burst`, `shadow-burst` and `bark-plate`. They keep 4x4. The list is
+`FxArt.PhoneBlock`; the importer, the count and the tests read it. After changing it, or for a sheet with old settings, run
+Heroes > Art > Repack effect sheets for Android. `SheetPackingTests` (by hand) writes the comparison to `_run/astc/`. The MB in the
+tables of the batches below are from the old packing, for the Rares' batch and earlier.
+
+Both count `flip-rise` (Revive meter or Wounded heroes, 0.5 MB) and the three fusion sheets (`fuselink`), which load only
+with their switches on. The casts stay at the 288 px game copies. `portal-swirl` has 320 px cells since round 2 (384 before) to make room.
 
 They load when the fight starts or the next boss comes, and go 6 seconds after the fight. A sheet a boss wears for good (the Veil
 Tyrant's `shadow-wisp`, 1.9 MB) stays until the next fight starts. A fight left through the pause menu
@@ -375,6 +380,32 @@ next to the flipbook `flip-bark-plate`) and `vessa-anvil.png` (anvil and hammer,
 
 The older sheets the Rares still play: `cast-fire` and `ring` (Vessa), `cast-water` and `heal-bloom` (Mirel), `smoke` (Thorne),
 `slash-arc` (Sola and Wren) and `shadow-wisp` (Wren). `orb` and `water-wave` are still played nowhere in a fight.
+
+## Fifth batch: sheets for the Epics and the new Legendaries (22 to 28 Dec)
+
+Scripts in `Tools/flipbooks/blender/` (the ink in `Tools/flipbooks/ink.py`), raw frames in `heroes-art-raw/vfx-3`. MB as packed for a phone.
+
+| Sheet | Cells | MB | Where |
+|---|---|---|---|
+| `shield-ram` | 216 px, 10 frames | 0.29 | Orrin, Shield Bash: his stone shield bursts on the boss (`Riposte`) |
+| `shield-fall` | 176 px, 12 frames | 0.23 | Orrin's piece Cover: the shield in front of a hero falls to pieces (`OrrinShield`) |
+| `oska-shark` | 136 x 256, 12 frames | 0.26 | Oska: the shark of Dive (`DiveShark`) and of a big Riptide (`Surge`) |
+| `pell-net` | 208 px, 12 frames | 0.32 | Pell, Cast Net: the net opens in the air and shuts round the boss (`CastNet`) |
+| `pell-bag` | 136 px, 8 frames | 0.09 | The bag round each sunk gem |
+| `briar-arrow` | 240 x 80, a loop of 8 | 0.09 | Lio: his arrow, for the boss and down a line that grows (`Longshot`) |
+| `briar-snap` | 224 px, 16 frames | 0.49 | Thorns shut round a gem or the boss and burst; Graft too |
+| `ink-burst` | 224 px, 16 frames, grey | 0.49 | Quill, Reread and Ditto: ink breaks on the boss, the tint is the copied hero's colour |
+| `ink-rise` | 128 x 160, 12 frames, grey | 0.15 | Ink wells up at a hero's feet for a copied heal or shield |
+| `bomb` | 160 x 192, 16 parts | 0.30 | Tamsin, first pass: the charge and its fuse (`BombProp`) |
+| `powder` | 232 px, 10 frames | 0.33 | Tamsin, first pass: the powder blast |
+| `fathom-deep` | 240 x 100, a loop of 8 | 0.12 | Halda, first pass: black water in the broken floor |
+| `fathom-rise` | 160 x 232, 12 frames | 0.27 | Halda, first pass: the deep comes up under the boss |
+| `fang` | 512 x 80, 8 frames | 0.20 | Halda, first pass: her eel |
+| `spring-bloom` | 136 px, 20 frames | 0.23 | Linnea, first pass: a flower opens |
+| `spring-burst` | 184 px, 12 frames | 0.25 | Linnea, first pass: petals burst on the boss |
+| `spring-twig` | 200 x 56, 8 frames | 0.05 | Linnea, first pass: the twig round the board |
+| `seedpod` | 144 x 96, 8 frames | 0.07 | Linnea's piece Seedpod |
+| `tumble-petal` | 64 px, a loop of 16 | 0.04 | Linnea: single petals |
 
 ## Fusions (Lab `fuselink`, round 1)
 

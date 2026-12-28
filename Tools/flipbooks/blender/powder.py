@@ -10,7 +10,7 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = args[0] if args else os.path.join(os.path.expanduser("~"), "Documents", "heroes-art-raw", "vfx-3", "powder")
 OUT = os.path.abspath(args[1] if len(args) > 1 else os.path.join(HERE, "..", "..", "..", "Assets", "Heroes", "Resources", "VFX"))
-W, SS, COLS, ROWS = 230, 2, 5, 2
+W, SS, COLS, ROWS = 232, 2, 5, 2
 TAKE = [int(x) for x in os.environ.get("TAKE", "3,4,5,6,8,10,12,14,17,20").split(",")]
 RES, LAST = int(os.environ.get("RES", 128)), max(TAKE)
 CACHE = os.path.join(RAW, "cache"); os.makedirs(RAW, exist_ok=True); shutil.rmtree(CACHE, ignore_errors=True); os.makedirs(CACHE)

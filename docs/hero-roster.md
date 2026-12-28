@@ -108,6 +108,11 @@ until the art is in, and in the code it is one word in the data.
 
 ## Epics, build second
 
+**State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin,
+Halda and Linnea have rules, tests and a first pass of effects, but no menu offers them until their painted figure exists
+(`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 89% and 28.1 moves (91%, 27.7), Lio 91% and 25.6 (88%,
+27.2), Quill 88% and 34.6 (87%, 35.1), Orrin 93% and 36.0 (92%, 35.3); three Epics in one team 70% (67%).
+
 | Hero | Main ability | Piece | Work |
 |---|---|---|---|
 | Ember, new | Countdown | Short Fuse | New hero, both abilities, full art. |
@@ -155,8 +160,8 @@ heroes need them.
   images".
 - Each main ability needs a windup on the hero, a release, a payoff that shows what the ability did on the board, and an end.
   The payoff is the part that sells it.
-- Effect memory has about 1.3 MB left of 40 MB in the worst fight, with every switch on (0.5 MB once the Rime Warden's ice wall is in). Reuse a sheet, drop one nobody plays any more, or pack
-  smaller before raising the limit. 40 MB is the ceiling.
+- Effect memory is at 27.1 MB of 40 MB in the worst fight with every switch on, since the sheets are packed smaller on a phone
+  (ASTC 5x5, six fine ones at 4x4: `FxArt.PhoneBlock`). 40 MB is the ceiling.
 
 | Rare | What the picture has to say |
 |---|---|

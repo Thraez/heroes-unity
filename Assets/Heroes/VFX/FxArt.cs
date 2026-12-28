@@ -172,14 +172,20 @@ namespace Heroes.VFX
             return t;
         }
 
-        /// <summary>What a flipbook of this size weighs on a phone: ASTC 5x5 (ArtPostprocessor.Android), 16 bytes for each block of 5 by 5 pixels.</summary>
-        public static long PhoneBytes(int width, int height) => 16L * ((width + 4) / 5) * ((height + 4) / 5);
+        // Sheets whose soft foot, thin edges or dark blends show blocks at ASTC 5x5 when they are enlarged as on a phone: these keep 4x4 (SheetPackingTests).
+        static readonly HashSet<string> fine = new HashSet<string> { "flip-tide-surge", "flip-tide-crown", "flip-cast-water", "flip-bark-plate", "flip-shadow-burst", "flip-water-burst" };
+
+        /// <summary>The side of the ASTC blocks a flipbook is packed in on a phone. ArtPostprocessor.Android reads it too.</summary>
+        public static int PhoneBlock(string sheet) => fine.Contains(sheet) ? 4 : 5;
+
+        /// <summary>What a flipbook weighs on a phone: 16 bytes for each block.</summary>
+        public static long PhoneBytes(string sheet, int width, int height) { int k = PhoneBlock(sheet); return 16L * ((width + k - 1) / k) * ((height + k - 1) / k); }
 
         /// <summary>Flipbooks loaded so far and what they weigh on a phone, for measuring.</summary>
         public static int LoadedFlips(out long bytes)
         {
             int n = 0; bytes = 0;
-            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += PhoneBytes(t.width, t.height); }
+            foreach (var name in flips.Keys) if (texCache.TryGetValue(name, out var t) && t != null) { n++; bytes += PhoneBytes(name, t.width, t.height); }
             return n;
         }
 

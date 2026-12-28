@@ -37,7 +37,7 @@ namespace Heroes.Editor
         /// The Android import of a picture. All of it is loaded at once (HeroArtLibrary holds every sprite), so the size in
         /// memory counts. Paintings: ASTC 6x6, 0.45 bytes a pixel against 1 for the 4x4 blocks CompressedHQ would pick.
         /// UI pieces and single effect pieces have hard edges and soft glows that show blocks, and are small: 4x4. The moving effect
-        /// sheets (flip-*) are the bulk of what a fight loads and each frame shows for a thirtieth of a second: 5x5, 0.64 bytes a pixel.
+        /// sheets (flip-*) are the bulk of what a fight loads and each frame shows for a thirtieth of a second: 5x5, 0.64 bytes a pixel, but for the few in FxArt.PhoneBlock.
         /// SheetPackingTests holds the three sizes side by side. Hero portraits
         /// are shown small, so 1024 is enough; the rest keeps its size (the figures are 1536 tall and fill the screen).
         /// </summary>
@@ -48,7 +48,7 @@ namespace Heroes.Editor
             {
                 name = "Android", overridden = true,
                 maxTextureSize = path.StartsWith(ArtRoot + "Portraits/") ? 1024 : 2048,
-                format = painting ? TextureImporterFormat.ASTC_6x6 : path.StartsWith(VfxRoot + "flip-") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4,
+                format = painting ? TextureImporterFormat.ASTC_6x6 : path.StartsWith(VfxRoot + "flip-") && Heroes.VFX.FxArt.PhoneBlock(Path.GetFileNameWithoutExtension(path)) == 5 ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4,
                 compressionQuality = (int)UnityEditor.TextureCompressionQuality.Normal,
             };
         }

@@ -48,7 +48,7 @@ namespace Heroes.Presentation
         [Tooltip("Tamsin: the charge goes off, a cloud of black powder with the fire inside it. Widths are for the middle of what it can hold; Countdown sizes it.")]
         public Look[] tamsin =
         {
-            new Look { sheet = "flip-powder", width = 560, bright = 1f, life = 0.85f },
+            new Look { sheet = "flip-powder", width = 512, bright = 1f, life = 0.85f },
             new Look { sheet = "flip-fire-burst", width = 430, turn = -20, mirror = true, bright = 1f, life = 0.5f, bits = "ember-coal", count = 14, bitSize = new Vector2(14, 32), bitSpeed = new Vector2(200, 720), bitLife = new Vector2(0.5f, 1f), bitWay = new Vector2(90, 220), bitFall = 1100 },
         };
         [Tooltip("A tall flame that stands on the boss for a moment, with ash.")]
@@ -64,7 +64,7 @@ namespace Heroes.Presentation
         public Look[] pell = { new Look { sheet = "flip-water-burst", width = 350, turn = -90, aim = true, mirror = true, bright = 1f, bits = "tide-bubble", count = 14, bitSize = new Vector2(18, 46), bitSpeed = new Vector2(40, 220), bitLife = new Vector2(0.7f, 1.2f), bitFall = -200 } };
         public Look pellHealed = new Look { sheet = "flip-heal-bloom", tint = C(0.45f, 0.8f, 1f), width = 210, life = 0.8f, bright = 1f, foot = 0.14f };
         [Tooltip("Halda: the deep comes up under the boss, a dark column of water.")]
-        public Look[] halda = { new Look { sheet = "flip-fathom-rise", width = 560, bright = 1f, foot = 0.05f, life = 0.78f, bits = "tide-bubble", count = 18, bitSize = new Vector2(16, 44), bitSpeed = new Vector2(80, 300), bitLife = new Vector2(0.8f, 1.4f), bitFall = -240 } };
+        public Look[] halda = { new Look { sheet = "flip-fathom-rise", width = 512, bright = 1f, foot = 0.05f, life = 0.78f, bits = "tide-bubble", count = 18, bitSize = new Vector2(16, 44), bitSpeed = new Vector2(80, 300), bitLife = new Vector2(0.8f, 1.4f), bitFall = -240 } };
         [Tooltip("The axe's cut in sea blue, with heavy drops.")]
         public Look[] oska = { new Look { sheet = "flip-slash-arc", tint = C(0.3f, 0.72f, 1f), width = 460, turn = -14, bright = 1.2f, life = 0.5f, bits = "tide-drop", count = 16, bitSize = new Vector2(24, 54), bitSpeed = new Vector2(260, 760), bitWay = new Vector2(60, 130), bitFall = 1900 } };
         [Tooltip("The wave he built breaks on the boss: this wide when it is full.")]
@@ -78,7 +78,7 @@ namespace Heroes.Presentation
         [Tooltip("Leaves and thorns burst round the boss and hold it: his own cast sheet, centred on the boss.")]
         public Look[] lio = { new Look { sheet = "flip-cast-leaf", width = 500, bright = 1f } };
         [Tooltip("Lio, Longshot: canes whip round the boss, shut and burst (the older kits keep his leaves).")]
-        public Look[] lioThorns = { new Look { sheet = "flip-briar-snap", width = 600, bright = 1.05f, life = 0.6f } };
+        public Look[] lioThorns = { new Look { sheet = "flip-briar-snap", width = 512, bright = 1.05f, life = 0.6f } };
         [Tooltip("Linnea: petals are drawn into a knot with a flower in it, and burst (FullBloom.cs throws more of them, nearer to us).")]
         public Look[] linnea = { new Look { sheet = "flip-spring-burst", width = 512, bright = 1.05f, life = 0.8f } };
         public Look[] moss = { new Look { sheet = "flip-leaf-swirl", width = 350, mirror = true, bright = 1f, bits = "grove-bloom", count = 7, bitSize = new Vector2(34, 58), bitSpeed = new Vector2(120, 420), bitLife = new Vector2(0.7f, 1f), bitFall = 360 } };
