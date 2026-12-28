@@ -110,6 +110,9 @@ namespace Heroes.Presentation
         const float RuleStep = 1f / 60f;
         float stepAcc;
 
+        System.Action refresh; System.Action<GameEvent> playLate;   // kept, so a frame makes no new ones
+        Said<(string, int, int)> saidBossHp; Said<(bool, int, int, int, int, int)> saidStatus;
+
         void Update()
         {
             if (g == null || Paused) return;
@@ -127,13 +130,13 @@ namespace Heroes.Presentation
             }
             foreach (var e in g.ev) { PlayLog.Event(e); if (Director != null) { if (Director.Fuse.Take(e)) continue; Director.Play(e); } Play(e); }
             g.ev.Clear();
-            if (Director != null) Director.Fuse.Tick(dt, e => { Director.Play(e); Play(e); });   // what waited for a fusion's burst or fall
+            if (Director != null) Director.Fuse.Tick(dt, playLate ??= e => { Director.Play(e); Play(e); });   // what waited for a fusion's burst or fall
             PlayLog.Tick(); if (g.over) PlayLog.Over(g);
             if (Director != null) Director.LateTick(dt);
             if (!Director.HoldingBendPicture)
             {
                 Tick(dt);
-                DrawAs(Director.Fuse.Shown, Refresh);
+                DrawAs(Director.Fuse.Shown, refresh ??= Refresh);
             }
             if (!ShowOwnEndPanel) endPanel.gameObject.SetActive(false);
         }
@@ -251,12 +254,17 @@ namespace Heroes.Presentation
             bossBar.Set(sh.bossHp / max); bossGhost.Set(sh.bossGhost / max);
             BossBarFeel(same, sh.bossHp, max);
             // HTML 2160: the name and the numbers sit inside the bar
-            bossHpText.text = "<b>" + def.Name + "</b>   " + Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)) + " / " + Mathf.RoundToInt((float)max);
+            int hpNow = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)), hpMax = Mathf.RoundToInt((float)max);
+            if (saidBossHp.New((def.Name, hpNow, hpMax))) saidBossHp.text = "<b>" + def.Name + "</b>   " + hpNow + " / " + hpMax;
+            bossHpText.text = saidBossHp.text;
             bossEdge.Sync();   // after the text and the shake, so the dark edge follows both
             HudBoss(same, sh);
             // HTML hud(): "Boss 1/3 85% · move 4" over "5/5 heroes standing"
-            status.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + g.fights.Length) + " <b>" + Mathf.CeilToInt((float)(100 * b.Hp / b.Max)) + "%</b> \u00B7 move " + g.made
-                + "  \u00B7  " + Rules.Living(g).Count + "/5 heroes standing";
+            int percent = Mathf.CeilToInt((float)(100 * b.Hp / b.Max)), standing = 0; foreach (var h in g.team) if (h.Hp > 0) standing++;
+            if (saidStatus.New((g.single, g.stage, g.fights.Length, percent, g.made, standing)))
+                saidStatus.text = (g.single ? "Single fight" : "Boss " + (g.stage + 1) + "/" + g.fights.Length) + " <b>" + percent + "%</b> \u00B7 move " + g.made
+                    + "  \u00B7  " + standing + "/5 heroes standing";
+            status.text = saidStatus.text;
 
             for (int i = 0; i < 25; i++) RefreshCell(i);
             PieceRefresh();

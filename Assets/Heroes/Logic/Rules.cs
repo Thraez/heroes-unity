@@ -72,7 +72,7 @@ namespace Heroes.Logic
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
         public static List<Hero> HeroesOf(Game g, int c) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.C == c) l.Add(h); return l; }
-        public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0 || IsWounded(g, h)) : Living(g).Count > 0; }
+        public static bool ColourLive(Game g, int c) { bool any = false, stands = false; foreach (var h in g.team) { if (h.Hp > 0) stands = true; if (h.C != c) continue; if (h.Hp > 0 || IsWounded(g, h)) return true; any = true; } return !any && stands; }   // the screen asks every frame: no lists
         /// <summary>Lab 'wounded': at 0 health and still fighting at half strength.</summary>
         public static bool IsWounded(Game g, Hero h) => g.lab.wounded && h.Hp <= 0 && !h.Bench;
         /// <summary>Whether matches (the Rising meter) bring a hero at 0 health back, and how many matches that takes. A wounded hero
@@ -1516,7 +1516,7 @@ namespace Heroes.Logic
             // Specials primed on an earlier step go first, in cell order; then the ones in this step's matches.
             for (int j = 0; j < G.Length; j++) if (P[j]) queue.Add(j);
             foreach (var gr in groups) foreach (var j in gr.Cells) { gone[j] = true; if (S[j] != 0 && !queue.Contains(j)) queue.Add(j); }
-            var extra = new List<int>(); var fk = new Dictionary<int, int>();
+            var extra = new List<int>(); var fk = new Dictionary<int, int>(); bool leaves = false;
             bool fused = g.res.Fuse;
             if (g.res.Fuse)
             {
@@ -1524,7 +1524,7 @@ namespace Heroes.Logic
                 foreach (int i in new[] { a, b }) if (!gone[i]) { gone[i] = true; extra.Add(i); }
                 S[a] = S[b] = 0; queue.Remove(a); queue.Remove(b);
                 string what = "Blast + blast";
-                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); }
+                if (sa == 1 && sb == 1) { fk[b] = 3; queue.Insert(0, b); leaves = g.lab.fuseleft; }
                 else if (sa == 2 && sb == 2) { fk[b] = 4; queue.Insert(0, b); what = "Prism + prism"; }
                 else
                 {
@@ -1613,6 +1613,8 @@ namespace Heroes.Logic
                     born.Add((at, gr.K, gr.Cells.Count >= 5 && !g.lab.noprisms ? 2 : 1));
                     if (gr.Cells.Count == 3) { var b = BloomOf(g, gr); b.Blooms--; Ev(g, E("bloomed").Add("cell", at).Add("c", gr.K).Add("slot", b.Slot).Add("left", b.Blooms)); }
                 }
+            // Lab 'fuseleft': on the cell the swap ended on, or the other one when a hero piece or a new special is there.
+            if (leaves) foreach (int j in new[] { g.res.B, g.res.A }) if (gone[j] && HeroAt(g, j) < 0 && !born.Any(x => x.j == j)) { born.Add((j, G[j], 1)); Ev(g, E("fuseleft").Add("j", j)); break; }
             CounterClear(g, gone); if (g.res.Cross) CrackWall(g); var once = g.lab.twocolour ? new HashSet<int>() : null;
             foreach (var gr in groups)
             {

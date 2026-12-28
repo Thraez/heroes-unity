@@ -236,6 +236,17 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   again with `ChapterReport.BotsPlayEveryFight` whenever the default abilities change.
   Open: the owner has not played it, and no beginner has. It loads no effect sheets of its own; the memory of the hard fight was not measured apart.
   Tests: fxcheck OK, EditMode 484 passed, 0 failed, 3 skipped; PlayMode 281 passed, 0 failed, 142 skipped (they only film when asked).
+- **Iteration round 4, 28 Dec** (`docs/iteration-plan.md`, Results, "Round 4"):
+  - Casts that wait for the end of the chain (`castfinale`): dropped before drawing. Long chains with casts got 13% shorter and the line was 25%.
+  - "Two blasts leave one behind" (`fuseleft`, Lab, off): kept. Blast + blast is the best move on 62% of the boards where it is the best fusion, up from
+    39%. Bot wins move less than 3 points. Rule in `Rules.ResolveStep`, drawing in `FusionFx.Leave`.
+  - Share play logs: the last row in Settings (`PlayLogShare.cs`, `Assets/Plugins/Android/HeroesShare.androidlib`). Fields shared: `docs/play-logs.md`.
+  - Smoothness: the game's own garbage is 47 to 81% lower in five heavy scenes, with the same pictures. Frame time on a PC did not change.
+    Meter: `Tests/PlayMode/Smooth.cs`.
+  Open: the owner has not played `fuseleft`; sharing was never tried on a phone (only the APK was built); smoothness was never measured on a phone.
+  The bot and log numbers were measured before the three rules fixes of 28 Dec (Reread's shields, Daze, the bench's revive share) were merged in.
+  Tests on `b6093ff`, those fixes included: fxcheck OK, EditMode 497 passed, 3 skipped; PlayMode 283 passed, 152 skipped (they only film or measure
+  when asked); Soak 10 of 10; 0 failed.
 
 ## Open
 
