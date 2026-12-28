@@ -27,8 +27,29 @@ playing, `Editor/PlayReloadLock.cs` holds reloads back until play stops, so othe
 log short. If a reload happens anyway, the log writes a `reload` note and closes with the reason `reload`. Any other error
 while writing stops that fight's log with one warning in the console, never silently.
 
-There is no Share button yet: Android sharing needs a file
-provider and is more than a few lines.
+## Sharing
+
+Settings, **Share play logs** (Android). It makes a zip of cleaned copies of the last 60 fights and opens Android's own share menu. The player
+picks who gets it, or backs out. The game sends nothing itself, has no network code for it and asks for no permission. On a PC the row is
+**Open the play log folder** and does that. Code: `Presentation/PlayLogShare.cs`; the manifest entry that lets the picked app read that one zip
+is `Assets/Plugins/Android/HeroesShare.androidlib`. The logs on the device are never changed.
+
+What a log holds, and what leaves the phone:
+
+| In the log | Shared? |
+|---|---|
+| `time`, the local time | No. With the UTC time it gives the time zone |
+| `utc`, the exact time | Only the day, as `day` |
+| `screen` and `dpi` | Only the shape, as `aspect`, one decimal. Exact numbers come close to naming a phone model |
+| The log's file name, which holds the local time | No. Files are numbered `fight-001`, oldest first, and the times in the zip are all 1 January 2000 |
+| `platform` (Android, Windows, Editor), `version`, `unity`, `commit` (Editor only) | Yes |
+| The options: seed, team, bosses, lab switches, contracts, level, rank, ability numbers, piece powers | Yes, a replay needs them |
+| `settings`: every switch, volume and choice. None of them is typed text | Yes |
+| Moves, boards, rules events, notes (pause, settings, away and so on), results, and seconds since the fight began | Yes |
+
+Three guards. A header field not on the list in `PlayLogShare` stays home, and a test fails until someone decides about a new one. A log
+with a file path, an e-mail address, a web address, or the phone's model name anywhere in it is left out whole. So is one with a kind of
+line the log does not write. How someone plays is still in there: how long they think and which day they played.
 
 ## Format
 
