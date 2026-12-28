@@ -31,6 +31,9 @@ namespace Heroes.Presentation
         [Tooltip("Pixels a second the front runs, for the gems it takes.")] public float crossSpeed = 5200;
         [Tooltip("Shake step, stop step, light pulse. A broken mega is 5, 4, 1.")] public Vector3 crossLoud = new Vector3(4, 2, 0.35f);
 
+        [Tooltip("Lab 'fuseleft', the blast that stays: seconds after the burst when it takes shape, and how long that takes.")] public Vector2 leave = new Vector2(0.1f, 0.18f);
+        [Tooltip("The light it draws together from.")] public float leaveGlow = 300;
+
         [Header("Blast + prism: the rain")]
         public float rainWidth = 1150;
         public float rainLife = 0.52f;

@@ -265,3 +265,37 @@ Same seeds, player bot, starting five, 1,000 fights a row. Times are the rules' 
   casts inside a long chain is a pure pacing change, needs no new rule, and is the better next try.
 
 Tool: `Tools/switchtest/` plays the same seeds with any Lab switch off and on.
+
+### Round 4, item 2: two blasts leave one behind (28 December): kept
+
+Lab switch `fuseleft`, "Two blasts leave one behind", off. A blast + blast fusion leaves one blast on the cell the swap ended on, in that
+gem's colour, or on the other cell when a hero piece stands there. It pays nothing by itself.
+
+**On the owner's boards**, measured as in round 1, bet 0: the same six logs, each with the rules it was played on, 200 sets of falling gems.
+
+| Boards where the best fusion is blast + blast | Today | With the switch |
+|---|---|---|
+| Best move of the turn | 39% of 64 | **62% of 68** (59% on the same 64) |
+| Damage, fusion / best other swap | 1703 / 1609 | 2102 / 1582 |
+| Best with the next 3 moves counted | 20% | 49% |
+
+That is inside the plan's 55 to 75%. The other two fusions stay at about 90% and more, and over all boards a fusion is the best move on 81%, up from 71%.
+Counting the next moves it is close to an even choice, so it is not the only right answer.
+
+**Bot wins**, same seeds off and on, 1,000 fights a boss in each row:
+
+| Fights | Won, off / on | Moves | Damage a move | Fusions a fight |
+|---|---|---|---|---|
+| Starting five | 93.3% / 94.9% | 24.6 / 23.7 | 472 / 495 | 2.18 / 2.50 |
+| Starting five, new seeds | 92.6% / 93.1% | 24.9 / 24.1 | 466 / 482 | 2.19 / 2.49 |
+| Any legal team | 91.9% / 92.4% | 24.3 / 24.0 | 478 / 485 | 1.38 / 1.55 |
+
+All within 3 points. No boss moved by more than 3 points.
+
+- **Only 4 in 10 of these blasts are still there when the board rests.** The chain after the fusion sets the others off. So it is as often a bigger
+  chain as a gift for the next move. The switch's text says so.
+- **On screen.** With "Special gems reach for each other" on, the light the cross came out of draws together into the blast, which sits alone on the
+  emptied cells for a moment and then falls with the rest. Without it the blast drops out of the middle of the burst, which is faster and less
+  clear, so try the two switches together.
+- Films: `_run/clips/fuse-left`, `-corner`, `-fast`, `-calm` and `-plain` (without the fusion scene). One fix after looking: in the top row the
+  words "Wide blast!" lay over the blast, so they now stand below it.

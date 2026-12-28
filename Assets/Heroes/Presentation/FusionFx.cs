@@ -65,6 +65,7 @@ namespace Heroes.Presentation
                 catch (Exception ex) { Debug.LogException(ex); playing = false; Shown = null; Array.Clear(hidden, 0, 25); return false; }
             }
             if (!playing) return false;
+            if (e.T == "fuseleft") left = e.Int("j");
             if (e.T == "born" || e.T == "fall") falling = true;
             // a hero's cast that the fusion set off joins the burst: its own beat has begun
             (falling && e.T != "cine" ? atFall : atBurst).Add(e);
@@ -78,7 +79,7 @@ namespace Heroes.Presentation
             kind = what.StartsWith("Prism +") ? Kind.Wave : what.EndsWith("prism") ? Kind.Rain : Kind.Cross;
             bool fast = HeroesGame.FastFx; float pull = fast ? k.fast.x : k.pull;
             burstAt = pull + (fast ? k.fast.y : k.hush); fallAt = Mathf.Max(burstAt + 0.1f, fast ? k.fast.z : k.fall);
-            mid = (HeroesFx.Cell(a) + HeroesFx.Cell(b)) / 2; t = 0; playing = true; burst = falling = false;
+            mid = (HeroesFx.Cell(a) + HeroesFx.Cell(b)) / 2; t = 0; left = -1; playing = true; burst = falling = false;
             atBurst.Clear(); atFall.Clear(); landings.Clear(); Array.Clear(hidden, 0, 25);
             Shown = before; before = null; hidden[a] = hidden[b] = true; fx.Board.DropReach(a, b);
             Pull(k, pull);
@@ -114,6 +115,7 @@ namespace Heroes.Presentation
         void Fall(Action<GameEvent> play)
         {
             Shown = null; landings.Clear();
+            if (left >= 0) atFall.RemoveAll(e => e.T == "born" && e.Int("j") == left);   // it is on the screen already
             // the fight's last fusion leaves no fall: the gems it took stay away
             if (!fx.G.over) Array.Clear(hidden, 0, 25);
             Release(atBurst, play); Release(atFall, play); playing = false;   // last, so the old look of a fusion stays away
@@ -211,8 +213,9 @@ namespace Heroes.Presentation
             if (kind == Kind.Cross)
             {
                 for (int i = 0; i < 4; i++) Arm(k, p, i * 90, i % 2 == 0 ? ga : gb, i >= 2);
-                void Name() => fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, OnBoard(p), "Wide blast!", ga));
+                void Name() => fx.Board.Tag(BoardFx.TagWide, () => BoardLook.Stamp(fx, OnBoard(p) - (left >= 0 && left < 5 ? 2 * (HeroesFx.Cell(0) - HeroesFx.Cell(5)) : Vector2.zero), "Wide blast!", ga));
                 if (calm) Name(); else S.After(k.nameAt.x, Name);
+                Leave(k);
             }
             else if (kind == Kind.Wave)
             {
@@ -230,6 +233,31 @@ namespace Heroes.Presentation
                 fx.Board.Tag(BoardFx.TagFusion, () => BoardLook.Stamp(fx, OnBoard(mid), "Blast + prism!", ga));
                 HeroesAudio.Play(SoundId.Prism, 1, 1, HeroesAudio.PanFor((mid.x - 140) / 800f));
             }
+        }
+
+        /// <summary>Lab 'fuseleft': the cell of the blast this fusion leaves behind, or -1.</summary>
+        int left = -1;
+
+        /// <summary>The blast that stays: the light the cross came out of draws together and is a gem again, alone on the emptied cells, until it falls with the rest.</summary>
+        void Leave(FusionTuning k)
+        {
+            int j = left; if (j < 0) return;
+            int c = Mathf.Clamp(Shown.gems[j], 0, 4); var at = HeroesFx.Cell(j); float from = Calm ? 0 : k.leave.x, grow = k.leave.y, life = fallAt - burstAt; var sp = BoardLook.Gem(c, 1); var glow = HeroesPalette.Glow(c);
+            float size = Tuning<BoardLookTuning>.I.gemSize;
+            if (!Calm)
+                S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), at, Vector2.one * k.leaveGlow, Fx.Hdr(glow, 0), FxMat.Add(1.6f), life, (it, _) =>
+                {
+                    float u = Mathf.Clamp01(it.age / (from + grow)); it.rt.sizeDelta = Vector2.one * k.leaveGlow * Mathf.Lerp(1.5f, 0.75f, Ease.InOutSine(u));
+                    it.img.color = Fx.Hdr(Color.Lerp(Color.white, glow, u), Mathf.Lerp(1, 0.35f, u) * Mathf.Clamp01((life - it.age) / 0.08f));
+                }, 0, true);
+            void Lay(FxItem it, bool white)
+            {
+                float u = Mathf.Clamp01((it.age - from) / grow), s = Calm ? 1 : u <= 0 ? 0 : 1 + 2.7f * Mathf.Pow(u - 1, 3) + 1.7f * Mathf.Pow(u - 1, 2);   // out past its size, then back
+                it.rt.localScale = Vector3.one * Mathf.Max(0, s);
+                it.img.color = white ? Fx.Hdr(Color.Lerp(glow, Color.white, 0.6f), Calm ? 0 : 1 - Ease.InQuad(u)) : new Color(1, 1, 1, Calm ? Mathf.Clamp01(it.age / grow) : u > 0 ? 1 : 0);
+            }
+            Lay(S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Alpha(1), life, (it, _) => Lay(it, false), 0, true), false);
+            Lay(S.Sprite(FxLayer.BoardFx, sp, at, Vector2.one * size, new Color(1, 1, 1, 0), FxMat.Silhouette(1.15f, false), life, (it, _) => Lay(it, true), 0, true), true);
         }
 
         /// <summary>Where a name can stand whole when the pair is at the side of the board.</summary>

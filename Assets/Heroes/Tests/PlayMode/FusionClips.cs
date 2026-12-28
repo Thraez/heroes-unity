@@ -20,7 +20,7 @@ namespace Heroes.Tests.PlayMode
 
         [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; }
 
-        static IEnumerator Film(string clip, int a, int b, int sa, int sb, bool on = true, bool fast = false, bool calm = false, int frames = 50, Action<Game> also = null, bool full = false)
+        static IEnumerator Film(string clip, int a, int b, int sa, int sb, bool on = true, bool fast = false, bool calm = false, int frames = 50, Action<Game> also = null, bool full = false, bool left = false)
         {
             var store = SettingsStore.I; bool fastWas = store.GetBool(HeroesSettings.FastFx);
             using var looks = new HitFeelPlay.Looks(null, false, calm);
@@ -28,11 +28,11 @@ namespace Heroes.Tests.PlayMode
             HeroesGame hg = null; Action<GameEvent> see = null;
             try
             {
-                yield return FxCapture.Load(seed: 11, boss: 0, lab: Labs + (on ? ",fuselink" : ""), team: new[] { 1, 1, 1, 1, 1 });
+                yield return FxCapture.Load(seed: 11, boss: 0, lab: Labs + (on ? ",fuselink" : "") + (left ? ",fuseleft" : ""), team: new[] { 1, 1, 1, 1, 1 });
                 Time.captureFramerate = Fps; CutsceneDirector.FastOverride = !full; UnityEngine.Random.InitState(5);
                 hg = FxCapture.Game; yield return FxCapture.Frames(30);
                 var g = hg.Game;
-                for (int j = 0; j < 25; j++) { g.gems[j] = (j / 5 * 2 + j % 5) % 5; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; }
+                for (int j = 0; j < 25; j++) { g.gems[j] = (j / 5 * 2 + j % 5) % 5; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; if (left) g.hpc[j] = -1; }   // no hero pieces: Vessa's leaves a blast of her own
                 g.sg[a] = sa; g.sg[b] = sb; also?.Invoke(g);
                 yield return FxCapture.Frames(2);
                 int n = 0, blastAt = -1, fallAt = -1, castAt = -1; string log = "";
@@ -63,6 +63,11 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator CrossFast() { yield return Film("fuse-cross-fast", 11, 12, 1, 1, fast: true); }
         [UnityTest, Timeout(600000)] public IEnumerator CrossCalm() { yield return Film("fuse-cross-calm", 11, 12, 1, 1, calm: true); }
         [UnityTest, Timeout(600000)] public IEnumerator CrossCorner() { yield return Film("fuse-cross-corner", 3, 4, 1, 1); }
+        [UnityTest, Timeout(600000)] public IEnumerator CrossLeft() { yield return Film("fuse-left", 11, 12, 1, 1, left: true); }
+        [UnityTest, Timeout(600000)] public IEnumerator CrossLeftPlain() { yield return Film("fuse-left-plain", 11, 12, 1, 1, on: false, left: true); }
+        [UnityTest, Timeout(600000)] public IEnumerator CrossLeftFast() { yield return Film("fuse-left-fast", 11, 12, 1, 1, fast: true, left: true); }
+        [UnityTest, Timeout(600000)] public IEnumerator CrossLeftCalm() { yield return Film("fuse-left-calm", 11, 12, 1, 1, calm: true, left: true); }
+        [UnityTest, Timeout(600000)] public IEnumerator CrossLeftCorner() { yield return Film("fuse-left-corner", 3, 4, 1, 1, left: true); }
         [UnityTest, Timeout(600000)] public IEnumerator Rain() { yield return Film("fuse-rain", 11, 16, 1, 2, frames: 90); }
         [UnityTest, Timeout(600000)] public IEnumerator Wave() { yield return Film("fuse-wave", 12, 17, 2, 2); }
         [UnityTest, Timeout(600000)] public IEnumerator WaveCastFull() { yield return Film("fuse-wave-cast", 12, 17, 2, 2, frames: 120, also: NearlyFull, full: true); }
