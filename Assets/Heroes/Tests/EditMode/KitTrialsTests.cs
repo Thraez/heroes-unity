@@ -203,6 +203,43 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AFreeSwapARushSwapAndAFusionAreAllTheNextSwap()
+        {
+            // Double Step's free swap (no move counted) and a swap in a Rush: each is the player's own swap with a match
+            foreach (bool rush in new[] { false, true })
+                foreach (var rows in new[] { Fours, Still })
+                {
+                    var g = Oska(rows); if (rush) { g.rush = 5; g.rushGrace = 5; } else g.ramps.Add(new Ramp { Kind = "doublestep", C = 3, H = g.team[3], N = 1, Left = 2, Born = g.made });
+                    Wait(g); int made = g.made; var ev = Swap(g, PlayA, PlayB); if (!rush) Assert.AreEqual(made, g.made, "test: the swap is free");
+                    Assert.AreEqual(rows == Fours ? 1 : 0, Shark(ev, "bite").Count); Assert.AreEqual(0, g.hpAmbush);
+                }
+            // two blasts swapped together line up nothing: the fusion is the next swap, and no match of four
+            var f = OskaIn("heropieces,ambush,fusion", null, Still); f.sg[0] = f.sg[1] = 1; Wait(f); var e = Swap(f, 0, 1); Assert.IsTrue(e.Any(x => x.T == "fusion")); Assert.AreEqual(1, Shark(e, "swap").Count);
+        }
+
+        [Test]
+        public void TwoOskasHaveASharkEach()
+        {
+            var o = Opt("heropieces,ambush", new[] { 1, 2, 1, 1, 1 }); o.Team[2] = TeamPick.Pair(1, 2); var g = Rules.NewGame(o); Set(g, Fours); g.hpAmbush = 1 << 1 | 1 << 2;
+            Assert.AreEqual(2, Shark(Swap(g, PlayA, PlayB), "bite").Count); Assert.AreEqual(0, g.hpAmbush);
+        }
+
+        [Test]
+        public void ALoggedFightWithTheSwitchesReplaysTheSame()
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "heroes-kit-test-" + System.Guid.NewGuid().ToString("N")); System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                foreach (int tide in new[] { 0, 1, 2 })
+                {
+                    var r = PlayReplay.Run(PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo," + string.Join(",", Keys)), 4300 + tide, 0, 60000, TeamPick.Picks(1, tide, 0, 1, 1))));
+                    Assert.AreEqual(-1, r.FirstDiff, "Tide hero " + tide + ": " + r.Why);
+                }
+            }
+            finally { System.IO.Directory.Delete(dir, true); }
+        }
+
+        [Test]
         public void ItIsLostWhenOskaFallsAndWhenTheNextBossComes()
         {
             var g = Oska(Still); Wait(g); g.team[1].Hp = 1; g.team[1].Shield = 0; g.boss.Kind = "strike"; g.boss.Target = 1; g.boss.Timer = 1; g.pendTick = 1;
@@ -280,6 +317,14 @@ namespace Heroes.Tests.EditMode
             // swapped in: 12 is the player's own square for both
             g.res = new Res { T = 0, Chain = 0, A = 12, B = 13 }; var born = Step(g).Where(e => e.T == "born").Select(e => e.Int("j")).ToList();
             Assert.AreEqual(2, born.Count); Assert.AreEqual(2, born.Distinct().Count()); CollectionAssert.Contains(born, 12);
+        }
+
+        [Test]
+        public void AnIceWallCracksOnceForTheSwap()
+        {
+            var g = Pell(Rows("23434", "34023", "21104", "43042", "34323"), 11, "heropieces,twocolour,icewall"); Quiet(g);
+            g.boss.D = Data.Bosses[1]; g.boss.Kind = "mega"; g.boss.Broken = false; g.boss.MegaNeed = 9; g.boss.Mdmg = 0; g.boss.Wall = Enumerable.Range(0, 20).First(w => Rules.Across(w, 12, 13)); Assert.IsTrue(Rules.WallUp(g));
+            var ev = Swap(g, 12, 13); Assert.AreEqual(2, ev.Count(e => e.T == "match"), "test board: both matches"); Assert.AreEqual(1, g.boss.Mdmg);
         }
 
         [Test]
