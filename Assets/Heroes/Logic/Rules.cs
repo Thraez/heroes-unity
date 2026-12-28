@@ -1556,7 +1556,7 @@ namespace Heroes.Logic
                 else
                 {
                     if (hurt != null) foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
-                    if (CanRise(g) && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                    if (CanRise(g) && credit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, sm * cm / down.Count); }   // the bench takes no share
                 }
                 if (g.over) return;
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
@@ -1579,7 +1579,7 @@ namespace Heroes.Logic
                 if (K == 0)
                 {
                     if (A.owner && g.lab.wounded) { var hurt = A.hs.Where(x => IsWounded(g, x)).ToList(); foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * 0.5 * WoundHit * per[c] * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; } }
-                    if (CanRise(g) && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue;
+                    if (CanRise(g) && !g.lab.swapcredit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); } continue;
                 }
                 foreach (var x in A.who)
                 {

@@ -209,6 +209,24 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ABenchedHeroTakesNoShareOfARevive([Values(false, true)] bool blast)
+        {
+            // Two Ember heroes, the first on the bench and the other fallen: the fallen one gets all of the match and of the blast's gems.
+            double[] Rise(bool bench)
+            {
+                var team = new[] { TeamPick.Pair(0, 0), TeamPick.Pair(bench ? 0 : 1, 1), TeamPick.Pair(2, 1), TeamPick.Pair(3, 1), TeamPick.Pair(4, 1) };
+                if (!bench) { team[0] = TeamPick.Pair(0, 1); team[1] = TeamPick.Pair(1, 0); }
+                var g = Rules.NewGame(new GameOptions { Seed = 11, Boss = 0, Team = team, Mode = "moves", Lab = Lab.Parse("revive,freepick"), Contracts = bench ? new[] { "bench" } : new string[0] });
+                Set(g, Still); if (blast) g.sg[20] = 1; var down = g.team[bench ? 1 : 0]; Assert.AreEqual(bench, g.team[0].Bench); down.Hp = 0; down.Rev = 0;
+                Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var o = new List<double>(); double was = 0;
+                for (int i = 0; i < 400 && o.Count < 1; i++) { Step(g); if (down.Rev != was) { o.Add(down.Rev - was); was = down.Rev; } }
+                return o.ToArray();
+            }
+            var with = Rise(true); var alone = Rise(false); Assert.AreEqual(1, with.Length); Assert.GreaterOrEqual(with[0], blast ? 1.01 : 1);
+            CollectionAssert.AreEqual(alone, with, "the same as a fallen hero with no one on the bench");
+        }
+
+        [Test]
         public void RereadRepeatsTheLastAllysAbility()
         {
             var g = New(); Set(g, Still); var q = g.team[4]; double own = JsMath.Round(8 * q.Atk * g.atkMul), was = g.dealt;
