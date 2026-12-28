@@ -116,6 +116,8 @@ until the art is in, and in the code it is one word in the data.
 | Orrin | Shield Bash, new version | Cover | Move to Epic, build both. |
 | Quill | Reread | Ditto | Make Reread the default. Get him to 6 to 8 casts a run, by a shorter bar first. |
 
+- **Dive is out, 28 December.** The owner, after playing it: "dive is not that awesome actually, it wasnt fun playing with, its very
+  messy". This replaces the earlier "awesome". Oska needs another piece; which one is not decided yet.
 - **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
   copies a copy. Releases early if it would finish the boss.
   Why: with it running, you save your best chain for the next three moves. It was the owner's "great, this is the kind of gathering I mean".
