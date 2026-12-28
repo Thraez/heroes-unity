@@ -111,6 +111,7 @@ namespace Heroes.Presentation
                 "Boss breaks at half health", "At half health the boss cracks open in one big moment, and the cracks stay until it falls. It changes how the fight looks, not how it plays.", "At half health the boss cracks open, and it stays that way.") },
             { HeroesSettings.Ladder, new Line("Loudness ladder", "A small match stays quiet, so a big moment sounds and shakes bigger.",
                 "Loudness ladder", "Shake, freeze and flash follow a ladder: a match of 3 is nearly still, a match of 5, a late chain link, an ability, a broken mega and a kill each get more than the step below.") },
+            { HeroesSettings.Leftovers, new Line("Leftover specials go off", "When you win, the blasts and prisms still on the board go off one by one. It is only for show: no damage and no score.", null, null) },
             { HeroesSettings.FuseLink, new Line("Special gems reach for each other", "Two special gems side by side lean together with an arc of light. Combining them is a bigger moment.", null, null) },
             { "fuseleft", new Line("Two blasts leave one behind", "Combine two blasts and one blast stays where they met. The chain can still set it off.", null, null) },
             { "quickchain", new Line("Long chains speed up", "From the fourth link of a chain the links come faster. The damage is the same.", null, null) },

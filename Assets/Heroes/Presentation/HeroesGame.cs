@@ -91,6 +91,7 @@ namespace Heroes.Presentation
         {
             if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
             g = Rules.NewGame(o);
+            bool noLeftovers = NoLog || PlayLog.NextKind == "tutorial";   // read before the log takes the kind
             if (NoLog) PlayLog.End("left"); else PlayLog.Begin(g, o, RuleStep);   // play logs (PlayLog.cs); never the Lab's stand-in
             if (Fx != null) Fx.Clear();
             selected = -1; bannerT = 0; bossLastHp = -1; bossHitAge = 99f; bossShakeAge = 99f; bossFlashA = 0;
@@ -101,7 +102,7 @@ namespace Heroes.Presentation
             foreach (var h in heroes) { h.hurtT = 0; h.lastHp = -1; h.hitAge = 99f; h.leanAt = -1; h.wasReady = false; }
             foreach (var c in cells) c.flashT = 0;
             PieceReset();
-            if (Director != null) Director.ResetFight();
+            if (Director != null) { Director.ResetFight(); Director.Left.Reset(noLeftovers); }
             RefreshPortraits();
         }
 
@@ -298,7 +299,7 @@ namespace Heroes.Presentation
         {
             var gt = Tuning<HeroesGameTuning>.I;
             var v = cells[j]; int k = g.gems[j];
-            bool has = k >= 0 && k < 5 && !Director.Fuse.Hidden(j);
+            bool has = k >= 0 && k < 5 && !Director.Fuse.Hidden(j) && !Director.Left.Gone(j);
             v.gem.gameObject.SetActive(has);
             var bfx = Director.Board;
             v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);

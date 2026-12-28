@@ -173,7 +173,7 @@ namespace Heroes.Presentation
         {
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
-            HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder,
+            HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder, HeroesSettings.Leftovers,
             HeroesSettings.Discoveries, HeroesSettings.Chapter,
         };
 

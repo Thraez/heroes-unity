@@ -12,7 +12,7 @@ namespace Heroes.Presentation
     /// colours, never read back from the board. Cell pops stay under about 0.18 s of stagger because new gems land
     /// 0.12 to 0.27 s after a clear.
     /// </summary>
-    public static class BoardLook
+    public static partial class BoardLook
     {
         // board edges in play px (cells 140..940 x 700..1500, 200 px each)
         const float BoardL = 40, BoardR = 1040;

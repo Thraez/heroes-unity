@@ -19,12 +19,14 @@ namespace Heroes.Presentation
         /// <summary>True when the hero in this slot has painted poses.</summary>
         public bool HeroPosed(int slot) => Posed(slot, out _);
 
-        /// <summary>After a win: real seconds since the team started to cheer, 0 while the boss still falls. Below 0 when no standing hero has the pose.</summary>
+        /// <summary>After a win: real seconds since the team started to cheer, 0 while the boss still falls and while leftover specials go
+        /// off (Leftovers), so the results wait for the last of them. The cheer itself goes on. Below 0 when no standing hero has the pose.</summary>
         public float CheerTime
         {
             get
             {
                 if (g == null || !g.over || !g.won) return -1;
+                if (Director != null && Director.Left.Playing) return 0;
                 for (int i = 0; i < heroes.Length; i++) if (Posed(i, out _) && i < g.team.Length && g.team[i].Hp > 0) return cheerFor;
                 return -1;
             }

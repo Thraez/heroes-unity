@@ -47,7 +47,7 @@ namespace Heroes.Presentation
         public const string Gate = "gate", FastFx = "fastfx", ReducedMotion = "reducedmotion", Level = "level", Rank = "rank", Mode = "mode", Boss = "boss", TimedButton = "timedbutton";
         public const string HitBend = "hitbend", OneStar = "onestar", LightNext = "lightnext", Endings = "endings";
         public const string BriskCasts = "briskcasts", SwapWorth = "swapworth";
-        public const string Landing = "landing", BossBreak = "bossbreak", Ladder = "ladder";
+        public const string Landing = "landing", BossBreak = "bossbreak", Ladder = "ladder", Leftovers = "leftovers";
         public const string PiecesFromStart = "hpstart", Combo = "combo", ChainTaper = "chaintaper";
         /// <summary>Lab switches that start on without being favourites. Long chains charge less since 18 Dec (the owner: "yes we
         /// can try both"), after a 17-link chain took two thirds of a boss in one move.</summary>
@@ -118,6 +118,7 @@ namespace Heroes.Presentation
             l.Add(Toggle(Landing, SettingGroup.Lab, false, false));
             l.Add(Toggle(BossBreak, SettingGroup.Lab, false, false));
             l.Add(Toggle(Ladder, SettingGroup.Lab, false, false));
+            l.Add(Toggle(Leftovers, SettingGroup.Lab, false, false));
             l.Add(Toggle(Discoveries, SettingGroup.Lab, false, false));
             l.Add(Toggle(Chapter, SettingGroup.Lab, false, false));
             l.Add(Toggle(HitBend, SettingGroup.Lab, false, false));
