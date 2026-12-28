@@ -1321,6 +1321,8 @@ namespace Heroes.Logic
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
+            // what the last ability gave follows the heroes too, or Reread would repeat a shield on whoever stands there now
+            if (g.last != null) { double v = g.last.Sh[a]; g.last.Sh[a] = g.last.Sh[b]; g.last.Sh[b] = v; if (g.last.Slot == a) g.last.Slot = b; else if (g.last.Slot == b) g.last.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
             // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
             // lethal payoff still moves the figures

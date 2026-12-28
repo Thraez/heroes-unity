@@ -185,6 +185,21 @@ namespace Heroes.Tests.EditMode
             g.team[2].Shots = 1; Settle(g); Set(g, Still); g.sg[23] = 1; g.team[2].Shots = 1; Rules.SwapGems(g, PlayA, PlayB); Assert.AreEqual(0, Step(g).Count(e => e.T == "longshot")); Assert.AreEqual(1, g.team[2].Shots);
         }
 
+        // ---- found by the bug hunt of 28 Dec ----
+
+        [Test]
+        public void ACopiedShieldFollowsTheHeroThroughSwapPlaces()
+        {
+            // Orrin (Sun, pick 3) shields himself, trades places with Thorne, then Quill repeats it: the copy is Orrin's, not Thorne's.
+            var g = New(new[] { 1, 0, 1, 3, 3 }, "tapfire,swapplaces"); Set(g, Still); var orrin = g.team[3]; var thorne = g.team[2]; var quill = g.team[4];
+            orrin.Sp = AbilitySets.VariantOf("Orrin Stonevow", "selfshield")?.sp.Clone() ?? orrin.Sp; Assert.AreEqual("selfshield", orrin.Sp.Kind);
+            Cast(g, 3); Settle(g); Set(g, Still); g.spUsed = false;
+            Assert.IsTrue(Rules.SwapPlaces(g, 2, 3)); Settle(g); Set(g, Still); Assert.AreEqual(3, thorne.Slot);
+            var sp = Cast(g, 4); string src = "sp" + quill.Start;
+            Assert.IsFalse(thorne.ShSrc.Any(x => x.Key == src), "Thorne got Orrin's shield");
+            Assert.IsTrue(orrin.ShSrc.Any(x => x.Key == src && x.Val > 0), "Orrin's shield was not repeated on him"); Assert.AreEqual(orrin.Slot, sp.Int("of"));
+        }
+
         [Test]
         public void RereadRepeatsTheLastAllysAbility()
         {
