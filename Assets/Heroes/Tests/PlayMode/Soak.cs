@@ -45,11 +45,11 @@ namespace Heroes.Tests.PlayMode
             public int TopupFrom = 2, MaxMoves = 90, Seed = 11;
         }
 
-        // The 18 heroes the menus offer over four teams: colour 0 Ember (4), 1 Tide (3), 2 Grove (3), 3 Sun (4), 4 Dusk (4). Team D pads with repeats.
+        // The 20 heroes the menus offer over four teams, four of each colour: 0 Ember, 1 Tide, 2 Grove, 3 Sun, 4 Dusk. Each stands in one team.
         static readonly int[][] TeamA = { new[] { 0, 0 }, new[] { 0, 1 }, new[] { 0, 2 }, new[] { 1, 0 }, new[] { 1, 1 } };
         static readonly int[][] TeamB = { new[] { 1, 2 }, new[] { 2, 0 }, new[] { 2, 1 }, new[] { 2, 2 }, new[] { 3, 0 } };
         static readonly int[][] TeamC = { new[] { 3, 1 }, new[] { 3, 2 }, new[] { 3, 3 }, new[] { 4, 0 }, new[] { 4, 1 } };
-        static readonly int[][] TeamD = { new[] { 4, 2 }, new[] { 4, 3 }, new[] { 0, 3 }, new[] { 1, 1 }, new[] { 2, 1 } };
+        static readonly int[][] TeamD = { new[] { 4, 2 }, new[] { 4, 3 }, new[] { 0, 3 }, new[] { 1, 3 }, new[] { 2, 3 } };
 
         static readonly Spec ColossusA = new Spec { Name = "Colossus_TeamA_Win_Fast", Boss = 0, Free = TeamA, PauseInfo = true };
         static readonly Spec RimeB = new Spec { Name = "Rime_TeamB_Win_Fast", Boss = 1, Free = TeamB };
@@ -71,13 +71,22 @@ namespace Heroes.Tests.PlayMode
             LabOn = new[] { "twocolour", "tideheal", "rallyless" },
         };
 
-        // Tamsin, the 18th hero, by the normal rules, uncut
+        // The three heroes painted last, by the normal rules, uncut
         static readonly Spec TamsinUncut = new Spec
         {
             Name = "Rime_Tamsin_Uncut_Win", Boss = 1, Free = new[] { new[] { 0, 3 }, new[] { 1, 0 }, new[] { 2, 1 }, new[] { 3, 0 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 7,
         };
 
-        // Rows 4 to 6 of the roster: Tamsin, and Linnea who is not in the menus yet, uncut, with their switches on
+        static readonly Spec HaldaUncut = new Spec
+        {
+            Name = "Colossus_Halda_Uncut_Win", Boss = 0, Free = new[] { new[] { 1, 3 }, new[] { 0, 1 }, new[] { 2, 0 }, new[] { 3, 1 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 13,
+        };
+        static readonly Spec LinneaUncut = new Spec
+        {
+            Name = "Veil_Linnea_Uncut_Win", Boss = 2, Free = new[] { new[] { 2, 3 }, new[] { 0, 1 }, new[] { 1, 1 }, new[] { 3, 0 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 17,
+        };
+
+        // Rows 4 to 6 of the roster: Tamsin and Linnea uncut, with their switches on
         static readonly Spec TamsinTrials = new Spec
         {
             Name = "Rime_Tamsin_KitTrials_Win", Boss = 1, Free = new[] { new[] { 0, 3 }, new[] { 1, 1 }, new[] { 2, 0 }, new[] { 3, 1 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 7,
@@ -104,7 +113,7 @@ namespace Heroes.Tests.PlayMode
             foreach (var spec in new[] { ColossusA, RimeB, VeilCFull, CinderD })
                 foreach (var p in spec.Free) { var h = Data.Heroes[p[0]][p[1]]; seen.Add(h.Name); kinds.Add(h.Sp.Kind); }
             int total = 0; for (int c = 0; c < Data.Heroes.Length; c++) total += Data.Offered(c);   // a hidden hero joins a team here when its figure is in
-            Assert.AreEqual(18, total, "the menus do not offer 18 heroes any more: update the soak teams");
+            Assert.AreEqual(20, total, "the menus do not offer 20 heroes any more: update the soak teams");
             Assert.AreEqual(total, seen.Count, "the soak teams miss some heroes");
             Assert.AreEqual(total, kinds.Count, "every hero should have its own ability kind");
         }
@@ -131,6 +140,24 @@ namespace Heroes.Tests.PlayMode
             });
             Debug.Log("[Soak] Tamsin, normal rules: casts " + casts + ", counts ended " + ends + ", fuses laid " + fuses);
             Assert.Greater(casts, 0, "she never cast"); Assert.Greater(ends, 0, "no count ended"); Assert.Greater(fuses, 0, "her piece never went");
+        }
+
+        /// <summary>Halda by the normal rules: her drop lands and her eel bites.</summary>
+        [UnityTest, Timeout(400000), Category("Quick")]
+        public IEnumerator Fight_Colossus_Halda_Uncut_Win()
+        {
+            int casts = 0, bites = 0;
+            yield return Watched(HaldaUncut, (g, e) => { if (e.T == "special" && e.Str("kind") == "fathom") casts++; if (e.T == "hpiece" && e.Str("key") == "fang") bites++; });
+            Debug.Log("[Soak] Halda, normal rules: casts " + casts + ", eel events " + bites); Assert.Greater(casts, 0, "she never cast"); Assert.Greater(bites, 0, "her eel never bit");
+        }
+
+        /// <summary>Linnea by the normal rules: she casts, matches bloom and her piece leaves a seed.</summary>
+        [UnityTest, Timeout(400000), Category("Quick")]
+        public IEnumerator Fight_Veil_Linnea_Uncut_Win()
+        {
+            int casts = 0, blooms = 0, seeds = 0;
+            yield return Watched(LinneaUncut, (g, e) => { if (e.T == "special" && e.Str("kind") == "blossom") casts++; if (e.T == "bloomed") blooms++; if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "seedpod") seeds++; });
+            Debug.Log("[Soak] Linnea, normal rules: casts " + casts + ", blooms " + blooms + ", seeds " + seeds); Assert.Greater(casts, 0, "she never cast"); Assert.Greater(blooms, 0, "no match bloomed"); Assert.Greater(seeds, 0, "her piece never went");
         }
 
         [UnityTest, Timeout(400000), Category("Quick")]
