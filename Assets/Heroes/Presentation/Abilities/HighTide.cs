@@ -45,6 +45,10 @@ namespace Heroes.Presentation.Abilities
                 });
                 s.fx.BehindFigures(it0);
             }
+            // Lab 'tideheal': from every match the turn made a drop flies to each standing hero, as the wave's own heal reaches them
+            var made = sp != null ? sp.Ints("from") : null;
+            if (made != null) foreach (int j in made) for (int i = 0; i < g.team.Length && i < 5; i++)
+                    if (KindsBKit.Standing(g, i)) BandShot.Dart(FxLayer.Travel, HeroesFx.Cell(j), HeroesFx.Card(i), 40, Mathf.Max(0, at + k.healStep * Mathf.Abs(i - 2) - 0.3f), 0.34f, "tide-drop", 3, 70, null);
             for (int i = 0; i < g.team.Length && i < 5; i++)
             {
                 if (!KindsBKit.Standing(g, i)) continue;

@@ -865,7 +865,7 @@ namespace Heroes.Logic
                 // makes resolve as links of the chain in play.
                 var cols = new List<int>(); var stood = s.Rest > 0 ? FindGroups(g) : null; sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
                 info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow;
-                if (s.Rest > 0) { int made = sank != null ? MadeByTurn(g, stood, sank) : 0; info.Add("heals", made); log.Heal += s.Rest * made; }   // Lab 'tideheal'
+                if (s.Rest > 0) { var made = sank != null ? MadeByTurn(g, stood, sank) : new List<Group>(); info.Add("heals", made.Count).Add("from", made.ConvertAll(x => x.Cells[x.Cells.Count / 2])); log.Heal += s.Rest * made.Count; }   // Lab 'tideheal'
                 HealLiving(g, log.Heal);
             }
             else if (s.Kind == "wall")

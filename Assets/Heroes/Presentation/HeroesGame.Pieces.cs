@@ -194,7 +194,7 @@ namespace Heroes.Presentation
             for (int s = 0; s < 5; s++) { piecePulse[s] += dt; pieceFlare[s] += dt; pieceWaitAge[s] += dt; }
             for (int j = 0; j < 25; j++) pieceDrop[j] += dt;
             bool live = g.hpc != null;
-            PieceAuras(live);
+            PieceAuras(live); if (Director != null) Abilities.AmbushShark.Tick(Director, g);
             PieceLinks(live);
             PieceWaits(live);
         }
@@ -209,7 +209,7 @@ namespace Heroes.Presentation
             if (live)
                 for (int s = 0; s < g.team.Length; s++)
                 {
-                    var pp = Rules.PowerOf(g.team[s]); if (pp == null || !pp.Passive) continue;
+                    var pp = Rules.PowerOf(g.team[s]); if (pp == null || !pp.Passive || (g.lab.twocolour && pp.Key == "tidepool")) continue;   // Lab 'twocolour' draws its own ring (BoardFx.UpdatePool)
                     var c = Color.Lerp(cols[Mathf.Clamp(g.team[s].C, 0, 4)], Color.white, 0.2f);
                     foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < 25) auraCol[j] = c;
                 }
@@ -220,7 +220,7 @@ namespace Heroes.Presentation
                 var w = pieceWash[j]; if (w == null) continue;
                 bool tide = false;
                 if (live) for (int s = 0; s < g.team.Length && !tide; s++) tide = Rules.GlowCell(g, s) == j;
-                bool show = tide && cells[j].gem.gameObject.activeSelf;
+                bool show = tide && !g.lab.twocolour && cells[j].gem.gameObject.activeSelf;
                 if (w.gameObject.activeSelf != show) w.gameObject.SetActive(show);
                 if (show)
                 {
@@ -353,6 +353,13 @@ namespace Heroes.Presentation
                     if (pieceFx != null) pieceFx.Combo(e, g);
                     PieceNote(slot, "Combo! " + ComboLine(e, slot), false);
                     break;
+                case "ambush":
+                    {
+                        // Lab 'ambush': the shark's second bite, or it leaves
+                        string what = e.Str("what"); if (Director != null) Abilities.AmbushShark.Hear(Director, e);
+                        if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.AmbushBig.ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
+                        break;
+                    }
                 case "step":
                     if (!e.Bool("free")) break;
                     Pulse(slot, false);
@@ -446,6 +453,7 @@ namespace Heroes.Presentation
                 case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
                 case "glint": return who + ": the boss waits " + Data.GlintWait + (Data.GlintWait == 1 ? " more move" : " more moves");
                 case "hearth": return n <= 0 ? who + " melted the ice" : who + " burned the boss from " + n + (n == 1 ? " gem" : " gems");
+                case "ambush": return who + " bites. Match " + KitTrials.AmbushMatch + " or more next and he bites again";
                 case "hook": return who + " pulled " + n + " Tide" + (n == 1 ? " gem" : " gems") + " closer";
                 case "graft": { int to = e.Int("to"); return n <= 0 || !ValidSlot(to) ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + Data.Cols[Mathf.Clamp(g.team[to].C, 0, 4)].Name; }
                 case "temper": return who + " made the blast three wide";

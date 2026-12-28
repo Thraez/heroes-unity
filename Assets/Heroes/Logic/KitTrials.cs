@@ -59,15 +59,15 @@ namespace Heroes.Logic
         // Lab 'tideheal': the matches High Tide's turn made, given the ones that stood before it. One that stood before and only
         // came down with its columns is not the wave's doing (a cast can land in the middle of a chain). sank: the rows each
         // cell's gem came down, as TurnColumns gives it.
-        static int MadeByTurn(Game g, List<Group> before, int[] sank)
+        static List<Group> MadeByTurn(Game g, List<Group> before, int[] sank)
         {
-            int n = 0;
+            var o = new List<Group>();
             foreach (var x in FindGroups(g))
             {
                 var was = new HashSet<int>(); foreach (int j in x.Cells) was.Add(j - sank[j] * Gemc);
-                if (!before.Exists(b => b.K == x.K && was.SetEquals(b.Cells))) n++;
+                if (!before.Exists(b => b.K == x.K && was.SetEquals(b.Cells))) o.Add(x);
             }
-            return n;
+            return o;
         }
 
         // ---- Lab 'twocolour' (Pell). own: the board with the gem under her water in its own colour, wet: the same board with it
