@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         // daze meter
         RectTransform plDaze; RectTransform plDazeFill; RawImage plStripes; TextMeshProUGUI plDazeLabel; Image plDazeTrackLine;
         // status row, trait box, intent box, rush box, dazed tag
-        RectTransform plStatus; readonly List<StatusPill> plPills = new List<StatusPill>(); readonly List<StatusTag> plTags = new List<StatusTag>(); string plTagsKey;
+        RectTransform plStatus; readonly List<StatusPill> plPills = new List<StatusPill>(); readonly List<StatusTag> plTags = new List<StatusTag>(), plTagsShown = new List<StatusTag>(); bool plTagsBuilt;
         sealed class StatusPill { public RectTransform rt; public Image line, icon, barEdge, bar; public TextMeshProUGUI text; }
         struct StatusTag { public string text, icon; public int c; public bool ban; }
         RectTransform plTrait; Image plTraitIcon; TextMeshProUGUI plTraitTag, plTraitBody;
@@ -55,7 +55,7 @@ namespace Heroes.Presentation
                 box.GetWorldCorners(coverA); BoxCover.GetWorldCorners(coverB);
                 under = coverA[0].x < coverB[2].x && coverB[0].x < coverA[2].x && coverA[0].y < coverB[2].y && coverB[0].y < coverA[2].y;
             }
-            var g = box.GetComponent<CanvasGroup>(); if (g == null) { if (!under) return; g = box.gameObject.AddComponent<CanvasGroup>(); g.blocksRaycasts = false; }
+            if (!box.TryGetComponent<CanvasGroup>(out var g)) { if (!under) return; g = box.gameObject.AddComponent<CanvasGroup>(); g.blocksRaycasts = false; }
             g.alpha = under ? 0 : 1;   // only unseen, not switched off: the plate still measures itself by these boxes
         }
 
@@ -147,7 +147,7 @@ namespace Heroes.Presentation
 
             // status row
             plStatus = HNode(plRoot, "BossStatus", k.statusPos.x + k.statusSize.x * 0.5f, k.statusPos.y, 0, k.statusSize.y);
-            plPills.Clear(); plTagsKey = null;
+            plPills.Clear(); plTagsBuilt = false;
 
             // trait box (left)
             Vector2 bz = k.boxSize; float pad = 14, ic = k.boxIconSize;
@@ -240,6 +240,9 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ per frame
 
+        Said<int> saidEl, saidWeak, saidMax, saidHp; Said<(bool, int, int)> saidRun, saidDaze;
+        static readonly WordBook iconNames = new WordBook(key => "icon-" + key);
+
         /// <summary>Stage line, name, numbers, bar and its hit feel, daze meter, status row, trait box and dazed tag.</summary>
         void PlateRefresh(bool same, Shown sh, BossDef D)
         {
@@ -253,7 +256,7 @@ namespace Heroes.Presentation
             float sh0 = k.stageHeight, x = 10;
             plElGem.sprite = HudShape(D.El); plElGem.color = ec;
             x += k.stageGemSize + 8;
-            plElText.text = cd.Name + " boss"; plElText.color = Color.Lerp(ec, Color.white, 0.55f);
+            if (saidEl.New(D.El)) saidEl.text = cd.Name + " boss"; plElText.text = saidEl.text; plElText.color = Color.Lerp(ec, Color.white, 0.55f);
             float w1 = plElText.GetPreferredValues(plElText.text).x;
             plElText.rectTransform.anchoredPosition = new Vector2(x, 0); plElText.rectTransform.sizeDelta = new Vector2(w1 + 4, sh0);
             x += w1;
@@ -263,7 +266,7 @@ namespace Heroes.Presentation
             if (showWeak)
             {
                 x += 10;
-                plElSmall.text = "weak to " + Data.Cols[weak].Name; plElSmall.color = Color.Lerp(ec, Color.white, 0.4f);
+                if (saidWeak.New(weak)) saidWeak.text = "weak to " + Data.Cols[weak].Name; plElSmall.text = saidWeak.text; plElSmall.color = Color.Lerp(ec, Color.white, 0.4f);
                 float w2 = plElSmall.GetPreferredValues(plElSmall.text).x;
                 plElSmall.rectTransform.anchoredPosition = new Vector2(x, 0); plElSmall.rectTransform.sizeDelta = new Vector2(w2 + 4, sh0);
                 x += w2;
@@ -273,7 +276,8 @@ namespace Heroes.Presentation
             plElFill.color = PillArt ? ArtTint(ec) : new Color(Mathf.Lerp(ec.r, 0, k.stagePillDark), Mathf.Lerp(ec.g, 0, k.stagePillDark), Mathf.Lerp(ec.b, 0, k.stagePillDark), k.stagePillAlpha);
             plElLine.color = new Color(ec.r, ec.g, ec.b, k.stageBorderAlpha);
             plRunPill.anchoredPosition = new Vector2(k.stagePos.x + x + k.stageGap, k.stagePos.y);
-            plRunText.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + g.fights.Length;
+            if (saidRun.New((g.single, sh.stage, g.fights.Length))) saidRun.text = g.single ? "Single fight" : "Boss " + (sh.stage + 1) + " of " + g.fights.Length;
+            plRunText.text = saidRun.text;
             float rw = plRunText.GetPreferredValues(plRunText.text).x;
             plRunText.rectTransform.sizeDelta = new Vector2(rw + 4, sh0);
             float rx = 14 + rw;
@@ -289,8 +293,10 @@ namespace Heroes.Presentation
             // name and numbers: the big current health and a small max, right-aligned left of the pause button
             double max = sh.bossMax > 0 ? sh.bossMax : b.Max;
             plName.text = D.Name;
-            plHpMax.text = " / " + Mathf.RoundToInt((float)max).ToString("N0", CultureInfo.InvariantCulture);
-            plHp.text = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp)).ToString("N0", CultureInfo.InvariantCulture);
+            int hpMax = Mathf.RoundToInt((float)max), hpNow = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp));
+            if (saidMax.New(hpMax)) saidMax.text = " / " + hpMax.ToString("N0", CultureInfo.InvariantCulture);
+            if (saidHp.New(hpNow)) saidHp.text = hpNow.ToString("N0", CultureInfo.InvariantCulture);
+            plHpMax.text = saidMax.text; plHp.text = saidHp.text;
             float mw = plHpMax.GetPreferredValues(plHpMax.text).x;
             plHpMax.rectTransform.anchoredPosition = new Vector2(k.hpRight - 260, k.namePos.y);
             plHp.rectTransform.anchoredPosition = new Vector2(k.hpRight - mw - 260, k.namePos.y);
@@ -314,8 +320,10 @@ namespace Heroes.Presentation
                     plStripes.uvRect = new Rect(sx, 0, k.dazeTrackWidth / 32f, 1);
                 }
                 plDazeTrackLine.color = dazed ? k.sun : k.dazeTrackLine;
-                plDazeLabel.text = dazed ? "DAZED <size=100%><color=#c9c2b3>" + DazedMoves() + (DazedMoves() == 1 ? " move" : " moves") + "</color></size>"
-                                         : "DAZE <size=100%><color=#c9c2b3>" + Mathf.FloorToInt(f * 100) + "%</color></size>";
+                int dazeN = dazed ? DazedMoves() : Mathf.FloorToInt(f * 100);
+                if (saidDaze.New((dazed, dazeN, 0))) saidDaze.text = dazed ? "DAZED <size=100%><color=#c9c2b3>" + dazeN + (dazeN == 1 ? " move" : " moves") + "</color></size>"
+                                         : "DAZE <size=100%><color=#c9c2b3>" + dazeN + "%</color></size>";
+                plDazeLabel.text = saidDaze.text;
             }
 
             // status row: marked, burning, gem ban, forge (the old tags; "open" is the dazed tag now)
@@ -348,7 +356,7 @@ namespace Heroes.Presentation
             {
                 var t = PlateTrait(D, out string key);
                 plTraitTag.text = t.Key; plTraitBody.text = t.Value;
-                var art = UiArt.Get("icon-" + key);
+                var art = UiArt.Get(iconNames[key]);
                 plTraitIcon.sprite = art != null ? art : PlIcon(key);
                 plTraitIcon.color = art != null ? k.traitTag : Color.white;
             }
@@ -377,11 +385,10 @@ namespace Heroes.Presentation
         /// </summary>
         void PlateStatus(BossPlateTuning k)
         {
-            var kb = new System.Text.StringBuilder();
-            foreach (var t in plTags) kb.Append(t.text).Append('|').Append(t.c).Append(t.ban ? "x;" : ";");
-            string key = kb.ToString();
-            if (key == plTagsKey) return;
-            plTagsKey = key;
+            bool same = plTagsShown.Count == plTags.Count && plTagsBuilt;
+            for (int i = 0; same && i < plTags.Count; i++) { var a = plTags[i]; var o = plTagsShown[i]; same = a.c == o.c && a.ban == o.ban && a.text == o.text; }
+            if (same) return;
+            plTagsBuilt = true; plTagsShown.Clear(); plTagsShown.AddRange(plTags);
             float h = k.statusSize.y, ic = k.statusGeom.x, pad = k.statusGeom.y, gap = k.statusGeom.z;
             while (plPills.Count < plTags.Count)
             {
@@ -474,7 +481,7 @@ namespace Heroes.Presentation
             var fillCol = dazed ? k.dazedFill : k.intentFill;
             plIntentFill.color = PanelArt ? ArtTint(fillCol) : fillCol;
             string key = dazed ? "spiral" : b.Kind == "mega" ? "mega" : b.Kind == "piece" ? (b.Pk ?? "spike") : b.Kind;
-            var art = UiArt.Get(dazed ? "ui-spiral" : "icon-" + (key == "spiral" ? "strike" : key));
+            var art = UiArt.Get(dazed ? "ui-spiral" : iconNames[key == "spiral" ? "strike" : key]);
             plIntentIcon.sprite = art != null ? art : PlIcon(dazed ? "spiral" : IntentIconKey(key));
             plIntentIcon.color = art != null && !dazed ? k.intentTag : Color.white;
             // during an attack's flight the title names the attack in flight (the line already says "Sweep!"), not the next plan
@@ -601,12 +608,22 @@ namespace Heroes.Presentation
                     bool pSpike = p.K == "spike", qSpike = q.K == "spike";
                     if ((pSpike && !qSpike) || (pSpike && qSpike && p.N < q.N)) best = j;
                 }
-                if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
-                if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
+                if (best >= 0) { key = g.piece[best].K; return PieceTraitOnce(key, D); }
+                if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTraitOnce(key, D); }
             }
-            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega);
+            var now = (D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega);
+            if (plTraits == null || !plTraitsFor.Equals(now)) { plTraitsFor = now; plTraits = BossTraits(now.D, now.Item2, now.Item3, now.Item4, now.Item5, now.Item6); }
+            var list = plTraits;
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
+        }
+
+        List<KeyValuePair<string, KeyValuePair<string, string>>> plTraits; (BossDef D, bool, bool, bool, bool, bool) plTraitsFor;
+        (string kind, BossDef D) plPieceFor; KeyValuePair<string, string> plPieceSaid;
+        KeyValuePair<string, string> PieceTraitOnce(string kind, BossDef D)
+        {
+            if (plPieceFor.kind != kind || plPieceFor.D != D || plPieceSaid.Key == null) { plPieceFor = (kind, D); plPieceSaid = PieceTrait(kind, D); }
+            return plPieceSaid;
         }
 
         /// <summary>One short line for a boss board piece, numbers from the rules data. Public for tests.</summary>

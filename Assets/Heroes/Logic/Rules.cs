@@ -71,7 +71,7 @@ namespace Heroes.Logic
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
         public static List<Hero> HeroesOf(Game g, int c) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.C == c) l.Add(h); return l; }
-        public static bool ColourLive(Game g, int c) { var hs = HeroesOf(g, c); return hs.Count > 0 ? hs.Any(h => h.Hp > 0 || IsWounded(g, h)) : Living(g).Count > 0; }
+        public static bool ColourLive(Game g, int c) { bool any = false, stands = false; foreach (var h in g.team) { if (h.Hp > 0) stands = true; if (h.C != c) continue; if (h.Hp > 0 || IsWounded(g, h)) return true; any = true; } return !any && stands; }   // the screen asks every frame: no lists
         /// <summary>Lab 'wounded': at 0 health and still fighting at half strength.</summary>
         public static bool IsWounded(Game g, Hero h) => g.lab.wounded && h.Hp <= 0 && !h.Bench;
         /// <summary>Whether matches (the Rising meter) bring a hero at 0 health back, and how many matches that takes. A wounded hero

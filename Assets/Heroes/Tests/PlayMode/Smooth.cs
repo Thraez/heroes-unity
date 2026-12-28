@@ -26,19 +26,26 @@ namespace Heroes.Tests.PlayMode
         static HeroesGame Hg => FxCapture.Game;
         static Game G => Hg.Game;
         static bool Stacks => Environment.GetEnvironmentVariable("HEROES_SMOOTH") == "stacks";
+        /// <summary>HEROES_SMOOTH=film:name writes the frames to _run/clips/name-scene, to compare the pictures before and after a change.</summary>
+        static string Film { get { var v = Environment.GetEnvironmentVariable("HEROES_SMOOTH"); return v != null && v.StartsWith("film:") ? v.Substring(5) : null; } }
         static string Dir { get { var d = Path.GetFullPath(Path.Combine(Application.dataPath, "../_run/smooth")); Directory.CreateDirectory(d); return d; } }
 
         [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; SettingsStore.ClearSavedPlayerSettings(); }
 
         static IEnumerator Measure(string name, int frames, string lab, int boss, int seed, Action<Game> ready, Action start, int stand = 30)
         {
-            var ms = new List<double[]>(); var kb = new List<double[]>(); int reps = Stacks ? 2 : 4;
+            var ms = new List<double[]>(); var kb = new List<double[]>(); int reps = Film != null ? 1 : Stacks ? 2 : 4;
             for (int rep = 0; rep < reps; rep++)
             {
                 yield return FxCapture.Load(seed, boss, lab, Team); CutsceneDirector.FastOverride = false; UnityEngine.Random.InitState(5);
                 for (int i = 0; i < 900 && !Rules.CanSwap(G); i++) yield return null;
                 yield return FxCapture.Frames(60); ready?.Invoke(G); yield return FxCapture.Frames(stand);
                 GC.Collect(); GC.WaitForPendingFinalizers(); yield return FxCapture.Frames(5);
+                if (Film != null)
+                {
+                    yield return null; start(); for (int i = 0; i < frames; i++) { yield return null; foreach (var p in UnityEngine.Object.FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) p.enabled = false;   /* seeded afresh each run */ FxCapture.ClipFrame(Film + "-" + name.Replace(' ', '-'), i); }
+                    yield break;
+                }
                 var m = new double[frames]; var k = new double[frames];
 #if UNITY_EDITOR
                 if (Stacks && rep == reps - 1) StacksOn();
@@ -79,11 +86,23 @@ namespace Heroes.Tests.PlayMode
                     if (v == null || !v.valid) continue; frames++; int id = v.GetMarkerId("GC.Alloc");
                     for (int s = 0; s < v.sampleCount; s++)
                     {
-                        if (v.GetSampleMarkerId(s) != id) continue; long size = v.GetSampleMetadataAsLong(s, 0); v.GetSampleCallstack(s, stack); var path = new List<string>(); string first1 = null;
-                        foreach (var a in stack) { var mi = v.ResolveMethodInfo(a); if (string.IsNullOrEmpty(mi.methodName)) continue; string mn = mi.methodName; if (first1 == null) first1 = mn; if (mn.Contains("Heroes")) { path.Add(mn + ":" + mi.sourceFileLine); if (path.Count == 3) break; } }
-                        string key = (path.Count > 0 ? string.Join(" < ", path) : "(not ours) " + first1); by.TryGetValue(key, out var was); by[key] = (was.kb + size / 1024.0, was.n + 1);
+                        if (v.GetSampleMarkerId(s) != id) continue; long size = v.GetSampleMetadataAsLong(s, 0); v.GetSampleCallstack(s, stack); var path = new List<string>(); var notOurs = new List<string>();
+                        foreach (var a in stack) { var mi = v.ResolveMethodInfo(a); if (string.IsNullOrEmpty(mi.methodName)) continue; string mn = mi.methodName; if (notOurs.Count < 5) notOurs.Add(mn.Substring(mn.IndexOf('!') + 1)); if (mn.Contains("Heroes")) { path.Add(mn + ":" + mi.sourceFileLine); if (path.Count == 3) break; } }
+                        string key = path.Count > 0 ? string.Join(" < ", path) : "(not ours) " + string.Join(" < ", notOurs); by.TryGetValue(key, out var was); by[key] = (was.kb + size / 1024.0, was.n + 1);
                     }
                 }
+            // the four slowest frames, each marker's own time
+            var worst = new List<string>(); var rank = new List<(float ms, int f)>();
+            for (int f = Math.Max(0, first); f <= last; f++) using (var v = UnityEditorInternal.ProfilerDriver.GetRawFrameDataView(f, 0)) if (v != null && v.valid) rank.Add((v.frameTimeMs, f));
+            foreach (var (ms, f) in rank.OrderByDescending(x => x.ms).Take(4))
+                using (var v = UnityEditorInternal.ProfilerDriver.GetRawFrameDataView(f, 0))
+                {
+                    var own = new Dictionary<string, (double ms, int n)>(); var open = new Stack<(int end, int i)>(); var self = new double[v.sampleCount];
+                    for (int s = 0; s < v.sampleCount; s++) { while (open.Count > 0 && s > open.Peek().end) open.Pop(); self[s] = v.GetSampleTimeMs(s); if (open.Count > 0) self[open.Peek().i] -= self[s]; open.Push((s + v.GetSampleChildrenCountRecursive(s), s)); }
+                    for (int s = 0; s < v.sampleCount; s++) { var nm = v.GetSampleName(s); own.TryGetValue(nm, out var w); own[nm] = (w.ms + self[s], w.n + 1); }
+                    worst.Add($"-- frame {f - Math.Max(0, first)}: {ms:0.0} ms"); worst.AddRange(own.OrderByDescending(x => x.Value.ms).Take(16).Select(x => $"   {x.Value.ms,6:0.00} ms {x.Value.n,5}  {x.Key}"));
+                }
+            File.WriteAllLines(Path.Combine(Dir, name.Replace(' ', '-') + "-worst.txt"), worst);
             File.WriteAllLines(Path.Combine(Dir, name.Replace(' ', '-') + "-stacks.txt"), new[] { frames + " frames, " + by.Values.Sum(x => x.kb).ToString("0") + " KB" }.Concat(by.OrderByDescending(x => x.Value.kb).Take(70).Select(x => $"{x.Value.kb,8:0.0} KB {x.Value.n,6}  {x.Key}")));
         }
 #endif

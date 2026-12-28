@@ -38,8 +38,26 @@ namespace Heroes.Presentation
             if (!t.gameObject.activeInHierarchy) return false;
             if (t.font == null && TMP_Settings.defaultFontAsset != null) t.font = TMP_Settings.defaultFontAsset;
             if (t.font == null || t.fontSharedMaterial == null) return false;
+            // a text with the font's own material takes a shared one with this outline. Setting the outline on the text makes a new
+            // material for every label, which TextMesh Pro never destroys: nine for each edged word on the board
+            if (t.fontSharedMaterial == t.font.material) { t.fontSharedMaterial = Lined(t.fontSharedMaterial, w, c); return true; }
             t.outlineWidth = w; t.outlineColor = c;
             return true;
+        }
+
+        static readonly Dictionary<(Material, float, Color32Key), Material> lined = new Dictionary<(Material, float, Color32Key), Material>();
+        readonly struct Color32Key : System.IEquatable<Color32Key>
+        {
+            readonly int v; public Color32Key(Color32 c) { v = c.r | c.g << 8 | c.b << 16 | c.a << 24; }
+            public bool Equals(Color32Key o) => v == o.v; public override int GetHashCode() => v;
+        }
+        static Material Lined(Material from, float w, Color c)
+        {
+            Color32 c32 = c; var key = (from, w, new Color32Key(c32));
+            if (lined.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(from) { name = from.name + " (outline)", hideFlags = HideFlags.DontSave }; m.shaderKeywords = from.shaderKeywords;
+            m.SetFloat(ShaderUtilities.ID_OutlineWidth, Mathf.Clamp01(w)); m.SetColor(ShaderUtilities.ID_OutlineColor, c32);
+            return lined[key] = m;
         }
 
         public void Reset()
@@ -64,9 +82,9 @@ namespace Heroes.Presentation
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     if (dx == 0 && dy == 0) continue;
-                    copies[n++] = Copy(t, "text_edge", new Vector2(dx, dy) * px);
+                    copies[n++] = Rent(t, "text_edge", new Vector2(dx, dy) * px);
                 }
-            copies[8] = Copy(t, "text_face", Vector2.zero);
+            copies[8] = Rent(t, "text_face", Vector2.zero);
             void Sync()
             {
                 var col = t.color;
@@ -88,6 +106,38 @@ namespace Heroes.Presentation
             Sync();
             var baseTick = it.tick;
             it.tick = (x, p) => { baseTick?.Invoke(x, p); Sync(); };
+            it.done += _ => { for (int i = 0; i < 9; i++) { Return(copies[i], i == 8 ? spareFaces : spareEdges); copies[i] = null; } };
+        }
+
+        // The copies of a label that has run its time wait here for the next one: making nine text objects for every number was the
+        // longest part of the slowest frames. A label that ends any other way takes its copies with it.
+        const int SpareMost = 120;
+        static readonly Stack<TextMeshProUGUI> spareEdges = new Stack<TextMeshProUGUI>(), spareFaces = new Stack<TextMeshProUGUI>();
+        static RectTransform spareRoot;
+
+        static TextMeshProUGUI Rent(TextMeshProUGUI t, string name, Vector2 off)
+        {
+            var from = name == "text_face" ? spareFaces : spareEdges;
+            while (from.Count > 0)
+            {
+                var c = from.Pop(); if (c == null) continue;   // gone with its scene
+                var rt = c.rectTransform; rt.SetParent(t.rectTransform, false); rt.offsetMin = off; rt.offsetMax = off;
+                c.gameObject.SetActive(true); return c;
+            }
+            return Copy(t, name, off);
+        }
+
+        static void Return(TextMeshProUGUI c, Stack<TextMeshProUGUI> to)
+        {
+            // one that something else has changed is not taken back
+            if (c == null || FxStage.I == null || to.Count >= SpareMost || !c.enabled || c.font == null || c.fontSharedMaterial != c.font.material || c.transform.localScale != Vector3.one) return;
+            if (spareRoot == null)
+            {
+                var go = new GameObject("spare_text", typeof(RectTransform)); go.SetActive(false);
+                spareRoot = (RectTransform)go.transform; spareRoot.SetParent(FxStage.I.transform, false);
+            }
+            c.gameObject.SetActive(false); c.rectTransform.SetParent(spareRoot, false);
+            to.Push(c);
         }
 
         static TextMeshProUGUI Copy(TextMeshProUGUI t, string name, Vector2 off)
