@@ -374,3 +374,7 @@ the last move of a level and the first move of the next. The recorded findings s
 - **On film** (1, 3 and 6 specials): it does not hide the fall, since nothing leaves the board, and it does not read as damage. The weak spots: the first two go
   off while the boss is still coming apart, so the eye has two places to look; one blast alone is a small moment; and the number of the last hit is still up
   while they go. **Drop it if** players look for the damage it did.
+
+**Halda's two eels.** The painted eel never leaves her shoulders, so the one that flies is now its spirit: see-through, water and light. It comes out of the
+lamp in the painted eel's jaw and goes back into it, with a soft light there both times. Her cast and Fang's bite both use it, and the hits land when they
+did. No picture was made or changed.

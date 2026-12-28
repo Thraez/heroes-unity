@@ -64,6 +64,15 @@ namespace Heroes.Presentation
             return true;
         }
 
+        /// <summary>Where the prop's tip is in the picture this hero shows on this very frame, play pixels. False for a hero without poses.</summary>
+        public bool HeroTipNow(int slot, out Vector2 at)
+        {
+            at = default; if (!Posed(slot, out var v) || v.shown == null || Director == null) return false;
+            var k = Tuning<HeroPoseTuning>.I; var pt = v.look.At(v.shown.Value); if (pt == null) return false;
+            at = Director.S.Layer(FxLayer.Impact).InverseTransformPoint(v.figure.rectTransform.TransformPoint(new Vector2(pt.tip.x - k.hips.x, k.hips.y - pt.tip.y) * (v.poseU * pt.scale)));
+            return true;
+        }
+
         /// <summary>Seconds until the strike of the last match this hero was told of, or -1 when it has none waiting.</summary>
         public float HeroStrikeIn(int slot) => Posed(slot, out var v) ? v.player.StrikeIn : -1;
 
