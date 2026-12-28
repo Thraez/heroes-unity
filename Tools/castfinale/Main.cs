@@ -8,7 +8,7 @@ using System; using System.Collections.Generic; using System.Globalization; usin
 static class P
 {
     const string Defaults = "elements,teamup,break,pieces,fusion,heropieces,hpstart,combo,chaintaper";
-    struct M { public int Links, Casts, AtCast; public double Time, Dealt; public bool Mid, Over; }
+    struct M { public int Links, Casts, AtCast; public double Time, Dealt; public bool Mid, Over, Clear; }
     sealed class F { public BotResult R; public List<M> Moves = new List<M>(); public List<(M off, M on)> Pairs = new List<(M, M)>(); public int Falls, Megas, HeldHit, Most, Now, Stops; }
     static string sw;
     static Lab With(string lab, bool on) => Lab.Parse(Defaults + lab + (on ? "," + sw : ""));
@@ -19,6 +19,7 @@ static class P
         int n = 0; for (; n < 60000 && !g.over && !Rules.CanSwap(g) && g.offer == null; n++)
         {
             Rules.Step(g, 1.0 / 60); if (g.res != null) m.Links = Math.Max(m.Links, g.res.Chain);
+            foreach (var e in g.ev) if (e.T == "blast" && e.Int("kind") >= 5) m.Clear = true;
             foreach (var e in g.ev) if (e.T == "ready" && m.AtCast == 0 && g.res != null && (Rules.FindGroups(g).Count > 0 || g.prime.Any(p => p))) { m.AtCast = Math.Max(1, m.Links); m.Mid = true; }
             g.ev.Clear();
         }
@@ -27,7 +28,7 @@ static class P
     static F Fight(int boss, int seed, TeamPick[] team, string lab, bool on, bool pairs)
     {
         var f = new F(); Game rest = null; Lab off = With(lab, false), onn = With(lab, true), mine = on ? onn : off;
-        var bot = new PlayerBot { Lab = mine, Boss = boss, AfterStep = g =>
+        var bot = new PlayerBot { Lab = mine, Boss = boss < 0 ? (int?)null : boss, AfterStep = g =>
         {
             if (g.queue.Count > 0 && g.ev.Any(e => e.T == "hurt" || e.T == "bossatk")) f.HeldHit++;
             foreach (var e in g.ev)
@@ -51,12 +52,12 @@ static class P
         var c = Env("CINE", ""); if (c != "") { var v = c.Split(',').Select(double.Parse).ToArray(); Data.FinaleCine = v[0]; Data.FinaleQuicker = v[1]; Data.FinaleLeast = v[2]; Data.FinaleCut = v[3]; }
         Console.WriteLine($"{sw}, {n} fights a boss, seeds from {first}, lab {Defaults}{lab}, team {(any ? "any" : "starting five")}\n");
         Console.WriteLine("| boss | switch | won | moves | links a move | longest | damage a move | casts a fight | heroes down | megas landed | fusions | moves of 8+ links | their time, median | with casts | their time, mean | median |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-        var all = new[] { new List<F>(), new List<F>() }; int bosses = Data.Bosses.Length;
-        for (int b = 0; b < bosses; b++) for (int on = 0; on < 2; on++)
+        var all = new[] { new List<F>(), new List<F>() }; int bosses = Data.Bosses.Length; bool run = Env("RUN", "") == "1";   // RUN=1: runs of three bosses in place of single fights
+        for (int b = 0; b < (run ? 1 : bosses); b++) for (int on = 0; on < 2; on++)
             {
                 var fs = new F[n]; int bb = b; bool o = on == 1;
-                Parallel.For(0, n, i => { int seed = first + 31 * i; var r = new Rng(seed ^ 0x1234567); var team = any ? TeamPick.Picks(Enumerable.Range(0, 5).Select(k => (int)(r.Next() * 3)).ToArray()) : TeamPick.Picks(1, 1, 1, 1, 1); fs[i] = Fight(bb, seed, team, lab, o, !o && sw == "castfinale"); });
-                all[on].AddRange(fs); Row(Data.Bosses[b].Name, on, fs);
+                Parallel.For(0, n, i => { int seed = first + 31 * i; var r = new Rng(seed ^ 0x1234567); var team = any ? TeamPick.Picks(Enumerable.Range(0, 5).Select(k => (int)(r.Next() * 3)).ToArray()) : TeamPick.Picks(1, 1, 1, 1, 1); fs[i] = Fight(run ? -1 : bb, seed, team, lab, o, !o && sw == "castfinale"); });
+                all[on].AddRange(fs); Row(run ? "Run of three" : Data.Bosses[b].Name, on, fs);
             }
         Row("**All**", 0, all[0]); Row("**All**", 1, all[1]);
         var ps = all[0].SelectMany(f => f.Pairs).Where(p => !p.off.Over && !p.on.Over).ToList(); if (ps.Count == 0) return;
@@ -66,7 +67,9 @@ static class P
         Console.WriteLine($"\nWith the switch on: a boss hit while a cast waited {all[1].Sum(f => f.HeldHit)} times, most finales in one move {all[1].Max(f => f.Most)}, boards dealt afresh {all[0].Sum(f => f.Stops)} off and {all[1].Sum(f => f.Stops)} on, longest chain {all[0].Max(f => f.R.chain)} off and {all[1].Max(f => f.R.chain)} on.\n");
         for (int k = 8; k <= 12; k++) { var a = all[0].SelectMany(f => f.Moves).Where(m => m.Links == k && m.Casts > 0).ToList(); var b = all[1].SelectMany(f => f.Moves).Where(m => m.Links == k && m.Casts > 0).ToList(); if (a.Count > 0 && b.Count > 0) Console.WriteLine($"{k} links with casts: {a.Count} and {b.Count} moves, {Avg(a.Select(m => m.Time)):0.00} s off, {Avg(b.Select(m => m.Time)):0.00} s on, {100 * (Avg(b.Select(m => m.Time)) / Avg(a.Select(m => m.Time)) - 1):+0;-0}%; casts {Avg(a.Select(m => (double)m.Casts)):0.00} and {Avg(b.Select(m => (double)m.Casts)):0.00}"); }
         Console.WriteLine();
-        Pair("mean of both sides 8+ links", ps.Where(p => p.off.Links + p.on.Links >= 16).ToList());
+        var big = ps.Where(p => p.off.Links + p.on.Links >= 16).ToList(); Pair("mean of both sides 8+ links", big);
+        foreach (int k in new[] { 1, 2, 3 }) Pair($"  of those, {k}{(k == 3 ? " or more" : "")} casts on both sides", big.Where(p => Math.Min(p.off.Casts, 3) == k && Math.Min(p.on.Casts, 3) == k).ToList());
+        Pair("a cast cleared gems with the switch off", ps.Where(p => p.off.Clear).ToList()); Pair("a cast cleared gems on either side", ps.Where(p => p.off.Clear || p.on.Clear).ToList());
     }
     static void Row(string name, int on, IList<F> fs)
     {
