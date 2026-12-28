@@ -1098,7 +1098,7 @@ namespace Heroes.Logic
                     if (n >= 3 && !g.over && g.stage == stage) { if (n == 3) g.finishers++; double sumAtk = 0; foreach (var m in tu.M) sumAtk += m.H.Atk; HitBoss(g, TeamupFinisher * (n == 3 ? sumAtk : h.Atk), h.C, true, h.Slot, true); }
                 }
             }
-            if (g.lab.@break && !g.over) AddBreak(g, g.boss.BrkMax * BrkAb);
+            if (g.lab.@break && !g.over && g.stage == stage) AddBreak(g, g.boss.BrkMax * BrkAb);   // a cast that beat a boss dazes no part of the next
             if (s.Kind == "siphon") { flat = d * s.Pow; log.Flat = flat; HealAll(g, x => flat, "heal"); }
             KilnEarly(g);
         }
@@ -1321,6 +1321,8 @@ namespace Heroes.Logic
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
+            // what the last ability gave follows the heroes too, or Reread would repeat a shield on whoever stands there now
+            if (g.last != null) { double v = g.last.Sh[a]; g.last.Sh[a] = g.last.Sh[b]; g.last.Sh[b] = v; if (g.last.Slot == a) g.last.Slot = b; else if (g.last.Slot == b) g.last.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
             // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
             // lethal payoff still moves the figures
@@ -1556,7 +1558,7 @@ namespace Heroes.Logic
                 else
                 {
                     if (hurt != null) foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
-                    if (CanRise(g) && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                    if (CanRise(g) && credit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, sm * cm / down.Count); }   // the bench takes no share
                 }
                 if (g.over) return;
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
@@ -1579,7 +1581,7 @@ namespace Heroes.Logic
                 if (K == 0)
                 {
                     if (A.owner && g.lab.wounded) { var hurt = A.hs.Where(x => IsWounded(g, x)).ToList(); foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * 0.5 * WoundHit * per[c] * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; } }
-                    if (CanRise(g) && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue;
+                    if (CanRise(g) && !g.lab.swapcredit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); } continue;
                 }
                 foreach (var x in A.who)
                 {
