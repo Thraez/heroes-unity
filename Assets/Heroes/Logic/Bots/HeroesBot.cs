@@ -134,12 +134,12 @@ namespace Heroes.Logic.Bots
                     t = G[j]; G[j] = G[b]; G[b] = t; pt = g.piece[j]; g.piece[j] = g.piece[b]; g.piece[b] = pt;
                     if (g.hpc != null) { ht = g.hpc[j]; g.hpc[j] = g.hpc[b]; g.hpc[b] = ht; }
                     if (gr.Count == 0 && fz == 0) continue;
-                    double sum = 0;
+                    double sum = 0; var counted = new HashSet<int>();   // a special in two matches (Lab 'twocolour') goes off once
                     foreach (var x in gr)
                     {
                         int len = x.Cells.Count; bool live = Rules.ColourLive(g, x.K);
                         double v = live ? (push ? HAtk(x.K) / 28 * PushSize[Math.Min(6, len)] * 9 * (g.lab.elements ? ElMul(x.K, g.boss.D.El) : 1) : len * len * Cw(g, x.K) * Wt(g, x.K)) : g.lab.revive ? 0.8 * len * len : 0;
-                        int specials = 0; foreach (int i in x.Cells) if (g.sg[i] != 0) specials++;
+                        int specials = 0; foreach (int i in x.Cells) if (g.sg[i] != 0 && counted.Add(i)) specials++;
                         sum = sum + WantMul(g, x) * v + 12 * specials + (x.Shape != "line" && live ? 20 : 0);
                     }
                     o.Add((j, b, fz + sum + pb + Brnd()));

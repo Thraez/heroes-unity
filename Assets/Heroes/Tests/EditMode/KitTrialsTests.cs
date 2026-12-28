@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless", "tideheal", "ambush" };
+        static readonly string[] Keys = { "rallyless", "tideheal", "ambush", "twocolour" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -228,6 +228,178 @@ namespace Heroes.Tests.EditMode
             var s = NewStore(); Assert.AreEqual("hook", AbilityChoices.PieceOf("Oska Deepfang", s).Key); s.SetBool("ambush", true); Assert.AreEqual("ambush", AbilityChoices.PieceOf("Oska Deepfang", s).Key);
             StringAssert.StartsWith("Ambush: When I am cleared, I bite", AbilityChoices.DescribeOf(HeroesSettings.PieceKey("Oska Deepfang"), HeroesSettings.AbilityDefault, AbilityChoices.KitLab(s)));
             s.SetString(HeroesSettings.PieceKey("Oska Deepfang"), "hook"); Assert.AreEqual("hook", AbilityChoices.PieceOf("Oska Deepfang", s).Key); s.DeleteSaved();
+        }
+
+        // ---- Tide Pool with both colours ----
+
+        // Pell (slot 1) in cell 11, so her water is on cell 12. Column 2 holds 12 as Ember; row 2 holds 12 as Tide.
+        static Game Pell(string[] rows, int at = 11, string lab = "heropieces,twocolour") { var g = New(lab, new[] { 1, 0, 1, 1, 1 }); Set(g, rows, (1, at)); return g; }
+        static string[] Rows(params string[] r) => r;
+        static string All(List<Group> l) => string.Join(" ", l.Select(x => x.K + ":" + string.Join(",", x.Cells.OrderBy(j => j))));
+        // cell 12 is Ember under the water: Ember down column 2 (7, 12, 17) and Tide along row 2 (11, 12, 13)
+        static readonly string[] Cross = { "23434", "34023", "21014", "43042", "34323" };
+
+        [Test]
+        public void TheGemUnderTheWaterJoinsAMatchOfEachColour()
+        {
+            var g = Pell(Cross); Assert.AreEqual("0:7,12,17 1:11,12,13", All(Rules.FindGroups(g)));
+            Assert.AreEqual("1:11,12,13", All(Rules.FindGroups(Pell(Cross, 11, "heropieces"))), "with the switch off it is Tide and nothing else");
+            // each alone
+            g = Pell(Cross); g.gems[13] = 3; Assert.AreEqual("0:7,12,17", All(Rules.FindGroups(g)), "its own colour alone"); g = Pell(Cross); g.gems[7] = 4; Assert.AreEqual("1:11,12,13", All(Rules.FindGroups(g)), "Tide alone");
+            // a Tide gem there is one match, not two
+            g = Pell(Cross); g.gems[12] = 1; Assert.AreEqual("1:11,12,13", All(Rules.FindGroups(g)));
+            // a shell joins nothing, a frozen gem still matches, a frozen Pell has no water, a fallen one neither
+            g = Pell(Cross); g.piece[12] = new Piece { K = "shell", N = 2 }; Assert.AreEqual("", All(Rules.FindGroups(g)));
+            g = Pell(Cross); g.ice[12] = 2; Assert.AreEqual(2, Rules.FindGroups(g).Count); g = Pell(Cross); g.ice[11] = 2; Assert.AreEqual("0:7,12,17", All(Rules.FindGroups(g)));
+            g = Pell(Cross); g.team[1].Hp = 0; Assert.AreEqual("0:7,12,17", All(Rules.FindGroups(g)));
+        }
+
+        [Test]
+        public void BothMatchesHitAndChargeAndTheGemIsClearedOnce()
+        {
+            var g = Pell(Cross, 11, "heropieces,twocolour,counter"); g.res = new Res { T = 0, Chain = 0 }; g.boss.Kind = "mega"; g.boss.MegaNeed = 9; g.boss.Marks = new List<int> { 12, 24 }; var ev = Step(g);
+            var m = ev.Where(e => e.T == "match").ToList(); Assert.AreEqual(2, m.Count); Assert.IsTrue(m.All(e => e.Int("n") == 3 && e.Ints("cells").Contains(12)));
+            var hits = ev.Where(e => e.T == "bosshit").ToList(); Assert.IsTrue(hits.Any(e => e.Int("slot") == 0)); Assert.IsTrue(hits.Any(e => e.Int("slot") == 1)); Assert.AreEqual(2, hits.Count, "nothing is paid twice");
+            Assert.AreEqual(1, g.team[0].Charge, 1e-9); Assert.AreEqual(1, g.team[1].Charge, 1e-9); 
+            Assert.AreEqual(1, g.boss.Marks.Count, "one mark, cleared once"); Assert.AreEqual(3, g.own[0]); Assert.AreEqual(3, g.own[1]);
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ASpecialInBothMatchesGoesOffOnce(int kind)
+        {
+            var g = Pell(Cross); g.gems[24] = 0; g.sg[12] = kind; g.res = new Res { T = 0, Chain = 0 }; var ev = Step(g);
+            var b = ev.Where(e => e.T == "blast").ToList(); Assert.AreEqual(1, b.Count); Assert.AreEqual(0, b[0].Int("k"), "in its own colour"); Assert.AreEqual(0, ev.Count(e => e.T == "primed"));
+            Assert.IsFalse(b[0].Ints("cells").Contains(12), "its own square is not paid again");
+        }
+
+        [Test]
+        public void TwoFoursThroughItLeaveTheirSpecialsOnTwoSquares()
+        {
+            var g = Pell(Rows("23434", "34023", "21011", "43042", "34023")); Assert.AreEqual("0:7,12,17,22 1:11,12,13,14", All(Rules.FindGroups(g)));
+            // swapped in: 12 is the player's own square for both
+            g.res = new Res { T = 0, Chain = 0, A = 12, B = 13 }; var born = Step(g).Where(e => e.T == "born").Select(e => e.Int("j")).ToList();
+            Assert.AreEqual(2, born.Count); Assert.AreEqual(2, born.Distinct().Count()); CollectionAssert.Contains(born, 12);
+        }
+
+        [Test]
+        public void AWallShieldsForTheGemOnce()
+        {
+            var g = New("heropieces,twocolour", new[] { 1, 0, 1, 1, 1 }); Set(g, Cross, (1, 11)); foreach (var h in g.team) h.Shield = 0;
+            g.ramps.Add(new Ramp { Kind = "wall", C = 2, H = g.team[2], Per = 0.01, Cap = 1, Left = 3 }); g.res = new Res { T = 0, Chain = 0 }; var ev = Step(g);
+            // column 2 holds 7, 12 and 17: three gems, though 12 is in two matches
+            Assert.AreEqual(3 * 0.01, g.ramps[0].Got[2], 1e-9); Assert.AreEqual(5, g.ramps[0].N);
+        }
+
+        [Test]
+        public void TheMoveChecksAndTheSwapSeeBothColours()
+        {
+            // the only way to line up Ember here runs through the gem under the water: 7 comes in from 6
+            var g = Pell(Rows("23434", "30423", "21043", "43042", "34323")); Quiet(g); int both = Rules.CountPlays(g);
+            var off = Pell(Rows("23434", "30423", "21043", "43042", "34323"), 11, "heropieces"); Assert.Greater(both, Rules.CountPlays(off), "the no-moves check counts it");
+            Assert.IsFalse(Rules.SwapGems(off, 6, 7), "off, the water hides the Ember"); Assert.IsTrue(Rules.SwapGems(g, 6, 7)); Assert.IsTrue(Step(g).Any(e => e.T == "match" && e.Int("c") == 0));
+            // her own gem moves the water with it: stepping up a row wets another gem
+            g = Pell(Cross); g.gems[7] = 4; g.gems[8] = 1; g.gems[13] = 3; Quiet(g); Assert.IsTrue(Rules.FindGroups(g, Traded(g.gems, 6, 11), g.piece, Rules.SwappedHpc(g.hpc, 6, 11)).Any(x => x.K == 1 && x.Cells.Contains(7)));
+        }
+
+        [Test]
+        public void ItHoldsThroughWholeFights()
+        {
+            // no board at rest ever holds a match or no play, and the water always sits beside Pell
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var o = Opt("heropieces,twocolour,pieces,hpstart", new[] { 1, 0, 1, 1, 1 }); o.Seed = seed; o.Boss = seed % 4; var g = Rules.NewGame(o); 
+                for (int move = 0; move < 60 && !g.over; move++)
+                {
+                    for (int i = 0; i < 6000 && !g.over && !Rules.CanSwap(g); i++) { Rules.Step(g, 1 / 20.0); g.ev.Clear(); } if (g.over) break;
+                    Assert.AreEqual(0, Rules.FindGroups(g).Count, "seed " + seed); Assert.IsTrue(Rules.HasMove(g), "seed " + seed); int glow = Rules.GlowCell(g, 1); if (glow >= 0) Assert.AreEqual(Rules.HeroCell(g, 1) + 1, glow);
+                    bool done = false; for (int j = move % 25, n = 0; n < 25 && !done; n++, j = (j + 1) % 25) done = (j % 5 < 4 && Rules.SwapGems(g, j, j + 1)) || (j < 20 && Rules.SwapGems(g, j, j + 5)); Assert.IsTrue(done, "seed " + seed + ": no swap was taken");
+                }
+            }
+        }
+
+        [Test]
+        public void TheWordsOfTidePoolFollowTheSwitch()
+        {
+            var s = NewStore(); StringAssert.DoesNotContain("own colour", AbilityChoices.PieceOf("Pell Shoreling", s).Text); s.SetBool("twocolour", true); StringAssert.Contains("as Tide and as its own colour", AbilityChoices.PieceOf("Pell Shoreling", s).Text); s.DeleteSaved();
+            Assert.AreEqual("tidepool", Rules.PowerOf(Pell(Cross).team[1]).Key);
+        }
+
+        // ---- the bots: 400 fights a row, same seeds, each switch alone against off, then all four (docs/hero-roster.md) ----
+
+        // Colours are free here so that one team can field all four heroes; the other rows field the hero the switch is about.
+        static readonly (string name, TeamPick[] team, string[] labs)[] BotRows =
+        {
+            ("Pell's team (Vessa, Pell, Moss, Sola, Wren)", TeamPick.Picks(1, 0, 0, 1, 1), new[] { "", "twocolour", "tideheal", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
+            ("Mirel's team (Vessa, Mirel, Moss, Sola, Wren)", TeamPick.Picks(1, 1, 0, 1, 1), new[] { "", "tideheal", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
+            ("Oska's team (Vessa, Oska, Moss, Sola, Wren)", TeamPick.Picks(1, 2, 0, 1, 1), new[] { "", "ambush", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
+            ("All four (Free picks: Vessa, Pell, Mirel, Oska, Moss)", new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(1, 1), TeamPick.Pair(1, 2), TeamPick.Pair(2, 0) }, new[] { "freepick", "freepick,twocolour,tideheal,ambush,rallyless" }),
+        };
+        [Test, Explicit]
+        public void KitBotReport()
+        {
+            var def = HeroesSettings.CreateWithCodeDefaults(); string lab = string.Join(",", Data.LabSwitches.Where(w => def.DefaultBool(w.Key)).Select(w => w.Key));
+            const int n = 400; var lines = new List<string> { n + " fights a row, seeds 9001 + 31 s, the four bosses in turn, one fight each. Bot: PlayerBot, 2 samples a move. Defaults: " + lab }; System.IO.Directory.CreateDirectory("_run");
+            var jobs = new List<(string name, string team, string lab, TeamPick[] picks)>(); foreach (var r in BotRows) foreach (var l in r.labs) jobs.Add((l == "" || l == "freepick" ? "off" : l.Replace("freepick,", ""), r.name, l, r.team));
+            string last = null;
+            foreach (var job in jobs)
+            {
+                var rows = new Tally[n]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 8 }, s => rows[s] = Play(lab + "," + job.lab, 9001 + 31 * s, s % 4, job.picks));
+                if (job.team != last) { lines.Add(""); lines.Add(job.team); last = job.team; }
+                lines.Add(Tally.Line(job.name, rows)); System.IO.File.WriteAllLines("_run/kit-bot.txt", lines);
+            }
+        }
+        sealed class Tally
+        {
+            public bool won; public int made, swaps, fours, laid, relaid, bites, lostSwap, lostFell, lostBoss, twice, wet, rallies, rallied, tides, tideMatches, nets, netMatches, clears, tideNew, waitSwaps, offered; public double chain, dealt, biteDealt, tideHeal, netHeal, mirel, low = 1; public int chainMoves;
+            public static string Line(string name, Tally[] r)
+            {
+                double S(System.Func<Tally, double> f) => r.Sum(f); double P(double a, double b) => b > 0 ? 100 * a / b : 0; double D(double a, double b) => b > 0 ? a / b : 0; int n = r.Length;
+                double wins = S(x => x.won ? 1 : 0), won = System.Math.Max(1, wins);
+                string o = "  " + name + ": won " + P(wins, n).ToString("0.0") + "%, moves in won fights " + (S(x => x.won ? x.made : 0) / won).ToString("0.0") + ", chain " + D(S(x => x.chain), S(x => x.chainMoves)).ToString("0.00") + ", swaps of 4+ " + P(S(x => x.fours), S(x => x.swaps)).ToString("0.0") + "%";
+                if (S(x => x.laid) > 0) o += "; ambushes laid " + S(x => x.laid) + " (" + D(S(x => x.laid), n).ToString("0.0") + " a fight), big bites " + S(x => x.bites) + " (" + P(S(x => x.bites), S(x => x.laid)).ToString("0.0") + "% landed; left on a swap " + S(x => x.lostSwap) + ", Oska fell " + S(x => x.lostFell) + ", next boss " + S(x => x.lostBoss) + "; a match of 4+ was on offer on " + P(S(x => x.offered), S(x => x.waitSwaps)).ToString("0.0") + "% of the swaps with a shark waiting), cleared while one waited " + S(x => x.relaid) + ", both bites " + P(S(x => x.biteDealt), S(x => x.dealt)).ToString("0.0") + "% of all damage";
+                if (S(x => x.wet) > 0) o += "; matches through Pell's water " + D(S(x => x.wet), n).ToString("0.0") + " a fight, steps where the gem was in two matches " + D(S(x => x.twice), n).ToString("0.00") + " a fight";
+                if (S(x => x.rallies) > 0) o += "; Rally " + D(S(x => x.rallies), n).ToString("0.0") + " a fight, sets off " + D(S(x => x.rallied), S(x => x.rallies)).ToString("0.00") + " heroes, two or more at once " + P(S(x => x.clears), S(x => x.rallies)).ToString("0.0") + "%";
+                if (S(x => x.tides) > 0) o += "; High Tide " + D(S(x => x.tides), n).ToString("0.0") + " a fight, " + D(S(x => x.tideMatches), S(x => x.tides)).ToString("0.00") + " matches stand after each" + (S(x => x.tideNew) > 0 ? " and " + D(S(x => x.tideNew), S(x => x.tides)).ToString("0.00") + " of them are the wave's own" : "") + ", heals " + P(S(x => x.tideHeal), S(x => x.tides)).ToString("0.0") + "%";
+                if (S(x => x.nets) > 0) o += "; Cast Net " + D(S(x => x.nets), n).ToString("0.0") + " a fight, " + D(S(x => x.netMatches), S(x => x.nets)).ToString("0.00") + " matches each, heals " + P(S(x => x.netHeal), S(x => x.nets)).ToString("0.0") + "%";
+                return o;
+            }
+        }
+        static int[] Traded(int[] gems, int a, int b) { var o = (int[])gems.Clone(); o[a] = gems[b]; o[b] = gems[a]; return o; }
+        static bool FourOnOffer(Game g)
+        {
+            for (int j = 0; j < 25; j++) foreach (int b in new[] { j % 5 < 4 ? j + 1 : -1, j < 20 ? j + 5 : -1 })
+                if (b >= 0 && !Rules.FixedCell(g, j) && !Rules.FixedCell(g, b) && Rules.FindGroups(g, Traded(g.gems, j, b), g.piece, g.hpc != null ? Rules.SwappedHpc(g.hpc, j, b) : null).Any(x => x.Cells.Count >= 4)) return true;
+            return false;
+        }
+        static Tally Play(string lab, int seed, int boss, TeamPick[] team)
+        {
+            var t = new Tally(); int cur = 0; bool first = false; int rest = -1; var bot = new PlayerBot { Lab = Lab.Parse(lab), Boss = boss, Samples = 2 };
+            bot.AfterStep = g =>
+            {
+                // the event order: a swap, then its step's matches; a special and what it set off come in one step
+                bool swap = g.ev.Any(e => e.T == "swap"); if (swap) { if (cur > 0) { t.chain += cur; t.chainMoves++; } cur = 0; first = true; t.swaps++; if (rest >= 0) { t.waitSwaps++; t.offered += rest; } rest = -1; }
+                if (Rules.CanSwap(g)) rest = g.hpAmbush == 0 ? -1 : FourOnOffer(g) ? 1 : 0;
+                if (g.res != null) cur = System.Math.Max(cur, g.res.Chain);
+                var m = g.ev.Where(e => e.T == "match").ToList();
+                if (m.Count > 0 && first) { if (m.Any(e => e.Int("n") >= 4)) t.fours++; first = false; }
+                if (m.Count > 1 && m.Sum(e => e.Ints("cells").Count) > m.SelectMany(e => e.Ints("cells")).Distinct().Count()) t.twice++;
+                bool bite = false;
+                foreach (var e in g.ev)
+                {
+                    if (e.T == "bosshit") { t.dealt += e.Num("d"); if (bite) t.biteDealt += e.Num("d"); bite = false; }
+                    if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "ambush") { if (e.Bool("laid")) t.laid++; else t.relaid++; bite = true; }
+                    if (e.T == "hpiece" && e.Str("op") == "ambush") { string w = e.Str("what"); if (w == "bite") { t.bites++; bite = true; } else if (w == "swap") t.lostSwap++; else if (w == "fell") t.lostFell++; else t.lostBoss++; }
+                    if (e.T != "special") continue;
+                    var h = g.team[e.Int("slot")];
+                    if (h.Sp.Kind == "rally") { int k = g.ev.Count(x => x.T == "ready" && x.Int("slot") != h.Slot); t.rallies++; t.rallied += k; if (k >= 2) t.clears++; }
+                    if (h.Sp.Kind == "hightide") { t.tides++; t.tideMatches += e.Int("n"); if (e.Has("heals")) t.tideNew += e.Int("heals"); t.tideHeal += g.last.Heal; }
+                    if (h.Sp.Kind == "castnet") { t.nets++; t.netMatches += e.Int("n"); t.netHeal += g.last.Heal; }
+                }
+            };
+            // the water's matches are counted on the board as the step finds it, before it clears
+            bot.BeforeStep = g => { int w = -1; if (g.hpc != null && g.res != null && g.res.T <= 0) foreach (var h in g.team) if (h.Sp.Kind == "castnet") w = Rules.GlowCell(g, h.Slot); if (w >= 0) t.wet += Rules.FindGroups(g).Count(x => x.Cells.Contains(w)); };
+            var r = bot.Run(seed, team); if (cur > 0) { t.chain += cur; t.chainMoves++; } t.won = r.won; t.made = r.made; return t;
         }
     }
 }

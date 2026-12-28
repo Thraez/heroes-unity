@@ -263,8 +263,8 @@ namespace Heroes.Logic
                 else if (key == "afterimage")
                 {
                     // the spaces of her match, or only her own when no match took her; the gems there break after the fall
-                    var mine = groups.Find(x => x.Cells.Contains(j));
-                    (g.res.Afters ??= new List<(int, int, List<int>)>()).Add((j, s, mine != null ? new List<int>(mine.Cells) : new List<int> { j }));
+                    var mine = new List<int>(); foreach (var x in groups) if (x.Cells.Contains(j)) foreach (int b in x.Cells) if (!mine.Contains(b)) mine.Add(b);   // two matches only with Lab 'twocolour'
+                    if (mine.Count == 0) mine.Add(j); (g.res.Afters ??= new List<(int, int, List<int>)>()).Add((j, s, mine));
                 }
                 else if (key == "graft")
                 {
@@ -496,7 +496,8 @@ namespace Heroes.Logic
         // matches as well"): the cell on the right of a working Pell piece is covered by a Tide glow. That cell counts as Tide and
         // only Tide in every match check (FindGroups), whatever gem lies under it, and it never refuses anything: a Tide link
         // the glow makes clears like any cascade link. It follows the piece, and is gone with the piece or the power. In the
-        // right-hand column there is no cell to the right, so it does nothing.
+        // right-hand column there is no cell to the right, so it does nothing. Lab 'twocolour' (28 Dec) lets it keep its own colour
+        // beside Tide: see BothColours in KitTrials.cs.
         /// <summary>The cell Pell's glow covers (slot's Tide Pool works), or -1: no piece, power off, or the piece is in the last column.</summary>
         public static int GlowCell(Game g, int slot) { int j = PowerCell(g, slot, "tidepool"); return j >= 0 && (j + 1) % Gemc != 0 && j + 1 < g.gems.Length ? j + 1 : -1; }
         // The board as the match check sees it: the glow cells read as their hero's colour. Returns G itself when there is none.
@@ -512,7 +513,8 @@ namespace Heroes.Logic
             }
             return o;
         }
-        static int[] SwappedHpc(int[] hpc, int a, int b) { var o = (int[])hpc.Clone(); o[a] = hpc[b]; o[b] = hpc[a]; return o; }
+        /// <summary>Where the hero pieces stand after gems a and b trade places, for FindGroups on a swap that is only tried.</summary>
+        public static int[] SwappedHpc(int[] hpc, int a, int b) { var o = (int[])hpc.Clone(); o[a] = hpc[b]; o[b] = hpc[a]; return o; }
         // A piece comes back as one of the gems of its colour that already lie on the board, picked at random: the gem turns into
         // the piece where it is. No colour changes, so no match can start and no play is lost. With no such gem the piece falls
         // in as one of the next PieceWithin new gems (PieceDue), so nobody can plan on its place (the owner, 16 Dec: a piece that

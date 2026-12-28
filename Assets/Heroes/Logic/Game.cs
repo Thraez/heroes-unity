@@ -58,7 +58,8 @@ namespace Heroes.Logic
         // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
         // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
         // ambush: Oska's piece power Ambush in place of Hook and Dive.
-        public bool rallyless, tideheal, ambush;
+        // twocolour: the gem under Pell's Tide Pool counts as Tide and as its own colour.
+        public bool rallyless, tideheal, ambush, twocolour;
         public static Lab Parse(string list)
         {
             var l = new Lab();

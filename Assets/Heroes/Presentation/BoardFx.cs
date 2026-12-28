@@ -314,7 +314,7 @@ namespace Heroes.Presentation
                     if (o >= G.Length || (q == 0 && o % W == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, o)) continue;
                     int t = G[j]; G[j] = G[o]; G[o] = t;
                     bool ok = false;
-                    foreach (var x in Rules.FindGroups(g, G, g.piece))
+                    foreach (var x in Rules.FindGroups(g, G, g.piece, g.hpc != null ? Rules.SwappedHpc(g.hpc, j, o) : null))
                         if (g.team == null || Rules.ColourLive(g, x.K) || (g.lab != null && Rules.CanRise(g))) { ok = true; break; }
                     t = G[j]; G[j] = G[o]; G[o] = t;
                     if (ok) { a = j; b = o; return true; }

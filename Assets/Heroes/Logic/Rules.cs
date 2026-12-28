@@ -1203,7 +1203,15 @@ namespace Heroes.Logic
             int[] G = gems;
             bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && p.K == "shell") { anyShell = true; break; }
             if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && piece[j].K == "shell" ? -10 - j : gems[j]; }
-            if (g.hpc != null) G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
+            if (g.hpc != null)
+            {
+                var own = G; G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
+                if (g.lab.twocolour && G != own) return BothColours(g, own, G);
+            }
+            return GroupsIn(g, G);
+        }
+        static List<Group> GroupsIn(Game g, int[] G)
+        {
             int R = g.GR, n = G.Length; var mark = new bool[n]; bool shapes = g.lab != null && g.lab.shapes;
             for (int r = 0; r < R; r++) for (int c = 0; c < Gemc; c++)
                 {
@@ -1530,16 +1538,17 @@ namespace Heroes.Logic
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
+                    if (at >= 0 && born.Exists(x => x.j == at)) { at = -1; foreach (int j in gr.Cells) if (gone[j] && HeroAt(g, j) < 0 && !born.Exists(x => x.j == j)) { at = j; break; } }   // Lab 'twocolour': two matches never leave their specials on one square
                     if (at >= 0 && !g.lab.noblasts) born.Add((at, gr.K, gr.Cells.Count >= 5 && !g.lab.noprisms ? 2 : 1));
                 }
-            CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
+            CounterClear(g, gone); if (g.res.Cross) CrackWall(g); var once = g.lab.twocolour ? new HashSet<int>() : null;
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 var hurt = alive || !A.owner || !g.lab.wounded ? null : A.hs.Where(x => IsWounded(g, x)).ToList(); if (hurt != null && hurt.Count == 0) hurt = null; if (hurt != null) h = hurt[0];
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && CanRise(g)).Add("wounded", hurt != null));
-                Matched(g, c, n); WallMatch(g, gr.Cells); SunMatch(g, gr.Cells);
+                Matched(g, c, n); WallMatch(g, Fresh(g, gr.Cells, once)); SunMatch(g, gr.Cells);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1, did = g.dealt;
