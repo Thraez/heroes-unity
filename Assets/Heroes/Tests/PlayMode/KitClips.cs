@@ -106,6 +106,21 @@ namespace Heroes.Tests.PlayMode
                 yield return KitJaws.Bite(boss, rush, false, w, h, "kit_jaws_" + name);
         }
 
+        // ---- Tamsin: her cast, a swap that is kept, a smaller one that is not, and the blast. The others hit four times as hard, so the
+        // short clip holds a swap worth keeping. ----
+        static readonly string[] Fused = { "01234", "02043", "10423", "12340", "00312" };
+        static IEnumerator Count(string clip, bool fast, bool calm)
+        {
+            Action<HeroesGame> next(bool big) => hg =>
+            {
+                var g = hg.Game; Assert.IsTrue(Rules.CanSwap(g), clip + ": the board is busy"); Lay(g, Fused, (1, 10)); if (big) { g.sg[5] = g.sg[20] = 1; g.sg[8] = 2; } foreach (var h in g.team) h.Charge = 0;
+                Assert.IsTrue(hg.TrySwap(6, 11));
+            };
+            yield return Film(clip, "countswap", new[] { 3, 1, 0, 1, 1 }, g => { Lay(g, Turns); foreach (var h in g.team) if (h.Slot != 0) h.Atk *= 4; }, 560, fast, calm, (4, hg => { hg.Game.team[0].Queued = true; hg.Game.queue.Add(0); }), (150, next(true)), (320, next(false)), (450, next(false)));
+        }
+        [UnityTest, Timeout(600000)] public IEnumerator CountKeeps() { yield return Count("kit-count", false, false); }
+        [UnityTest, Timeout(600000)] public IEnumerator CountCalm() { yield return Count("kit-count-calm", false, true); }
+
         // ---- Moss: bars at 85%, 78%, 72% and 60%: a fifth sets off the first only ----
         static IEnumerator Rally(string clip, bool fast, bool calm) => Film(clip, "rallyless", MirelTeam, g => { Lay(g, Turns); double[] at = { 0.85, 0.72, 0, 0.78, 0.6 }; foreach (var h in g.team) h.Charge = h.Need * at[h.Slot]; }, 110, fast, calm, (4, hg => { hg.Game.team[2].Queued = true; hg.Game.queue.Add(2); }));
         [UnityTest, Timeout(600000)] public IEnumerator RallyLess() { yield return Rally("kit-rally", false, false); }

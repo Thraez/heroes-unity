@@ -71,6 +71,18 @@ namespace Heroes.Tests.PlayMode
             LabOn = new[] { "twocolour", "tideheal", "rallyless" },
         };
 
+        // The two heroes of rows 4 to 6 are not in the menus yet, so their whole fights are here, uncut, with their switches on
+        static readonly Spec TamsinTrials = new Spec
+        {
+            Name = "Rime_Tamsin_KitTrials_Win", Boss = 1, Free = new[] { new[] { 0, 3 }, new[] { 1, 1 }, new[] { 2, 0 }, new[] { 3, 1 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 7,
+            LabOn = new[] { "bombonce", "countswap", "bloomown" },
+        };
+        static readonly Spec LinneaTrials = new Spec
+        {
+            Name = "Cinder_Linnea_KitTrials_Win", Boss = 3, Free = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 3 }, new[] { 3, 1 }, new[] { 4, 1 } }, Shrink = false, MaxMoves = 160, Seed = 9,
+            LabOn = new[] { "bombonce", "countswap", "bloomown" },
+        };
+
         [TearDown]
         public void Cleanup()
         {
@@ -123,6 +135,46 @@ namespace Heroes.Tests.PlayMode
             finally { if (hg != null) hg.Seen -= see; }
             Debug.Log("[Soak] kit trials: " + hg.Game.made + " moves, ambushes " + laid + ", second bites " + bites + ", left " + left + ", waves " + waves + ", rallies " + rallies + ", water seen " + water);
             Assert.GreaterOrEqual(hg.Game.made, 5, "several moves"); Assert.Greater(laid, 0, "Oska never bit"); Assert.Greater(water, 0, "Pell's water never showed"); Assert.Greater(waves, 0); Assert.Greater(rallies, 0);
+        }
+
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Fight_Rime_TamsinWithHerSwitches_Win()
+        {
+            int bombs = 0, ends = 0;
+            yield return Watched(TamsinTrials, (g, e) =>
+            {
+                if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "shortfuse") bombs++;
+                if (e.T == "ramp" && e.Str("kind") == "countdown" && e.Str("op") == "end") { ends++; Assert.IsTrue(e.Int("n") >= 9 && e.Int("n") <= 20, "Countdown landed " + e.Int("n")); }
+            });
+            Debug.Log("[Soak] Tamsin: bombs " + bombs + ", counts landed " + ends); Assert.Greater(bombs, 0, "no bomb was left"); Assert.Greater(ends, 0, "Countdown never landed");
+        }
+
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Fight_Cinder_LinneaWithHerSwitch_Win()
+        {
+            int blooms = 0, casts = 0, since = 0;
+            yield return Watched(LinneaTrials, (g, e) =>
+            {
+                if (e.T == "swap" || e.T == "cine") since = 0; if (e.T == "fall") since++;
+                if (e.T == "bloomed") { blooms++; Assert.AreEqual(0, since, "a falling gem spent a bloom"); } if (e.T == "special" && e.Str("kind") == "blossom") casts++;
+            });
+            Debug.Log("[Soak] Linnea: casts " + casts + ", blooms " + blooms); Assert.Greater(casts, 0, "Full Bloom never fired"); Assert.Greater(blooms, 0, "no match bloomed");
+        }
+
+        /// <summary>One whole fight with its events told to <paramref name="see"/> as the game shows them.</summary>
+        static IEnumerator Watched(Spec s, System.Action<Game, GameEvent> see)
+        {
+            HeroesGame hg = null; System.Action<GameEvent> on = e => see(hg.Game, e); var fight = Fight(s);
+            try
+            {
+                while (fight.MoveNext())
+                {
+                    if (hg == null && FxCapture.Game != null && FxCapture.Game.Game != null && (bool)typeof(Lab).GetField(s.LabOn[0]).GetValue(FxCapture.Game.Game.lab)) { hg = FxCapture.Game; hg.Seen += on; }
+                    yield return fight.Current;
+                }
+            }
+            finally { if (hg != null) hg.Seen -= on; }
+            Assert.IsNotNull(hg); Assert.GreaterOrEqual(hg.Game.made, 5, "several moves");
         }
 
         // ---------------------------------------------------------------- one whole fight

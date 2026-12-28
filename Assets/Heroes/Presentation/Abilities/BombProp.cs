@@ -94,7 +94,7 @@ namespace Heroes.Presentation.Abilities
                     // the light of the hit that landed is drawn into it
                     var m = Fx.Motes(Color.white, col); m.count = ElementFx.Bits(14 + Mathf.RoundToInt(12 * t)); m.inward = 210; m.orbit = 140; m.lifeMin = 0.2f; m.lifeMax = 0.34f; m.sizeMin = 16; m.sizeMax = 34; m.real = true; Fx.Emit(FxLayer.Impact, at, m);
                 }
-                fx.Numbers.Pop((whole ? "Kept " : "") + n + "x", at + new Vector2(-150, 34), Color.Lerp(new Color(1f, 0.86f, 0.5f), new Color(1f, 0.5f, 0.16f), t), 58 + 26 * t, ElementFx.Life(1f), 46, 1.7f, FxLayer.Numbers, 0, new Color(0.26f, 0.05f, 0.02f));
+                fx.Numbers.Pop((whole ? "Kept " : "") + n + "x", at + new Vector2(whole ? -270 : -150, 34), Color.Lerp(new Color(1f, 0.86f, 0.5f), new Color(1f, 0.5f, 0.16f), t), 58 + 26 * t, ElementFx.Life(1f), 46, 1.7f, FxLayer.Numbers, 0, new Color(0.26f, 0.05f, 0.02f));
                 HeroesAudio.Play(SoundId.OrbArrive, 0.8f - 0.25f * t, 0.8f);
             }, true), true);
         }

@@ -157,7 +157,7 @@ Halda and Linnea have rules, tests and a first pass of effects, but no menu offe
 ChatGPT reviewed all 20 heroes and proposed changes; the design session checked them against the rules and the owner's logs. The
 owner: "lets try this if you approve", and "also feel free to swap passives and abilities around on different heroes to match their
 rairty and power level etc". The design session approved the list below. "Try" is the word: each one is its own Lab switch, off, with
-an EditMode test, so the owner can compare it with today's version. Only row 3, Ambush, is a default so far.
+an EditMode test, so the owner can compare it with today's version. Only row 3, Ambush, is a default so far. All seven are built.
 
 | # | Hero | Change | Undo it if |
 |---|---|---|---|
@@ -231,11 +231,59 @@ The water ring carries a small Tide gem on its corner, for "also Tide"; a gem th
 
 ### Rows 4, 5 and 6 as built, 28 December
 
+Three more Lab switches under "Trying now", all off: `bombonce`, `countswap`, `bloomown`. The numbers are in `Logic/KitTrials.cs`.
+With the three off the recorded fights are unchanged. Tamsin and Linnea are still hidden in the menus.
+
+**Tamsin, one bomb per attack (`bombonce`).** Short Fuse leaves its bomb once per boss attack, by Anvil's own reset rule.
+- The count starts over when the boss attacks and when the next boss comes. A spent gem looks spent, like Vessa's.
+- Two Tamsins share the one bomb, as two Vessas share one blast. Vessa and Tamsin do not share.
+- A bomb already lying there still goes off with the next swap, also after Tamsin falls.
+
+**Tamsin, best whole swap (`countswap`).** Countdown lands a third of the best whole swap of its three moves.
+- The 9 and 20 are Tamsin's own attacks (her attack with the fight's bonuses), before the boss's weakness, hex or daze. So a swap has to do
+  27 of her attacks to beat the least, and 60 to reach the most. The boss's multipliers count once, when the hit lands.
+- A swap is everything the combo meter adds up: matches, falling gems, blasts, hero piece hits and the combo bonus. Ability hits are left out, because the
+  meter leaves them out and the "why a third" numbers below are match damage only.
+- The swap she casts in is not counted, as its move is not one of her three. The free Double Step swap, each swap in a Rush, Sola's free step and
+  Quill's stashed gem are each a swap of their own. Swapping two heroes' places is not.
+- Countdown never counts itself, nor another Tamsin's. Two Tamsins each keep the swap. It is lost when she falls and when the next boss comes.
+- It goes off early, as before, when it would finish the boss. That is now also checked the moment a swap is kept. Reread copies what really landed.
+- The row under the boss says "Countdown, no swap kept yet", then "Countdown 13x (swap 1)", or "Countdown 9x (the least)" while no swap beat the least.
+  "Kept 13x" pops up beside the bomb as the swap ends.
+
+**Linnea, own swaps (`bloomown`).** Only a match of three on the first step of the player's own swap blooms and spends a bloom.
+- As for Ambush, the free Double Step swap, a swap in a Rush, Quill's stashed gem and a fusion count as own swaps. A fusion spends one only if it also lines up three.
+- Two matches of three from one swap spend two. A match of four or five spends none.
+- Unspent blooms wait while Linnea is down and stay for the next boss, as today. With two Linneas the first one standing pays. Reread copies her hit and no blooms.
+
+**The first chapter's `noblasts`.** It holds back only what matches of four and five leave. Anvil's blast, Short Fuse's bomb and Fathom Drop all work as usual
+with it, so they agree. Fathom Drop leaves no blast of its own. The one fight that has `noblasts` has no hero pieces and no abilities, so it cannot come up there.
+
 **Predictions, written before the bot runs.**
 
 - Row 4: about 4.5 bombs a fight today, about 3 with the switch. Tamsin's team wins about 1 point less.
 - Row 5: Countdown lands at 9 in about 65% of casts and at 20 in about 12%. The win rate stays within 2 points, since today's rule also counts ability hits.
 - Row 6: about 35% of blooms go to own swaps today, all of them with the switch. Used blooms drop from about 2.9 to 2.5 of the 3 a cast gives. Wins stay within 1 point.
+
+**Bots.** 400 fights a row, same seeds, the four bosses in turn.
+
+| Team and switch | Won | Moves in won fights | What the switch did |
+|---|---|---|---|
+| Tamsin's team, off | 97.8% | 14.3 | 10.6 bombs a fight, 2.5 for each boss attack; Countdown lands 10.6 attacks on average, at the least 61.8%, at the most 3.5% |
+| Tamsin's team, one bomb | 96.0% | 17.2 | 4.5 bombs a fight, 0.9 for each boss attack; Countdown 10.4, at the least 66.8%, at the most 3.7% |
+| Tamsin's team, whole swap | 97.8% | 14.3 | 10.7 bombs a fight; Countdown 10.7, at the least 68.1%, at the most 5.7% |
+| Tamsin's team, both | 96.3% | 17.1 | 4.5 bombs a fight; Countdown 10.7, at the least 70.2%, at the most 6.7% |
+| Linnea's team, off | 95.0% | 20.2 | 4.3 of 4.7 blooms used a fight, 32.1% of them on own swaps |
+| Linnea's team, own swaps | 94.3% | 20.1 | 3.7 of 4.7 blooms used a fight, all on own swaps |
+
+A second run of 4000 fights a row gave the same picture: one bomb 2.2 points down and three moves longer, whole swap +0.1, own swaps 0.9 down.
+
+- **One bomb:** the prediction was wrong about today. She leaves 10.6 bombs a fight, not 4.5, because a bomb often clears her gem again. The switch
+  cuts that by more than half and is the only one of the three that costs real strength.
+- **Whole swap:** ordinary swaps do not reach the cap. The weak side is the other end: about 7 casts in 10 land at the least, so for the bots no swap is usually kept.
+  If ability hits counted too, 47.0% would land at the least and 13.3% at the most (same 400 fights, whole swap alone).
+- **Own swaps:** one bloom in five is left over at the end of a fight, against one in ten today. The bots do not hold blooms back or chase them, so they cannot say
+  whether a player passes up better moves to spend one.
 
 ### Details agreed with the table
 
