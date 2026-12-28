@@ -12,14 +12,12 @@ namespace Heroes.Presentation.Abilities
     /// jaws snap there. Then the wait: a fin with a wake circles in front of the boss, drawn from the rules' state each frame, so it
     /// is there exactly while an ambush waits. Second bite: the fin dives, wide jaws come up round the boss and slam shut, and the
     /// hit's number, the shake and the water come with the slam. When the next swap makes no match of four it turns away and sinks.
-    /// Fin and jaws are drawn in code, a stand-in until there is painted art; the water is the painted Tide art. Reduced motion:
+    /// Fin and jaws are painted (oska-fin, oska-jaw-up, oska-jaw-low), the water is the painted Tide art. Reduced motion:
     /// the fin stands still, the jaws appear closed and fade, nothing shakes. Fast effects: the lunge is shorter.
     /// </summary>
     public static class AmbushShark
     {
         const float Line = 1712, Reach = 330;   // the water line in front of the boss's feet, and how far the fin swims to each side
-        static readonly Color Deep = new Color(0.05f, 0.13f, 0.24f), Skin = new Color(0.2f, 0.36f, 0.5f), Pale = new Color(0.55f, 0.76f, 0.9f), Edge = new Color(0.72f, 0.95f, 1f), Tooth = new Color(0.97f, 0.98f, 1f);
-
         static FxItem fin; static Game game; static float finFrom, leaveAt = -1, swim; static int leaveWhy;
         static int biteSlot = -1; static float biteAt, biteWait; static System.Action slamBend;   // the boss bends from the hit, in the stop of the slam
 
@@ -28,7 +26,9 @@ namespace Heroes.Presentation.Abilities
         public static Rect Room = Rect.MinMaxRect(376, 1822, 704, 2160);
         /// <summary>The big jaws' outer edge this frame, play px, or an empty rect when there are none (for the tests).</summary>
         public static Rect JawsAt { get; private set; }
-        const float Clear = 6, OutX = 0.565f, OutY = 0.5f;   // free space kept round the jaws, and their outer edge as shares of their width
+        const float Clear = 6, OutX = 0.565f;   // free space kept round the jaws, and half their painted width as a share of "wide"
+        // the painted halves as shares of their width: how tall each is, and how far each one's middle is from the bite line when they are shut (the big upper tooth stands between the two big lower ones)
+        const float UpTall = 0.389f, LowTall = 0.352f, Shut = 0.119f, OutY = 2 * OutX * (Shut + UpTall / 2);
         static bool Calm => ElementFx.Calm;
         /// <summary>The fin is on screen (for the tests and clips).</summary>
         public static bool FinShown => fin != null && fin.Alive && leaveAt < 0 && HeroesFx.Now >= finFrom;
@@ -56,8 +56,7 @@ namespace Heroes.Presentation.Abilities
             var pool = Kid(me.rt, FxTex.Get(FxShape.Glow), new Vector2(0, -6), new Vector2(330, 84), FxMat.Alpha());
             var wake = Kid(me.rt, FxArt.Pick("tide-splash", 1), new Vector2(-54, 18), new Vector2(150, 100), FxMat.Alpha());
             var body = new GameObject("fin", typeof(RectTransform)); var brt = (RectTransform)body.transform; brt.SetParent(me.rt, false); brt.sizeDelta = Vector2.zero;
-            var glow = ShieldMesh.Make(brt, FxMat.Alpha()); var skin = ShieldMesh.Make(brt, FxMat.Alpha()); glow.build = vh => Fin(vh, 6, true); skin.build = vh => Fin(vh, 0, false);
-            var foam = Kid(me.rt, FxArt.Pick("tide-foam", 1), new Vector2(4, 4), new Vector2(150, 62), FxMat.Alpha());
+            var skin = Kid(brt, FxArt.Get("oska-fin"), Vector2.zero, new Vector2(320, 166), FxMat.Alpha()); skin.rectTransform.pivot = new Vector2(0.5f, 0.05f);   // it stands on its painted water line
             if (!Calm) BandShot.Burst(FxLayer.BoardFx, new Vector2(540, Line + 20), "tide-splash", 0, 230, 0.45f);
             fin.tick = (it, p) =>
             {
@@ -72,26 +71,10 @@ namespace Heroes.Presentation.Abilities
                 }
                 it.rt.anchoredPosition = new Vector2(540 + side * Reach, Line - 16 * near); float dir = calm || near >= 0 ? 1 : -1;
                 it.rt.localScale = new Vector3(dir * size, size, 1);
-                brt.anchoredPosition = new Vector2(0, -150 * (1 - up)); brt.localRotation = Quaternion.Euler(0, 0, calm ? 0 : 4 * Mathf.Sin(t * 5));
-                float under = Mathf.Clamp01(up); glow.color = new Color(1, 1, 1, a * under); skin.color = new Color(1, 1, 1, a * Ease.Win(under, 0.15f, 0.5f));
-                pool.color = new Color(0.03f, 0.2f, 0.42f, 0.75f * a); foam.color = new Color(1, 1, 1, 0.95f * a); wake.color = new Color(1, 1, 1, 0.9f * a * under);
-                foam.rectTransform.localScale = Vector3.one * (calm ? 1 : 1 + 0.06f * Mathf.Sin(t * 7));
+                brt.localScale = new Vector3(1, Mathf.Max(0.001f, up), 1); brt.localRotation = Quaternion.Euler(0, 0, calm ? 0 : 3 * Mathf.Sin(t * 5));
+                float under = Mathf.Clamp01(up); skin.color = new Color(1, 1, 1, a);
+                pool.color = new Color(0.03f, 0.2f, 0.42f, 0.75f * a); wake.color = new Color(1, 1, 1, 0.9f * a * under);
             };
-        }
-
-        // A dorsal fin 140 high that swims to the right: the front edge curves back, the rear one is hollow. grow: the light rim round it.
-        static void Fin(VertexHelper vh, float grow, bool rim)
-        {
-            const int N = 12; const float H = 140;
-            for (int i = 0; i <= N; i++)
-            {
-                float t = i / (float)N, y = t * H + (i == N ? grow : 0);
-                float lead = Mathf.Lerp(66, -34, Mathf.Pow(t, 1.45f)) + grow, trail = Mathf.Min(Mathf.Lerp(-46, -44, t) + 30 * Mathf.Sin(Mathf.PI * t) - grow, lead);
-                float mid = Mathf.Lerp(trail, lead, 0.55f); var dark = Color.Lerp(Deep, Skin, t * 0.7f); var body = Color.Lerp(Skin, Pale, 0.25f + 0.3f * t);
-                vh.AddVert(new Vector3(trail, y), rim ? Edge : dark, Vector4.zero); vh.AddVert(new Vector3(mid, y), rim ? Edge : body, Vector4.zero); vh.AddVert(new Vector3(lead, y), rim ? Edge : Color.Lerp(body, Pale, 0.5f), Vector4.zero);
-                if (i == 0) continue;
-                int v = i * 3; for (int c = 0; c < 2; c++) { vh.AddTriangle(v - 3 + c, v + c, v + c + 1); vh.AddTriangle(v - 3 + c, v + c + 1, v - 2 + c); }
-            }
         }
 
         // ------------------------------------------------------------------ the bites
@@ -146,43 +129,21 @@ namespace Heroes.Presentation.Abilities
             // the middle of the space, as near the boss's own middle line as the boxes let it be
             float half = wide * OutX * Squash + Clear; var at = new Vector2(Mathf.Clamp(540, room.xMin + half, room.xMax - half), big ? room.center.y : room.center.y - 20);
             float gape = Mathf.Min(wide * 0.3f, room.height * 0.5f - Clear - wide * OutY);
-            var grp = S.Group(FxLayer.Impact, at, life, null, delay, true); var up = ShieldMesh.Make(grp.rt, FxMat.Alpha()); var low = ShieldMesh.Make(grp.rt, FxMat.Alpha());
-            up.build = vh => Jaw(vh, wide, 1); low.build = vh => Jaw(vh, wide, -1);
+            var grp = S.Group(FxLayer.Impact, at, life, null, delay, true); float art = 2 * OutX * wide;
+            var low = Kid(grp.rt, FxArt.Get("oska-jaw-low"), Vector2.zero, new Vector2(art, art * LowTall), FxMat.Alpha()); var up = Kid(grp.rt, FxArt.Get("oska-jaw-up"), Vector2.zero, new Vector2(art, art * UpTall), FxMat.Alpha());
             grp.tick = (it, p) =>
             {
                 float t = it.age, shut = calm ? 1 : Ease.InCubic(Ease.Win(t, open * (big ? 0.84f : 0.72f), open)), grow = calm ? 1 : Ease.OutCubic(Ease.Win(t, 0, open * 0.4f));
-                float gap = Mathf.Lerp(gape * grow, -wide * 0.24f, shut), a = Ease.Win(t, 0, calm ? 0.1f : open * 0.15f) * (1 - Ease.Win(t, open + after * 0.45f, life));
+                float gap = Mathf.Lerp(gape * grow, 0, shut), a = Ease.Win(t, 0, calm ? 0.1f : open * 0.15f) * (1 - Ease.Win(t, open + after * 0.45f, life));
                 float hit = t >= open && !calm ? 1 - Ease.Win(t, open, open + 0.16f) : 0;   // the slam: flatter and wider, then back
                 var c = new Color(1, 1, 1, a); up.color = low.color = c;
-                up.rectTransform.anchoredPosition = new Vector2(0, gap); low.rectTransform.anchoredPosition = new Vector2(0, -gap);
+                up.rectTransform.anchoredPosition = new Vector2(0, gap + art * Shut); low.rectTransform.anchoredPosition = new Vector2(0, -gap - art * Shut);
                 float size = 0.35f + 0.65f * grow, sx = size * (1 + (Squash - 1) * hit), sy = size * (1 - 0.14f * hit), tall = (gap + wide * OutY) * sy;
                 it.rt.localScale = new Vector3(sx, sy, 1);
                 // the big jaws come up from the foot of the space
                 var pos = at + (big ? Vector2.down * (gape + wide * OutY) * (1 - size) : Vector2.zero); it.rt.anchoredPosition = pos;
                 if (big) JawsAt = a <= 0 ? default : new Rect(pos.x - wide * OutX * sx, pos.y - tall, 2 * wide * OutX * sx, 2 * tall);
             };
-        }
-
-        // One jaw: a curved band of dark gum with a pale lip, and teeth that stand on its hollow side. side: 1 upper, -1 lower.
-        static void Jaw(VertexHelper vh, float wide, int side)
-        {
-            const int N = 24; float half = wide * 0.5f, high = wide * 0.36f, thick = wide * 0.11f;
-            Vector2 P(float u) => new Vector2(Mathf.Sin(u * Mathf.PI * 0.5f) * half, side * (Mathf.Cos(u * Mathf.PI * 0.5f) * high + wide * 0.015f));
-            for (int i = 0; i <= N; i++)
-            {
-                float u = 2f * i / N - 1; var p = P(u); float th = thick * (0.35f + 0.65f * Mathf.Cos(u * Mathf.PI * 0.45f)); var o = p.normalized;
-                vh.AddVert(p, new Color(0.42f, 0.1f, 0.2f), Vector4.zero); vh.AddVert(p + o * th * 0.45f, Skin, Vector4.zero); vh.AddVert(p + o * th, Deep, Vector4.zero); vh.AddVert(p + o * (th + wide * 0.014f), Edge, Vector4.zero);
-                if (i == 0) continue;
-                int v = i * 4; for (int c = 0; c < 3; c++) { vh.AddTriangle(v - 4 + c, v - 3 + c, v + 1 + c); vh.AddTriangle(v - 4 + c, v + 1 + c, v + c); }
-            }
-            const int T = 9;
-            for (int i = 0; i < T; i++)
-            {
-                // the two rows stand half a tooth apart, so they close into each other
-                float u = (i + (side > 0 ? 0.5f : 0.25f)) / T * 2 - 1; u = Mathf.Clamp(u, -0.92f, 0.92f); float w = 0.085f, len = wide * (0.2f - 0.1f * Mathf.Abs(u));
-                var a = P(u - w); var b = P(u + w); var tip = P(u) * 0.96f + Vector2.down * side * len; int v = vh.currentVertCount;
-                vh.AddVert(a, new Color(0.7f, 0.82f, 0.9f), Vector4.zero); vh.AddVert(b, Tooth, Vector4.zero); vh.AddVert(tip, Tooth, Vector4.zero); vh.AddTriangle(v, v + 1, v + 2);
-            }
         }
 
         static Image Kid(RectTransform parent, Sprite sp, Vector2 pos, Vector2 size, Material mat)
