@@ -18,6 +18,19 @@ namespace Heroes.Logic
         const string NetText = "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns.";
         const string TideText = "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. Each match that makes right away heals #rest% more. A column with a frozen gem, a shell or a lock stays still.";
 
+        /// <summary>Lab 'ambush': Oska's two bites, in attacks.</summary>
+        public static double AmbushBite = 1, AmbushBig = 3;
+        /// <summary>The match size on the player's next swap that brings the second bite.</summary>
+        public static int AmbushMatch = 4;
+        public const string AmbushHero = "Oska Deepfang";
+        /// <summary>Oska's piece power under Lab 'ambush'. It takes the place of his default and of Dive; a picked Hook stays Hook.</summary>
+        public static readonly PiecePowerDef Ambush = new PiecePowerDef("ambush", "Ambush", false, "When I am cleared, I bite the boss. If your next swap makes a match of four or more, I bite again, much harder.");
+
+        /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
+        /// default). Null when the default stays.</summary>
+        public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
+            lab != null && lab.ambush && hero == AmbushHero && (pick == null || pick.Key == "dive") ? Ambush : pick;
+
         /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
         public static SpDef Sp(SpDef s, Lab lab)
         {
@@ -50,6 +63,39 @@ namespace Heroes.Logic
                 if (!before.Exists(b => b.K == x.K && was.SetEquals(b.Cells))) n++;
             }
             return n;
+        }
+
+        // ---- Lab 'ambush' (Oska). Every clearing of his piece while he stands bites once and leaves one shark waiting; a second
+        // clearing bites again and the same shark goes on waiting. The player's next swap decides: a match of four or more in the
+        // first step after it brings the big bite, anything else sends the shark away. ----
+
+        /// <summary>Oska's shark waits for the player's next swap (this slot's; with two of him each has his own).</summary>
+        public static bool AmbushWaits(Game g, int slot) => g != null && slot >= 0 && (g.hpAmbush & 1 << slot) != 0;
+
+        static void AmbushLay(Game g, int j, int s)
+        {
+            bool fresh = !AmbushWaits(g, s); g.hpAmbush |= 1 << s;   // laid before the bite, so a bite that beats the boss takes it away again
+            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBite, g.team[s].C, false, s);
+        }
+        // The player's swap has made its first matches (groups, after Longshot) or none at all (null).
+        static void AmbushSwap(Game g, List<Group> groups)
+        {
+            if (g.hpAmbush == 0) return;
+            Group top = null; if (groups != null) foreach (var x in groups) if (x.Cells.Count >= KitTrials.AmbushMatch && (top == null || x.Cells.Count > top.Cells.Count)) top = x;
+            for (int s = 0; s < g.team.Length && !g.over; s++)
+            {
+                if (!AmbushWaits(g, s)) continue;
+                if (top == null) { AmbushGone(g, s, "swap"); continue; }
+                g.hpAmbush &= ~(1 << s); g.hpFires[s]++;
+                Ev(g, Hp("ambush").Add("what", "bite").Add("slot", s).Add("n", top.Cells.Count).Add("cells", new List<int>(top.Cells)));
+                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBig, g.team[s].C, true, s);
+            }
+        }
+        // why: "swap" (the next swap made no match of four), "fell" (Oska fell) or "boss" (the next boss is here).
+        static void AmbushGone(Game g, int s, string why)
+        {
+            if (!AmbushWaits(g, s)) return;
+            g.hpAmbush &= ~(1 << s); Ev(g, Hp("ambush").Add("what", why).Add("slot", s));
         }
     }
 }

@@ -51,6 +51,8 @@ namespace Heroes.Presentation
                 "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Damage no longer stops Whiteout", "Swap gems across the Rime Warden's wall of ice to stop Whiteout.") },
             { "rallyless", new Line("Moss: smaller Rally", "Rally fills " + Pct(KitTrials.RallyLess) + " of every other hero's bar, not 30%.",
                 "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%") },
+            { "ambush", new Line("Oska: Ambush", "Oska's gem bites when cleared. If your next swap makes a match of four or more, he bites again, " + KitTrials.AmbushBig + " times as hard.",
+                "Oska: Ambush", "Ambush in place of Hook and Dive") },
             { "tideheal", new Line("Mirel: matches heal", "High Tide heals " + Pct(KitTrials.TideHeal) + " more for each match its row makes. Pell's Cast Net stops doing that.",
                 "Mirel: matches heal", "High Tide heals for its matches") },
             { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",

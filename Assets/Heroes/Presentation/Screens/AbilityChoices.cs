@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         public static AbilityPick[] Picks(SettingsStore s) => s == null ? new AbilityPick[0] : Picks(h => s.GetString(HeroesSettings.AbilityKey(h)));
 
         /// <summary>The Lab switches that change a hero's kit (KitTrials), as they stand now: what the menus describe a hero with.</summary>
-        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal") };
+        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal"), ambush = s.GetBool("ambush") };
 
         /// <summary>The hero's entry in the rules data, or null.</summary>
         public static HeroDef DefaultOf(string hero)
@@ -56,7 +56,7 @@ namespace Heroes.Presentation
         }
         /// <summary>The power a hero's piece has in the next fight: the one picked in the Lab, else the one in the data. Null for none.</summary>
         public static PiecePowerDef PieceOf(string hero, SettingsStore s) =>
-            (s != null && Data.PieceOptions.ContainsKey(hero ?? "") ? Data.PieceOption(hero, s.GetString(HeroesSettings.PieceKey(hero))) : null) ?? Data.PiecePowerOf(hero);
+            KitTrials.Piece(hero, s != null && Data.PieceOptions.ContainsKey(hero ?? "") ? Data.PieceOption(hero, s.GetString(HeroesSettings.PieceKey(hero))) : null, KitLab(s)) ?? Data.PiecePowerOf(hero);
 
         static bool IsPiece(string key) => key != null && key.StartsWith(HeroesSettings.PiecePrefix, StringComparison.Ordinal);
         /// <summary>DefaultLabel by setting key, for either switch.</summary>
@@ -68,7 +68,7 @@ namespace Heroes.Presentation
         public static string DescribeOf(string key, string id, Lab lab = null)
         {
             string hero = HeroOfKey(key); if (!IsPiece(key)) return Describe(hero, id, lab);
-            var p = Data.PieceOption(hero, id) ?? Data.PiecePowerOf(hero); return p == null ? "" : p.Name + ": " + p.Text;
+            var p = KitTrials.Piece(hero, Data.PieceOption(hero, id), lab) ?? Data.PiecePowerOf(hero); return p == null ? "" : p.Name + ": " + p.Text;
         }
 
         /// <summary>The name of the choice that keeps the hero's own ability: its ability name, marked as the default.</summary>

@@ -114,6 +114,7 @@ namespace Heroes.Logic.Bots
                 int j = Rules.PowerOf(h)?.Key == "stonefall" && Rules.HeroPieceOn(g, h.Slot) ? Rules.HeroCell(g, h.Slot) : -1; if (j < 0 || gone[j]) continue;
                 for (int b = j + Gemc; b < gone.Length; b += Gemc) if (gone[b]) s += 2;   // Stonefall: he drops a row for each
             }
+            if (g.hpAmbush != 0 && groups.Any(x => x.Cells.Count >= KitTrials.AmbushMatch)) s += 24;   // Lab 'ambush': the big bite, three attacks
             return Math.Max(-4, s + 2 * chained.Count);
         }
         static readonly int[] PushSize = { 0, 0, 0, 1, 2, 3, 3 };

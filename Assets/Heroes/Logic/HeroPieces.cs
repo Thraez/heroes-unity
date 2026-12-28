@@ -112,6 +112,7 @@ namespace Heroes.Logic
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
             Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b); Trade(g.hpLow, a, b); Trade(g.hpLowMove, a, b);
+            bool wa = AmbushWaits(g, a), wb = AmbushWaits(g, b); g.hpAmbush = g.hpAmbush & ~(1 << a | 1 << b) | (wa ? 1 << b : 0) | (wb ? 1 << a : 0);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
@@ -257,6 +258,7 @@ namespace Heroes.Logic
                 else if (key == "scythe") { var cut = g.res.Cut ?? new List<int>(); Ev(g, PowerEvent(g, j, s, key).Add("cells", cut).Add("ks", cut.ConvertAll(b => g.gems[b]))); }
                 else if (key == "ditto") { Ditto(g, j, s); if (g.over) return; }
                 else if (key == "hook") Hook(g, gone, j, s);
+                else if (key == "ambush") { AmbushLay(g, j, s); if (g.over) return; }
                 else if (key == "moth") (g.res.Moths ??= new List<(int, int)>()).Add((j, s));   // it flies after the fall
                 else if (key == "afterimage")
                 {

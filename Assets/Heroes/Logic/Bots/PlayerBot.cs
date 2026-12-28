@@ -165,11 +165,15 @@ namespace Heroes.Logic.Bots
             return v + Ahead * Offers(g);
         }
 
+        // Lab 'ambush': what the waiting shark's bite would do.
+        static double Bite(Game g, Hero h) => h.Atk * g.atkMul * KitTrials.AmbushBig * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
+
         // Hero pieces: what a piece is worth where it stands, for the moves after this one. Only the powers that pay for a good
         // place are here; everything a power does in the move itself is already in the numbers above.
         static double Pieces(Game g)
         {
             double v = 0;
+            foreach (var h in g.team) if (Rules.AmbushWaits(g, h.Slot)) v += 0.2 * Bite(g, h);   // and more when a match of four is on offer, see Offers
             foreach (var h in g.team)
             {
                 string key = Rules.PowerOf(h)?.Key; if (key == null || !Rules.HeroPieceOn(g, h.Slot)) continue;
@@ -186,20 +190,21 @@ namespace Heroes.Logic.Bots
         // The best plain sight of the next move: the match or fusion the board offers now, before anything falls.
         static double Offers(Game g)
         {
-            double best = 0; var G = g.gems;
+            double best = 0; var G = g.gems; double bite = 0; if (g.hpAmbush != 0) foreach (var h in g.team) if (Rules.AmbushWaits(g, h.Slot)) bite += Bite(g, h);
             for (int j = 0; j < G.Length; j++)
                 for (int q = 0; q < 2; q++)
                 {
                     int b = q == 0 ? j + 1 : j + Gemc; if (b >= G.Length || (q == 0 && b % Gemc == 0) || (G[j] == G[b] && g.sg[j] == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, b)) continue;
-                    double v = 0;
+                    double v = 0; bool four = false;
                     int t = G[j]; G[j] = G[b]; G[b] = t; t = g.sg[j]; g.sg[j] = g.sg[b]; g.sg[b] = t;
                     foreach (var x in Rules.FindGroups(g))
                     {
                         int n = x.Cells.Count, m = n >= 5 ? 3 : n == 4 ? 2 : 1; double pay = 0;
                         foreach (var h in g.team) if (h.C == x.K && h.Hp > 0) pay = Math.Max(pay, h.Atk * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1) + Worth(g, h) / h.Need);
-                        v += pay * m + (n >= 5 ? Prism : n == 4 ? Blast : 0); foreach (int i in x.Cells) if (g.sg[i] != 0) v += 120;
+                        four |= n >= KitTrials.AmbushMatch; v += pay * m + (n >= 5 ? Prism : n == 4 ? Blast : 0); foreach (int i in x.Cells) if (g.sg[i] != 0) v += 120;
                     }
                     t = G[j]; G[j] = G[b]; G[b] = t; t = g.sg[j]; g.sg[j] = g.sg[b]; g.sg[b] = t;
+                    if (four) v += bite;
                     if (v > best) best = v;
                 }
             return best;

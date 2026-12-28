@@ -57,7 +57,7 @@ namespace Heroes.Logic
                 var D0 = Data.Heroes[c][pick];
                 if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
                 PiecePowerDef pw = null; if (o.Pieces != null) foreach (var x in o.Pieces) if (x != null && x.Hero == D0.Name) { pw = PieceOption(x.Hero, x.Key); break; }
-                D0 = KitTrials.Of(D0, lab);   // the kit changes being tried, by Lab switch
+                pw = KitTrials.Piece(D0.Name, pw, lab); D0 = KitTrials.Of(D0, lab);   // the kit changes being tried, by Lab switch
                 var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Start = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp, Power = pw };
             }
@@ -108,6 +108,7 @@ namespace Heroes.Logic
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
             PotOut(g);
+            for (int s = 0; s < g.team.Length; s++) AmbushGone(g, s, "boss");   // the shark waited for this boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -527,7 +528,7 @@ namespace Heroes.Logic
             if (g.lab.wants && d > 0) g.hurtNow.Add(h.Slot);
             if (h.Hp <= 0)
             {
-                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot)); AmbushGone(g, h.Slot, "fell");
                 foreach (var r in g.ramps.ToList()) if (r.H == h) { g.ramps.Remove(r); Ev(g, E("ramp").Add("op", "lost").Add("kind", r.Kind).Add("c", r.C).Add("slot", h.Slot).Add("n", r.N)); }
                 if (Living(g).Count == 0) EndFight(g, false);
                 else if (g.res == null) EnsurePlay(g);
@@ -1418,6 +1419,7 @@ namespace Heroes.Logic
             if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
+                if (g.res.Chain == 0 && g.res.A >= 0 && g.moveOpen) AmbushSwap(g, null);   // a move without a match spends the ambush, a free step does not
                 ComboEnd(g); if (g.over) return;
                 // the move that beats a boss in a run does not tick the next one: each boss gets its full opening wait (the owner, 18 Dec)
                 if (g.res.Swap && g.moveStage == g.stage) g.pendTick++;
@@ -1592,6 +1594,7 @@ namespace Heroes.Logic
                 if (CanRise(g) && !g.lab.swapcredit && A.owner) { var down = A.hs.Where(x => x.Hp <= 0 && !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); }
                 if (g.over) return;
             }
+            if (chain == 1 && g.res.A >= 0) { AmbushSwap(g, groups); if (g.over) return; }   // before his piece can lay a new one below
             if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams, groups, g.lab.specialcombo ? hit : null); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {

@@ -175,12 +175,12 @@ namespace Heroes.Logic
         public static readonly Dictionary<string, PiecePowerDef[]> PieceOptions = new Dictionary<string, PiecePowerDef[]> {
             { "Wren Gloamweaver", new[] { new PiecePowerDef("moth", "Moth", false, "When I am cleared, I wait for the gems to land, then set off the nearest free blast."), ThreadPower } },
             { "Mirel Tidecall", new[] { new PiecePowerDef("spring", "Spring", true, "A match through me or beside me heals standing heroes 2% of their health.") } },
-            { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") } },
+            { "Oska Deepfang", new[] { new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me."), new PiecePowerDef("hook", "Hook", false, "When I am cleared, up to two nearby plain Tide gems move next to where I was.") } },   // Hook: to hold against Lab 'ambush'
         };
         public static PiecePowerDef PieceOption(string hero, string key)
         {
             if (hero != null && PieceOptions.TryGetValue(hero, out var l)) foreach (var p in l) if (p.Key == key) return p;
-            return null;
+            return KitTrials.Ambush.Key == key && hero == KitTrials.AmbushHero ? KitTrials.Ambush : null;   // a play log of a fight with Lab 'ambush' names it
         }
         public static int DiveRows = 2, DiveGems = 2;   // Dive: the rows he has to fall in one move, and the gems he breaks
         // Longshot: whether one cast may grow more than one match of four into a five, which leaves a prism.
@@ -336,6 +336,7 @@ namespace Heroes.Logic
             new SwitchDef("spread", "Spreading embers", "Spreading embers: the Cinder Swarm lights 2 embers on the first attack of every Wildfire cycle, and every move the fire spreads to a gem next to an ember; a spark shows where it goes next. A match next to an ember puts it out, and so does clearing its gem. When Wildfire lands it takes a share of every hero's health for each ember left, shown on its intent. With no ember left it fizzles and the swarm is dazed. Damage no longer stops Wildfire, and a full Daze meter only holds it back. Only the Cinder Swarm; works without Boss pieces"),
             new SwitchDef("icewall", "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Each layer left costs the target two thirds of its full health. While the wall stands it chills no gems. Damage no longer stops Whiteout, and a full Daze meter only holds it back. Takes the place of Boss counter on this boss"),
             new SwitchDef("rallyless", "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%"),
+            new SwitchDef("ambush", "Oska: Ambush", "Ambush: Oska's gem bites the boss for 1 attack when it is cleared. If your next swap makes a match of four or more, a second bite hits for 3. It replaces Hook and Dive; pick Hook under Abilities to compare. Needs Hero pieces"),
             new SwitchDef("tideheal", "Mirel: matches heal", "High Tide heals for its matches: Mirel's High Tide heals standing heroes 3% more for each match the rising row makes right away. Pell's Cast Net no longer does and keeps its flat heal"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only the first matches through either swapped gem charge bars, and later chain links don't. To make up for it, every bar needs 40% less charge"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 heroes, and colours may repeat. Standing heroes of one colour share its damage and charge. Matches of a colour nobody has make a random hero hit, with no charge"),
