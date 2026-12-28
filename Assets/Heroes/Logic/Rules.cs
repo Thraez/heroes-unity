@@ -1098,7 +1098,7 @@ namespace Heroes.Logic
                     if (n >= 3 && !g.over && g.stage == stage) { if (n == 3) g.finishers++; double sumAtk = 0; foreach (var m in tu.M) sumAtk += m.H.Atk; HitBoss(g, TeamupFinisher * (n == 3 ? sumAtk : h.Atk), h.C, true, h.Slot, true); }
                 }
             }
-            if (g.lab.@break && !g.over) AddBreak(g, g.boss.BrkMax * BrkAb);
+            if (g.lab.@break && !g.over && g.stage == stage) AddBreak(g, g.boss.BrkMax * BrkAb);   // a cast that beat a boss dazes no part of the next
             if (s.Kind == "siphon") { flat = d * s.Pow; log.Flat = flat; HealAll(g, x => flat, "heal"); }
             KilnEarly(g);
         }

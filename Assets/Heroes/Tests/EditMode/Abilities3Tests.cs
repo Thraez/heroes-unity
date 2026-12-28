@@ -201,6 +201,14 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ACastThatBeatsABossLeavesTheNextOnesDazeEmpty()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Bosses = new[] { 0, 1 }, Team = Enumerable.Range(0, 5).Select(i => TeamPick.Pair(i, Team[i])).ToArray(), Mode = "moves", Lab = Lab.Parse("tapfire,break,freepick"), Contracts = new string[0] });
+            Set(g, Still); g.team[0].Sp = AbilitySets.VariantOf("Vessa Coalheart", "nuke").sp.Clone(); g.boss.Hp = 1; Cast(g, 0); Settle(g);
+            Assert.AreEqual(1, g.stage, "the cast beats the first boss"); Assert.AreEqual(0, g.boss.Brk, 1e-9, "the next boss starts with an empty Daze meter");
+        }
+
+        [Test]
         public void RereadRepeatsTheLastAllysAbility()
         {
             var g = New(); Set(g, Still); var q = g.team[4]; double own = JsMath.Round(8 * q.Atk * g.atkMul), was = g.dealt;
