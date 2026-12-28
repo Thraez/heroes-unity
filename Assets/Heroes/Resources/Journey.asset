@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.JourneyData
   chapters:
   - {fileID: 11400000, guid: 3721ecf9d3e30cb41a7d557c663cd569, type: 2}
+  - {fileID: 11400000, guid: d914398ba0230344491c446de73446a1, type: 2}
   starters:
   - pyra-flint
   - pell-shoreling
@@ -21,13 +22,13 @@ MonoBehaviour:
   - dawn-kestrel
   - vey-duskling
   starSteps:
-  - stars: 20
-    hero: brann-ashward
   - stars: 28
+    hero: brann-ashward
+  - stars: 41
     hero: garro-sunhammer
-  - stars: 36
+  - stars: 47
     hero: ione-duskward
-  - stars: 44
-    hero: halda-fathombell
   - stars: 52
+    hero: halda-fathombell
+  - stars: 56
     hero: linnea-firstbloom

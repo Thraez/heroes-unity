@@ -90,7 +90,7 @@ namespace Heroes.Tests.EditMode
             var c = JourneyData.CreateWithCodeDefaults(); string fights = string.Join(",", c.chapters[0].fights.Select(f => "\"" + f.id + "\":{\"stars\":2,\"moves\":20}"));
             PlayerPrefs.SetString(Pre + ChapterProgress.Pref, "{\"fights\":{" + fights + "},\"shown\":[\"teach.matches\"],\"team\":[1,1,1,1,1]}");
             var p = new ChapterProgress(() => c, Pre); Assert.AreEqual(20, p.StarsOf(0)); Assert.AreEqual(4, p.Owned.PendingFight);
-            CollectionAssert.AreEqual(new[] { 0, 1, 0, 1, 0 }, p.Team, "Mirel and Sola joined, the other places are Commons until the choice"); Assert.IsTrue(p.Owned.Has("brann-ashward"), "20 stars");
+            CollectionAssert.AreEqual(new[] { 0, 1, 0, 1, 0 }, p.Team, "Mirel and Sola joined, the other places are Commons until the choice"); Assert.AreEqual("brann-ashward", p.NextStep.hero, "20 stars bring no Legendary yet");
             p.Choose(Wren); CollectionAssert.AreEqual(new[] { 0, 1, 0, 1, 1 }, p.Team);
         }
 

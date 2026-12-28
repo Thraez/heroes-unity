@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Heroes.Presentation
@@ -31,7 +32,7 @@ namespace Heroes.Presentation
             get
             {
                 if (cached == null) cached = Resources.Load<JourneyData>("Journey");
-                if (cached == null || cached.chapters.Count == 0 || cached.chapters.Contains(null)) cached = Of(ChapterData.I);
+                if (cached == null || cached.chapters.Count == 0 || cached.chapters.Contains(null)) cached = CreateWithCodeDefaults();
                 return cached;
             }
             set => cached = value;
@@ -44,13 +45,13 @@ namespace Heroes.Presentation
             var j = CreateInstance<JourneyData>(); j.hideFlags = HideFlags.DontSave; j.chapters = new List<ChapterData>(chapters); return j;
         }
 
-        public static JourneyData CreateWithCodeDefaults() => Of(ChapterData.CreateWithCodeDefaults());
+        public static JourneyData CreateWithCodeDefaults() => Of(Enumerable.Range(0, ChapterData.CodeChapters).Select(n => ChapterData.CreateWithCodeDefaults(n)).ToArray());
 
         public static string[] CodeStarters() => new[] { "pyra-flint", "pell-shoreling", "moss-tender", "dawn-kestrel", "vey-duskling" };
         public static List<StarStep> CodeSteps() => new List<StarStep>
         {
-            new StarStep { stars = 20, hero = "brann-ashward" }, new StarStep { stars = 28, hero = "garro-sunhammer" }, new StarStep { stars = 36, hero = "ione-duskward" },
-            new StarStep { stars = 44, hero = "halda-fathombell" }, new StarStep { stars = 52, hero = "linnea-firstbloom" },
+            new StarStep { stars = 28, hero = "brann-ashward" }, new StarStep { stars = 41, hero = "garro-sunhammer" }, new StarStep { stars = 47, hero = "ione-duskward" },
+            new StarStep { stars = 52, hero = "halda-fathombell" }, new StarStep { stars = 56, hero = "linnea-firstbloom" },
         };
 
         // ---------------------------------------------------------------- the fights as one list

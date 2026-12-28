@@ -41,7 +41,7 @@ MonoBehaviour:
     firstSeed: 5
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 18
+    starMoves: 17
     hideTrait: 1
     hard: 0
     joins: []
@@ -139,7 +139,7 @@ MonoBehaviour:
     point: piece
     bosses:
     - boss: 3
-      hp: 4800
+      hp: 4300
       dmg: 1.6
       pattern:
       - strike
@@ -157,10 +157,10 @@ MonoBehaviour:
     - nomega
     - nochill
     contract: 
-    firstSeed: 1
+    firstSeed: 16
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 19
+    starMoves: 20
     hideTrait: 1
     hard: 0
     joins:
@@ -175,7 +175,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 6400
-      dmg: 3
+      dmg: 3.5
       pattern:
       - strike
       - sweep
@@ -195,7 +195,7 @@ MonoBehaviour:
     firstSeed: 0
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 17
+    starMoves: 16
     hideTrait: 0
     hard: 0
     joins: []
@@ -207,7 +207,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 7800
-      dmg: 4
+      dmg: 4.8
       pattern:
       - strike
       - sweep
@@ -227,7 +227,7 @@ MonoBehaviour:
     firstSeed: 0
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 17
+    starMoves: 18
     hideTrait: 0
     hard: 0
     joins: []
@@ -239,7 +239,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 7600
-      dmg: 6.5
+      dmg: 5.7
       pattern:
       - strike
       - sweep
@@ -273,7 +273,7 @@ MonoBehaviour:
     bosses:
     - boss: 1
       hp: 7600
-      dmg: 7
+      dmg: 5.7
       pattern:
       - strike
       - sweep
@@ -295,7 +295,7 @@ MonoBehaviour:
     firstSeed: 0
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 20
+    starMoves: 19
     hideTrait: 0
     hard: 0
     joins: []
@@ -306,14 +306,14 @@ MonoBehaviour:
     point: 
     bosses:
     - boss: 0
-      hp: 3700
-      dmg: 11.5
+      hp: 3200
+      dmg: 12
       pattern:
       - strike
       - sweep
     - boss: 1
-      hp: 4000
-      dmg: 11.5
+      hp: 3400
+      dmg: 12
       pattern:
       - strike
       - sweep
@@ -335,7 +335,7 @@ MonoBehaviour:
     firstSeed: 0
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 25
+    starMoves: 22
     hideTrait: 0
     hard: 1
     joins:

@@ -18,17 +18,30 @@ namespace Heroes.Tests.EditMode
 {
     public class ChapterReport
     {
-        static ChapterData Chapter() => Environment.GetEnvironmentVariable("CHAPTER_CODE") == "1" ? ChapterData.CreateWithCodeDefaults() : ChapterData.I;
+        static JourneyData Chapter() => Environment.GetEnvironmentVariable("CHAPTER_CODE") == "1" ? JourneyData.CreateWithCodeDefaults() : JourneyData.I;
         static double Q(List<double> l, double p) { if (l.Count == 0) return 0; l.Sort(); return l[Math.Min(l.Count - 1, (int)(p * l.Count))]; }
         static string F(double v) => v.ToString("0", CultureInfo.InvariantCulture);
 
-        /// <summary>A legal team (one hero per colour within the budget), the same for a seed.</summary>
-        static TeamPick[] AnyTeam(int seed)
+        /// <summary>What the player has at the door of a fight on a first run, for each of the three ways the first choice of a Rare can go. The bot's own mean is about 2.2 stars a fight.</summary>
+        static Owned[] AtTheDoor(JourneyData j, int fight)
         {
-            var r = new Rng(seed * 31 + 5); int[] t;
-            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * Data.Heroes[i].Length); } while (DailyFight.Cost(t) > Data.Budget);
-            return TeamPick.Picks(t);
+            const double each = 2.2; var rares = new[] { "vessa-coalheart", "thorne-mossback", "wren-gloamweaver" };
+            return rares.Select(first =>
+            {
+                var choice = new Dictionary<string, string>();
+                while (true)
+                {
+                    var o = Ownership.Of(j, i => i < fight ? (int)(each * (i + 1)) - (int)(each * i) : 0, id => choice.TryGetValue(id, out var s) ? s : null); if (o.PendingFight < 0) return o;
+                    choice[j.Fights[o.PendingFight].id] = new[] { first }.Concat(rares).First(o.Pending.Contains);
+                }
+            }).ToArray();
         }
+
+        static IEnumerable<int> Has(Owned o, int c) => Enumerable.Range(0, Data.Offered(c)).Where(i => o.Has(c, i));
+        /// <summary>One hero per colour out of what the player has, the same for a seed.</summary>
+        static TeamPick[] AnyTeam(Owned o, int seed) { var r = new Rng(seed * 31 + 5); return TeamPick.Picks(Enumerable.Range(0, 5).Select(c => { var l = Has(o, c).ToArray(); return l[(int)(r.Next() * l.Length)]; }).ToArray()); }
+        /// <summary>The rarest hero the player has in every colour.</summary>
+        static TeamPick[] Dearest(Owned o) => TeamPick.Picks(Enumerable.Range(0, 5).Select(c => Has(o, c).OrderByDescending(i => Data.Heroes[c][i].R).First()).ToArray());
 
         [Test, Explicit, Timeout(3000000), Category("ChapterBots")]
         public void BotsPlayEveryFight()
@@ -36,16 +49,16 @@ namespace Heroes.Tests.EditMode
             int n = int.TryParse(Environment.GetEnvironmentVariable("CHAPTER_N"), out var x) ? x : 200; var c = Chapter(); var only = Environment.GetEnvironmentVariable("CHAPTER_ONLY");
             var sb = new StringBuilder("| Fight | Boss health | Bot | Wins | Moves, median (10% to 90%) | 1/2/3 stars | Lowest team health | Lost by looping |\n|---|---|---|---|---|---|---|---|\n");
             var lost = new StringBuilder();
-            for (int i = 0; i < c.fights.Count; i++)
+            for (int i = 0; i < c.Count; i++)
             {
-                var f = c.fights[i]; if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
-                foreach (var who in f.freeTeam ? new[] { "player", "player, any team", "player, easier", "random" } : new[] { "player", "player, easier", "random" })
+                var f = c.Fights[i]; var own = AtTheDoor(c, i); if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
+                foreach (var who in f.freeTeam ? new[] { "player", "player, dearest team", "player, any team", "player, easier", "random" } : new[] { "player", "player, easier", "random" })
                 {
                     if (who == "player, easier" && !f.hard) continue;
                     var res = new BotResult[n]; var low = new double[n]; var loop = new bool[n];
                     Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s =>
                     {
-                        int seed = s * 7919 + 13; var o = c.Options(f, who == "player, any team" ? AnyTeam(seed) : TeamPick.Picks(0, 0, 0, 0, 0), who == "player, easier", seed); var tally = new FightTally();
+                        int seed = s * 7919 + 13; var o = c.Chapter(i).Options(f, who == "player, any team" ? AnyTeam(own[s % 3], seed) : who == "player, dearest team" ? Dearest(own[s % 3]) : TeamPick.Picks(0, 0, 0, 0, 0), who == "player, easier", seed); var tally = new FightTally();
                         // the player bot can fall into moving one hero piece to and fro for good (a swap a face may make without a match);
                         // no person does, so a loss with ten moves in a row that did nothing is told apart
                         double dealt = -1; int since = 0; Action<Game> step = g => { tally.Step(g); if (g.dealt != dealt) { dealt = g.dealt; since = g.made; } else if (g.made - since >= 10) loop[s] = true; };
@@ -77,12 +90,12 @@ namespace Heroes.Tests.EditMode
         public void FirstBoards()
         {
             var c = Chapter(); var sb = new StringBuilder();
-            foreach (var f in c.fights)
+            foreach (var f in c.Fights)
             {
                 int size = f.point == "blast" || f.point == "fuse" ? 4 : f.point == "prism" ? 5 : 3; var found = new List<string>();
                 for (int s = 1; s < 60000 && found.Count < 4; s++)
                 {
-                    var o = c.Options(f, null, false, s); var g = Rules.NewGame(o);
+                    var o = c.chapters[0].Options(f, null, false, s); var g = Rules.NewGame(o);
                     if (!TutorialCoach.FindSwap(g, size, out _, out _)) continue;
                     var r = new PlayerBot { Lab = o.Lab, Boss = o.Boss, Bosses = o.Bosses, Tweaks = o.Tweaks }.Run(s, o.Team); if (r.won && r.stars == 3) found.Add(s + " (" + r.made + " moves)");
                 }

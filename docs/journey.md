@@ -23,7 +23,7 @@ led to "Fight again". The journey gives the player a next fight and a next hero.
 | Chapter 2, fight 1 | Choose one of the two Rares left over from the first choice |
 | Chapter 2, fight 2 | The last Rare |
 | Chapter 2, fights 3, 5, 6, 8, 10 | The Epics: Tamsin, Oska, Lio, Quill, Orrin |
-| 20, 28, 36, 44, 52 of 60 stars | The Legendaries: Brann, Garro, Ione, Halda, Linnea |
+| 28, 41, 47, 52, 56 of 60 stars | The Legendaries: Brann, Garro, Ione, Halda, Linnea |
 
 This is data (`joins` on a fight, a list of star steps beside the chapters), so it can move without code. A hero is named by
 slug, never by its place in the list. A fight or star step whose hero is still hidden (`Data.NoFigureYet`) is skipped.
@@ -81,7 +81,7 @@ Bots say how often and how long, never whether it is fun.
 ## Screens
 
 - **Journey page.** The chapter page we have, with a way to turn to the other chapter (locked until the first is won, and it says so). A
-  small hero face on a fight that brings one: greyed until won. One line for the next star hero: "Brann joins at 20 stars. You have 14."
+  small hero face on a fight that brings one: greyed until won. One line for the next star hero: "Brann joins at 28 stars. You have 14."
 - **A hero joins.** After the results of the winning fight: the hero's painted splash, name, rarity, and the ability in one
   sentence. One button, "Add to team"; a quieter one, "Later". Cheer pose and the hero's own colour, on the "high" step of the loudness
   ladder, under 2 seconds before the button answers. A tap skips ahead. Reduced motion shows it still.
@@ -116,3 +116,54 @@ between the two chapters without changing anything here.
 - `ChapterReport` always plays team 1,1,1,1,1, and its "any team" draws from every hero, hidden ones too. It must draw from what a
   player can own at that fight.
 - `Chapter1.asset` and `Chapter2.asset` are written by the Editor's data menu, never by hand.
+
+## What the bots measured, and what changed from the plan
+
+28 December, the player bot run without Unity, 200 fights a row, all 20 heroes offered. "Commons" is the five starters. "Dearest" is the rarest hero the
+player has in each colour on a first run (the bot's own 2.2 stars a fight), one number for each way the first choice of a Rare can go
+where that still matters. "Any" is a random hero they have in each colour. Run it again: `sh Tools/journeybots/build.sh _run/jb`, then
+`dotnet _run/jb/jb.dll 200 6,7 commons,best,any`.
+
+| Fight | Commons | Dearest | Any | Moves, median, Commons | Three stars, Commons |
+|---|---|---|---|---|---|
+| 1.1 to 1.4 | 100% | fixed team | | 16 to 23 | 48 to 62% |
+| 1.5 Faces in the Fire | 90% | fixed team | | 23 | 40% |
+| 1.6 Your Five | 93% | 99, 92, 100% | 93% | 17 | 44% |
+| 1.7 Brace | 96% | 97, 97, 99% | 96% | 19 | 42% |
+| 1.8 Deep Roots | 94% | 98, 97, 99% | 95% | 20 | 38% |
+| 1.9 The Long Winter | 91% | 95, 86, 97% | 91% | 20 | 41% |
+| 1.10 Stone and Snow (hard) | 76% | 77, 59, 78% | 74% | 21 | 4% |
+| 2.1 The Weak Spot | 87% | 91, 87, 89% | 82% | 22 | 23% |
+| 2.2 Seeing Stars | 94% | 89, 93% | 89% | 19 | 49% |
+| 2.3 First Frost | 85% | 95% | 89% | 20 | 50% |
+| 2.4 All Together | 84% | 89% | 86% | 18 | 55% |
+| 2.5 Hot Coals | 86% | 91% | 87% | 21 | 41% |
+| 2.6 Slow to Heal | 86% | 96% | 90% | 19 | 42% |
+| 2.7 Fire and Stone | 79% | 95% | 83% | 25 | 38% |
+| 2.8 No Time to Lose (hard) | 65% | 64% | 56% | 19 | 38% |
+| 2.9 Three in a Row | 82% | 84% | 89% | 29 | 29% |
+| 2.10 The Whole Court (hard) | 62% | 82% | 69% | 40 | 24% |
+
+The three numbers in a "Dearest" cell are for Vessa, Thorne and Wren as the first choice, in that order.
+
+Where the targets are missed, and why:
+- Fights 1.6 to 1.8 go one or two points over 98% with Wren, and 1.6 one point with Vessa. Harder numbers would take the Commons or Thorne's
+  team under the target.
+- Fight 1.10 with Thorne first is 59%. In the bot's hands Sola does worse than Dawn when two bosses come in a row (58%
+  against 78% over 1200 random teams), and Thorne does not make up for it. A player can go back to the Commons, who win 76%.
+- Chapter 2 leaves its range by a few points for the strongest teams (2.3, 2.6 and 2.7 up to 96%) and by 1 point for the weakest in 2.7.
+  Fight 2.10 is 82% with the dearest team and not 75%. A harder number there takes the Commons under 60%.
+- A player with three stars on everything has all the Legendaries by 2.10 and wins it 99 times in 100. That is the reward for those stars.
+- Fights in a row are longer than 30 moves in total (about 10 to 13 a boss). 15 a boss would be 60 moves for four bosses.
+- Fight 2.1 gives the Commons three stars in 23% and fight 2.9 in 29%, a little under 30%.
+- In fight 1.5 the bot loses 7 or 8 of 100 fights by moving one face to and fro for good. No person does that.
+
+Star steps: a first run by the bot ends with about 45 stars (23 in chapter 1, 22 in chapter 2). The first plan (20, 28, 36, 44, 52) would have given
+four Legendaries by then. At 28, 41, 47, 52 and 56 it is two, Brann early in chapter 2 and Garro near its end. The other three need better stars.
+
+Other changes from the plan:
+- Moss's Watering fills a bar, and fight 1.5 has no bars yet. The water still runs up to the hero, and the line says "Moss watered Pell" and no
+  longer speaks of charge.
+- Fight 1.5 has a new first board (16), which the bot wins with three stars. The old four still work with the Commons.
+- The names of chapter 2: The Weak Spot, Seeing Stars, First Frost, All Together, Hot Coals, Slow to Heal, Fire and Stone, No Time to Lose, Three in
+  a Row, The Whole Court. Its bosses only strike and sweep, as in chapter 1, because no line explains the other attacks.

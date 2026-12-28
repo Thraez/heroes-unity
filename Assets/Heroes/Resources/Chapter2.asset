@@ -1,0 +1,462 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4be8816d516087f4eb69de4e10d811b1, type: 3}
+  m_Name: Chapter2
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ChapterData
+  title: Chapter 2
+  subtitle: Ten harder fights. The bosses have new tricks.
+  fights:
+  - id: elements
+    name: The Weak Spot
+    news: Every boss is weak to one colour. That colour hits it 50% harder.
+    teach: This boss is weak to Ember. Ember hits it 50% harder.
+    point: weak
+    bosses:
+    - boss: 0
+      hp: 8000
+      dmg: 5.8
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hideTrait: 0
+    hard: 0
+    joins:
+    - vessa-coalheart
+    - thorne-mossback
+    - wren-gloamweaver
+  - id: daze
+    name: Seeing Stars
+    news: Fill the daze meter and the boss stops to reel, open to harder hits.
+    teach: Abilities fill this meter. Full, it dazes the boss.
+    point: daze
+    bosses:
+    - boss: 3
+      hp: 9000
+      dmg: 6
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    held:
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 19
+    hideTrait: 0
+    hard: 0
+    joins:
+    - vessa-coalheart
+    - thorne-mossback
+    - wren-gloamweaver
+  - id: chill
+    name: First Frost
+    news: The Warden's chill freezes gems between its attacks.
+    teach: An iced gem cannot be swapped. It thaws in two moves.
+    point: iced
+    bosses:
+    - boss: 1
+      hp: 8000
+      dmg: 6.8
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 21
+    hideTrait: 0
+    hard: 0
+    joins:
+    - tamsin-slowfuse
+  - id: teamup
+    name: All Together
+    news: Heroes who attack on the same move hit harder together.
+    teach: 'Fill two bars on one move: both heroes hit harder.'
+    point: bars
+    bosses:
+    - boss: 2
+      hp: 9500
+      dmg: 6.2
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 19
+    hideTrait: 0
+    hard: 0
+    joins: []
+  - id: bosspieces
+    name: Hot Coals
+    news: Bosses put their own pieces on the board. Match beside them.
+    teach: The boss left this here. Match beside it to clear it.
+    point: bosspiece
+    bosses:
+    - boss: 3
+      hp: 9500
+      dmg: 8
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 21
+    hideTrait: 0
+    hard: 0
+    joins:
+    - oska-deepfang
+  - id: halfheal
+    name: Slow to Heal
+    news: Heals do half here. Stop the big hits instead of healing them.
+    teach: Heals only do half here, so stop the big hits.
+    point: hurt
+    bosses:
+    - boss: 2
+      hp: 9500
+      dmg: 6.6
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: halfheal
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hideTrait: 0
+    hard: 0
+    joins:
+    - lio-briarshot
+  - id: twocolours
+    name: Fire and Stone
+    news: Two bosses in a row. What hurts one may do little to the other.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 6000
+      dmg: 11
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 3
+      hp: 6000
+      dmg: 11
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 23
+    hideTrait: 0
+    hard: 0
+    joins: []
+  - id: sooner
+    name: No Time to Lose
+    news: The Warden acts one move sooner, every time.
+    teach: The boss acts one move sooner here. Plan for it.
+    point: next
+    bosses:
+    - boss: 1
+      hp: 9500
+      dmg: 5.8
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: sooner
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 18
+    hideTrait: 0
+    hard: 1
+    joins:
+    - quill-marrow
+  - id: three
+    name: Three in a Row
+    news: Nothing new. Three bosses, one after another.
+    teach: 
+    point: 
+    bosses:
+    - boss: 1
+      hp: 4500
+      dmg: 10
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 2
+      hp: 4500
+      dmg: 10
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 3
+      hp: 4500
+      dmg: 10
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 28
+    hideTrait: 0
+    hard: 0
+    joins: []
+  - id: four
+    name: The Whole Court
+    news: All four bosses, one after another. Bring your best five.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 5000
+      dmg: 12.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 1
+      hp: 5000
+      dmg: 12.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 2
+      hp: 5000
+      dmg: 12.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    - boss: 3
+      hp: 5000
+      dmg: 12.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 36
+    hideTrait: 0
+    hard: 1
+    joins:
+    - orrin-stonevow
+  easierAfter: 2
+  easierHealth: 0.15

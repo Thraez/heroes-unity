@@ -455,7 +455,8 @@ namespace Heroes.Presentation
                 case "dive": return who + " dived and broke " + n + (n == 1 ? " gem" : " gems");
                 case "moth": return e.Has("to") ? who + "'s moth set off a blast" : who + "'s moth found no blast";
                 case "flare": return n <= 0 ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + colour;
-                case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
+                case "watering": if (g.lab.nocasts) return who + " watered " + FirstOf(e.Int("to"));   // no bars yet, so no word of charge
+                    return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
                 case "glint": return who + ": the boss waits " + Data.GlintWait + (Data.GlintWait == 1 ? " more move" : " more moves");
                 case "hearth": return n <= 0 ? who + " melted the ice" : who + " burned the boss from " + n + (n == 1 ? " gem" : " gems");
                 case "ambush": return who + " bites. Match " + KitTrials.AmbushMatch + " or more next for a much harder bite";

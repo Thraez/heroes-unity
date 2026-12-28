@@ -55,16 +55,34 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        static IEnumerable<ChapterFight> Both => JourneyData.I.Fights;
+
+        [Test]
+        public void TheSecondChapterAddsOneThingAtATimeToTheFirst()
+        {
+            var j = JourneyData.I; Assert.AreEqual(2, j.chapters.Count, "run Heroes, Data, Reset journey to code values"); var c = j.chapters[1]; Assert.AreEqual(10, c.fights.Count);
+            string[] on = j.chapters[0].fights[9].on, held = j.chapters[0].fights[9].held; string[] L(string s) => s.Split(',').Where(x => x.Length > 0).ToArray();
+            var plan = new (string id, string on, string open, string contract)[] { ("elements", "elements", "", ""), ("daze", "break", "", ""), ("chill", "", "nochill", ""), ("teamup", "teamup", "", ""), ("bosspieces", "pieces", "", ""),
+                ("halfheal", "", "", "halfheal"), ("twocolours", "", "", ""), ("sooner", "", "", "sooner"), ("three", "", "", ""), ("four", "", "", "") };
+            for (int i = 0; i < plan.Length; i++)
+            {
+                var f = c.fights[i]; Assert.AreEqual(plan[i].id, f.id); on = on.Concat(L(plan[i].on)).ToArray(); held = held.Except(L(plan[i].open)).ToArray();
+                CollectionAssert.AreEquivalent(on, f.on, f.id); CollectionAssert.AreEquivalent(held, f.held, f.id); Assert.AreEqual(plan[i].contract, f.contract ?? "", f.id); Assert.IsTrue(f.freeTeam, f.id); Assert.IsFalse(f.hideTrait, f.id);
+                Assert.AreEqual(i == 7 || i == 9, f.hard, f.id); CollectionAssert.AreEquivalent(f.on.Concat(f.held), PlayRecorder.LabOn(Rules.NewGame(c.Options(f, null, false, 7)).lab).Select(x => x.ToString()), f.id + ": a switch the rules do not know");
+                foreach (var b in f.bosses) Assert.Greater(b.pattern.Length, Data.Bosses[b.boss].PieceAt, f.id + ": this boss would never leave a piece");
+            }
+        }
+
         [Test]
         public void NoFightUsesAnAttackTheChapterNeverShows()
         {
-            foreach (var f in Asset.fights) foreach (var b in f.bosses) CollectionAssert.IsSubsetOf(b.pattern, new[] { "strike", "sweep" }, f.id);
+            foreach (var f in Both) foreach (var b in f.bosses) CollectionAssert.IsSubsetOf(b.pattern.Distinct(), new[] { "strike", "sweep" }, f.id);
         }
 
         [Test]
         public void TheLinesAreShortAndPlain()
         {
-            foreach (var f in Asset.fights)
+            foreach (var f in Both)
             {
                 Assert.LessOrEqual(f.name.Length, 18, f.id); Assert.LessOrEqual(f.news.Length, 80, f.news); Assert.LessOrEqual((f.teach ?? "").Length, 56, f.teach);
                 Assert.AreEqual(string.IsNullOrEmpty(f.teach), string.IsNullOrEmpty(f.point), f.id);
