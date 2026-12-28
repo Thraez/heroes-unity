@@ -87,13 +87,14 @@ namespace Heroes.Logic
                     if (S(h, "kind") == f.Sp.Kind && !ab.Any(x => x.Hero == f.Hero)) ab.Add(new AbilityPick { Hero = f.Hero, Need = f.Need, Sp = f.Sp.Clone() });
                     if (f.Piece != null && !pc.Any(x => x.Hero == f.Hero)) pc.Add(new PiecePick { Hero = f.Hero, Key = f.Piece });
                 }
+            var tw = o.TryGetValue("tweaks", out var twv) && twv is List<object> twl ? twl.Select(x => x is Dictionary<string, object> t ? new BossTweak { Hp = D(t, "hp"), Dmg = D(t, "dmg"), Par = I(t, "par"), Pat = t.TryGetValue("pat", out var pt) && pt is List<object> ps ? ps.Cast<string>().ToArray() : null } : null).ToArray() : null;
             return new GameOptions
             {
                 Seed = I(o, "seed"), Team = team, Mode = S(o, "mode") ?? "moves", Lab = Lab.Parse(S(o, "lab")),
                 Contracts = o.TryGetValue("contracts", out var cl) && cl is List<object> cs ? cs.Cast<string>().ToArray() : new string[0],
                 Boss = o.TryGetValue("boss", out var b) && b is double bd ? (int?)(int)bd : null,
                 Bosses = o.TryGetValue("bossList", out var bl) && bl is List<object> bs ? bs.Select(x => (int)(double)x).ToArray() : null,
-                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab.ToArray(), Pieces = pc.ToArray(),
+                Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab.ToArray(), Pieces = pc.ToArray(), Tweaks = tw,
             };
         }
 

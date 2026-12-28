@@ -101,6 +101,7 @@ namespace Heroes.Presentation
                 "Loudness ladder", "Shake, freeze and flash follow a ladder: a match of 3 is nearly still, a match of 5, a late chain link, an ability, a broken mega and a kill each get more than the step below.") },
             { HeroesSettings.FuseLink, new Line("Special gems reach for each other", "Two special gems side by side lean together with an arc of light. Combining them is a bigger moment.", null, null) },
             { "quickchain", new Line("Long chains speed up", "From the fourth link of a chain the links come faster. The damage is the same.", null, null) },
+            { HeroesSettings.Chapter, new Line("Chapter 1", "Ten short fights in the main menu, one new thing in each. New players start there.", null, null) },
             { HeroesSettings.Discoveries, new Line("Discoveries", "A page in the main menu with every combination you have found, and hints for the rest.", null, null) },
             { HeroesSettings.Vibration, new Line("Vibration", "Your phone gives a small buzz for swaps and a stronger one for big moments.", null, null) },
             { "hitbend", new Line("Boss bends on heavy hits", "The boss reels during the brief freeze on an ability hit.",

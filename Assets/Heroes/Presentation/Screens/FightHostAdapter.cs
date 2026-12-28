@@ -47,6 +47,10 @@ namespace Heroes.Presentation
             }
         }
 
+        bool hideTrait;
+        public bool HideTrait { get => hideTrait; set { hideTrait = value; if (game != null) game.HideTrait = value; } }
+        public void CoverBoxes(RectTransform line) { if (game != null) game.BoxCover = line; }
+
         public void SetInputGate(Func<int, int, bool> swap, Func<int, bool> fire)
         {
             if (game == null) return;

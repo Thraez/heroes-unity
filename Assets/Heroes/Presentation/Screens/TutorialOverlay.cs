@@ -35,6 +35,7 @@ namespace Heroes.Presentation
         public RectTransform Panel => panel;
         public GameObject SkipButton => skip.rt.gameObject;
         public GameObject NextButton => next.rt.gameObject;
+        public RectTransform HintBox => hintBox;
         public bool HintShowing => hintBox.gameObject.activeSelf;
         public string HintLine => hintText.text;
 

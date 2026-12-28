@@ -68,7 +68,7 @@ namespace Heroes.Presentation
             var lib = HeroArtLibrary.BossArt(d.Name); var sprite = lib == null ? null : lib.splash != null ? lib.splash : lib.bg;
             if (sprite != null)
             {
-                int i = System.Array.IndexOf(Data.Bosses, d); float focus = i >= 0 && i < k.infoArtFocus.Length ? k.infoArtFocus[i] : 0.2f;
+                int i = System.Array.FindIndex(Data.Bosses, x => x.Name == d.Name); float focus = i >= 0 && i < k.infoArtFocus.Length ? k.infoArtFocus[i] : 0.2f;
                 picture = UiKit.CoverImage(art, "Picture", sprite, Color.white); picture.SetAsFirstSibling();
                 ((RectTransform)picture.GetChild(0)).pivot = new Vector2(0.5f, 1 - focus);
             }
@@ -82,12 +82,14 @@ namespace Heroes.Presentation
             UiKit.Clear(list);
             int sooner = contracts.Contains("sooner") ? 1 : 0;
             bool wall = Rules.WallOn(lab, d);   // Lab 'icewall'
-            var traits = MenuText.Traits(d, sooner, lab.counter || wall, Rules.RootsOn(lab, d), lab.pieces);
+            // a chapter fight gives the boss a pattern of its own and holds things back, so its written traits would not be true
+            bool own = System.Array.IndexOf(Data.Bosses, d) < 0; if (lab.nochill) { d = d.Clone(); d.ChillThaw = 0; }
+            var traits = own ? new List<string>() : MenuText.Traits(d, sooner, lab.counter || wall, Rules.RootsOn(lab, d), lab.pieces);
             if (traits.Count > 0) { UiParts.Section(list, "In short"); foreach (var s in traits) Para(s); }
             UiParts.Section(list, "How it attacks");
             Chips(MenuText.Attacks(d, lab.pieces));
             foreach (var s in MenuText.AttackLines(d, lab.pieces, sooner, timed)) Para(s);
-            if (d.Mega != null) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall)); }
+            if (d.Mega != null && !lab.nomega) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall)); }
             if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall)); }
             var board = MenuText.BoardLines(d, lab.pieces, wall);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
@@ -123,15 +125,18 @@ namespace Heroes.Presentation
         // how the pieces work, then each hero's power with its painted mark in the hero's element colour
         void PieceRows()
         {
-            var k = K; var lines = MenuText.PieceLines(team, x => AbilityChoices.PieceOf(x, Store), lab.specialcombo); Para(lines[0]); int n = 1;
+            var k = K; var lines = MenuText.PieceLines(team, x => PowerOf(x), lab.specialcombo); Para(lines[0]); int n = 1;
             foreach (var name in team)
             {
-                var p = AbilityChoices.PieceOf(name, Store); if (p == null || n >= lines.Count) continue;
+                var p = PowerOf(name); if (p == null || n >= lines.Count) continue;
                 var row = UiParts.RowBox(list, "Piece-" + p.Key, 18, TextAnchor.UpperLeft);
                 UiParts.PieceMark(row, name, p.Key, k.infoIcon, ElementOf(name));
                 var t = UiParts.Text(row, lines[n++], k.bodyFont, k.ink); UiKit.Le(t.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             }
         }
+
+        // a chapter fight plays every piece as it is in the data, whatever the Lab has picked
+        PiecePowerDef PowerOf(string hero) => app.ChapterFightOn != null && app.MidFight || app.ChapterPickFor != null ? Data.PiecePowerOf(hero) : AbilityChoices.PieceOf(hero, Store);
 
         static int ElementOf(string hero)
         {
@@ -152,7 +157,7 @@ namespace Heroes.Presentation
                 string icon = kind == "piece" ? boss.Pieces[0] : kind == "veil" ? MenuText.VeilIcon : kind;
                 Next(ChipWidth(MenuText.KindName(kind))); Chip(row, icon, MenuText.KindName(kind), false);
             }
-            if (boss.Mega == null) return;
+            if (boss.Mega == null || lab.nomega) return;
             string every = "every " + Data.MegaEvery + "th";
             float words = Width(every, k.smallFont, false);
             Next(words + gap + ChipWidth("Mega"));

@@ -18,7 +18,7 @@ namespace Heroes.Editor
     {
         const string HeroDir = "Assets/Heroes/Data/Heroes", BossDir = "Assets/Heroes/Data/Bosses", ResDir = "Assets/Heroes/Resources";
         const string CatalogPath = ResDir + "/HeroesCatalog.asset", SettingsPath = ResDir + "/HeroesSettings.asset";
-        const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset";
+        const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset", ChapterPath = ResDir + "/Chapter1.asset";
 
         [MenuItem("Heroes/Data/Build assets from code defaults")]
         public static void BuildAll() { Build(false); TuningMenu.CreateMissing(); }
@@ -139,7 +139,7 @@ namespace Heroes.Editor
             SettingText.Refresh(settings);   // labels and help that still have the old words get the new ones; typed-in words stay
             EditorUtility.SetDirty(settings);
 
-            BuildTuning(reset);
+            BuildTuning(reset); BuildChapter(reset);
             CreateColourAssets();
 
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
@@ -161,6 +161,29 @@ namespace Heroes.Editor
             }
             else if (reset) { t.FillFromCode(); EditorUtility.SetDirty(t); }
         }
+
+        /// <summary>
+        /// Creates Resources/Chapter1.asset from ChapterData's code values when it is missing. A reset writes the code values
+        /// over it; a normal build keeps what you changed.
+        /// </summary>
+        static void BuildChapter(bool reset)
+        {
+            var c = AssetDatabase.LoadAssetAtPath<ChapterData>(ChapterPath);
+            if (c == null)
+            {
+                c = ScriptableObject.CreateInstance<ChapterData>(); c.FillFromCode(); AssetDatabase.CreateAsset(c, ChapterPath);
+                Debug.Log("[Heroes] Created " + ChapterPath + " from the code values.");
+            }
+            else if (reset) { c.FillFromCode(); EditorUtility.SetDirty(c); }
+            ChapterData.ClearCache();
+        }
+
+        /// <summary>
+        /// Writes the code values of the first chapter into its asset and nothing else. Batchmode:
+        /// -executeMethod Heroes.Editor.HeroesDataMenu.ResetChapter
+        /// </summary>
+        [MenuItem("Heroes/Data/Reset chapter to code values")]
+        public static void ResetChapter() { EnsureFolder(ResDir); BuildChapter(true); AssetDatabase.SaveAssets(); Debug.Log("[Heroes] " + ChapterPath + " holds the code values."); }
 
         /// <summary>
         /// Creates Resources/UiTheme.asset and Resources/HeroesPalette.asset from the code defaults when they are missing.

@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Heroes.Logic;
+using Heroes.VFX;
+
+namespace Heroes.Presentation
+{
+    /// <summary>
+    /// The first chapter: ten boss pictures on a path that winds down the page, with the stars of each, the next one big and
+    /// lit, and the hard one marked. A tap picks a fight; the card under the path says what is new in it, what its stars ask
+    /// for and starts it. Opened from the main menu while the setting "chapter" is on.
+    /// </summary>
+    public sealed class ChapterScreen : MenuScreen
+    {
+        sealed class Stop { public RectTransform rt; public UiPortrait face; public Image glow, ring; public float size; }
+
+        RectTransform path, cardFaces, pills; UiPill total; TextMeshProUGUI name, news, rules, best, locked, easierNote;
+        UiButton fight, easier; readonly List<Stop> stops = new List<Stop>(); int picked; float clock;
+
+        public ChapterScreen(HeroesApp app) : base(app) { }
+        static MenuTuning K => Tuning<MenuTuning>.I;
+        static ChapterTuning C => Tuning<ChapterTuning>.I;
+        ChapterProgress P => app.Progress;
+
+        /// <summary>The fight the card shows (0 is the first).</summary>
+        public int Picked => picked;
+        /// <summary>The button that starts the picked fight.</summary>
+        public UiButton FightButton => fight;
+        public bool EasierShown => easier.rt.gameObject.activeSelf;
+
+        public override void Build(RectTransform frame)
+        {
+            var k = K; var c = C; var data = ChapterData.I; var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
+            MakePage(frame, "Chapter", null, null, art != null ? art.bg : null);
+            var head = UiParts.RowBox(Card, "Header", 16); UiParts.Title(head, data.title, data.subtitle);
+            total = UiParts.Pill(head, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
+            path = UiKit.Rect(Card, "Path"); UiKit.Le(path.gameObject, minH: 900, flexW: 1, flexH: 1);
+
+            var box = UiParts.Box(Card, "Fight"); int pad = Mathf.RoundToInt(c.cardPad); UiKit.Vert(box, 14, 0).padding = new RectOffset(pad, pad, pad, pad);
+            var top = UiParts.RowBox(box, "Top", 22);
+            cardFaces = UiParts.RowBox(top, "Bosses", 0); UiKit.Le(cardFaces.gameObject, flexW: 0, flexH: 0);
+            var words = UiKit.VBox(top, "Words", 8, 0, TextAnchor.MiddleLeft); UiKit.Le(words.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+            name = UiParts.Fitted(words, "", c.cardNameFont, k.white, true, TextAlignmentOptions.Left);
+            pills = UiParts.RowBox(words, "Pills", 10);
+            news = UiParts.Text(box, "", c.cardLineFont, k.white); UiKit.Le(news.gameObject, minH: c.cardLineHeight, flexW: 1, flexH: 0);
+            rules = UiParts.Text(box, "", k.smallFont, k.ink2);
+            best = UiParts.Text(box, "", k.smallFont, k.gold);
+            locked = UiParts.Text(box, "", k.smallFont, k.ink2);
+            fight = UiParts.Button(box, "Fight", UiStyle.Primary, () => app.PlayChapter(picked), UiIcon.Play); fight.rt.name = "ChapterFight";
+            easier = UiParts.Button(box, "", UiStyle.Secondary, () => app.PlayChapter(picked, true)); easier.rt.name = "ChapterEasier";
+            easierNote = UiParts.Text(box, "", k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
+
+            var foot = UiParts.RowBox(Card, "Foot");
+            UiParts.Button(foot, "All bosses", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
+            UiParts.Button(foot, "Practice", UiStyle.Secondary, () => app.ReplayTutorial(), null, true).rt.name = "ChapterPractice";
+            var t = Root.gameObject.AddComponent<UiTicker>(); t.tick = Tick;
+        }
+
+        /// <summary>Picks a fight before the page opens; below 0 the next one to win.</summary>
+        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, ChapterData.I.fights.Count - 1)); if (Visible) Rebuild(); }
+
+        protected override void OnShow() { Rebuild(); }
+
+        public void Rebuild()
+        {
+            var data = ChapterData.I; if (data.fights.Count == 0) return;
+            total.SetText(P.Stars + " of " + 3 * data.fights.Count);
+            FillCard(data);                                                     // first: the card's height decides the path's
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
+            DrawPath(data);
+        }
+
+        // ---------------------------------------------------------------- the path
+
+        /// <summary>Where a fight sits, from the middle of the path's top edge.</summary>
+        Vector2 Spot(int i, int n)
+        {
+            var c = C; float h = path.rect.height, step = n > 1 ? (h - 2 * c.pathEnds) / (n - 1) : 0;
+            return new Vector2(-c.swing * Mathf.Cos(i * c.turn * 2 * Mathf.PI * 0.5f + 0.3f), -c.pathEnds - i * step);
+        }
+
+        void DrawPath(ChapterData data)
+        {
+            var c = C; int n = data.fights.Count, next = P.Next; UiKit.Clear(path); stops.Clear();
+            for (int i = 0; i + 1 < n; i++) Dots(Spot(i, n), Spot(i + 1, n), P.Of(i).Won, Size(i, next), Size(i + 1, next));
+            for (int i = 0; i < n; i++) stops.Add(MakeStop(data.fights[i], i, Spot(i, n), next));
+        }
+
+        float Size(int i, int next) => i == next && !P.Finished ? C.faceNext : C.face;
+
+        void Dots(Vector2 a, Vector2 b, bool done, float sizeA, float sizeB)
+        {
+            var c = C; float len = (b - a).magnitude, from = sizeA * 0.5f + 16, to = len - sizeB * 0.5f - 16; int m = Mathf.Max(1, Mathf.FloorToInt((to - from) / c.dot.y));
+            for (int j = 0; j <= m; j++)
+            {
+                float d = Mathf.Lerp(from, to, j / (float)m); var im = UiKit.Img(path, "Dot", done ? c.dotDone : c.dotAhead, UiKit.Rounded(c.dot.x * 0.5f));
+                var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(c.dot.x, c.dot.x);
+                // a bend between the two, so the row of dots reads as a trail and not as a ruler line
+                var side = new Vector2(-(b - a).y, (b - a).x).normalized * Mathf.Sin(d / len * Mathf.PI) * 14f * Mathf.Sign(b.x - a.x);
+                r.anchoredPosition = Vector2.Lerp(a, b, d / len) + side;
+            }
+        }
+
+        Stop MakeStop(ChapterFight f, int i, Vector2 at, int next)
+        {
+            var c = C; var k = K; var rec = P.Of(i); bool open = P.Open(i), isNext = i == next && !P.Finished, on = i == picked; int n = i;
+            var s = new Stop { size = Size(i, next), rt = UiKit.Rect(path, "Stop" + i) };
+            Middle(s.rt, new Vector2(0.5f, 1), at, new Vector2(s.size, s.size));
+            if (isNext)
+            {
+                s.glow = UiKit.Img(s.rt, "Glow", c.glow); s.glow.sprite = FxTex.Get(FxShape.Glow); s.glow.type = Image.Type.Simple;
+                Middle(s.glow.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (s.size + 2 * c.glowReach));
+            }
+            s.face = UiParts.Portrait(s.rt, s.size, () => { app.PickChapterFight(n); }); s.face.rt.name = "Face" + i;
+            Middle(s.face.rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(s.size, s.size));
+            s.face.SetBoss(Data.Bosses[f.bosses[f.bosses.Length - 1].boss]); s.face.SetGreyed(!open);
+            if (f.hard) s.face.ring.color = open ? c.hard : Color.Lerp(c.hard, k.ink3, 0.4f);
+            if (on)
+            {
+                float off = c.ring.y; s.ring = UiKit.Img(s.rt, "Picked", k.gold, UiParts.Ring(s.size * 0.5f + off, c.ring.x)); UiKit.Stretch(s.ring.rectTransform, -off, -off, -off, -off);
+            }
+            var badge = UiKit.Img(s.rt, "Number", c.badgeFill, UiKit.Rounded(c.badge * 0.5f)); Middle(badge.rectTransform, new Vector2(0.86f, 0.12f), Vector2.zero, new Vector2(c.badge, c.badge));
+            UiKit.Stretch(UiKit.Img(badge.transform, "Rim", f.hard ? c.hard : open ? k.gold : k.goldDim, UiParts.Ring(c.badge * 0.5f, 2)).rectTransform);
+            var num = UiParts.Text(badge.transform, (i + 1).ToString(), k.smallFont, open ? k.white : k.ink3, true, TextAlignmentOptions.Center, true); UiKit.Stretch(num.rectTransform);
+
+            // the words stand on the side the path leaves free
+            bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); w.anchoredPosition = new Vector2(right ? c.words.y : -c.words.y, 0);
+            var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
+            var line = UiParts.Text(w, f.name, c.nameFont, isNext ? k.gold : open ? k.white : k.ink2, true, right ? TextAlignmentOptions.Left : TextAlignmentOptions.Right, true); UiKit.Le(line.gameObject, flexW: 1);
+            if (open || f.hard)
+            {
+                var row = UiParts.RowBox(w, "Row", 12, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+                if (open) UiParts.Stars(row, rec.Stars, c.star);
+                if (rec.Easier) UiParts.Text(row, "easier", k.smallFont, k.ink2, oneLine: true);
+                if (f.hard) HardPill(row);
+            }
+            return s;
+        }
+
+        static void HardPill(Transform row) { var c = C; var p = UiParts.Pill(row, "Hard", c.hard); p.rim.color = c.hard; }
+
+        static void Middle(RectTransform r, Vector2 at, Vector2 offset, Vector2 size)
+        {
+            var le = r.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            r.anchorMin = r.anchorMax = at; r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = offset; r.sizeDelta = size;
+        }
+
+        // ---------------------------------------------------------------- the card
+
+        void FillCard(ChapterData data)
+        {
+            var c = C; var k = K; var f = data.fights[Mathf.Clamp(picked, 0, data.fights.Count - 1)]; var rec = P.Of(picked); bool open = P.Open(picked);
+            UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
+            name.text = (picked + 1) + ". " + f.name;
+            UiKit.Clear(pills); if (f.hard) HardPill(pills);
+            foreach (var b in f.bosses) { string who = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? who.Split(' ')[who.Split(' ').Length - 1] : who, k.ink2); }
+            if (f.freeTeam) UiParts.Pill(pills, "Your team", k.ink2);
+            var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
+            news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
+            rules.text = "Stars: win, no hero down, " + f.starMoves + " moves or fewer.";
+            best.gameObject.SetActive(rec.Won); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
+            locked.gameObject.SetActive(!open); if (!open) locked.text = "Win " + data.fights[picked - 1].name + " to open this fight.";
+            fight.Interactable = open; fight.SetLabel(f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : "Fight");
+            bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
+        }
+
+        /// <summary>"Easier: boss health -15%".</summary>
+        public static string EasierLabel(ChapterData d) => "Easier: boss health -" + Mathf.RoundToInt(d.easierHealth * 100) + "%";
+        public const string EasierNote = "A win on easier counts one star.";
+
+        void Tick(float dt)
+        {
+            clock += dt; var c = C;
+            foreach (var s in stops)
+                if (s.glow != null) { var g = c.glow; if (!MenuMotion.Reduced) g.a *= 1 - c.glowBreathe.x * (0.5f - 0.5f * Mathf.Cos(clock * c.glowBreathe.y * 2 * Mathf.PI)); s.glow.color = g; }
+        }
+    }
+}

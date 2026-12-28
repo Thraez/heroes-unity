@@ -41,6 +41,24 @@ namespace Heroes.Presentation
         /// <summary>The daze meter track (the tutorial's break bar part).</summary>
         RectTransform PlateDazePart => plDaze;
         /// <summary>The intent box (the tutorial's next-attack part).</summary>
+        /// <summary>Leaves the trait box out of this fight (a chapter fight that has not come to it).</summary>
+        public bool HideTrait { get; set; }
+        /// <summary>A line lying over the fight, or null: a boss box it would cut across is hidden whole while it is there.</summary>
+        public RectTransform BoxCover { get; set; }
+
+        static readonly Vector3[] coverA = new Vector3[4], coverB = new Vector3[4];
+        void PlateCover(RectTransform box)
+        {
+            bool under = false;
+            if (BoxCover != null && BoxCover.gameObject.activeInHierarchy)
+            {
+                box.GetWorldCorners(coverA); BoxCover.GetWorldCorners(coverB);
+                under = coverA[0].x < coverB[2].x && coverB[0].x < coverA[2].x && coverA[0].y < coverB[2].y && coverB[0].y < coverA[2].y;
+            }
+            var g = box.GetComponent<CanvasGroup>(); if (g == null) { if (!under) return; g = box.gameObject.AddComponent<CanvasGroup>(); g.blocksRaycasts = false; }
+            g.alpha = under ? 0 : 1;   // only unseen, not switched off: the plate still measures itself by these boxes
+        }
+
         RectTransform PlateIntentPart => plIntent != null && plIntent.gameObject.activeSelf ? plIntent : plRush;
 
         // ------------------------------------------------------------------ build
@@ -324,7 +342,7 @@ namespace Heroes.Presentation
             // trait box
             // while dazed in a Rush the dazed tag takes the trait box's place (the Rush box and the hero heads fill the usual spot)
             bool tagRush = dazed && same && !g.over && g.rush > 0;
-            bool traitOn = same && !g.over && !tagRush;
+            bool traitOn = same && !g.over && !tagRush && !HideTrait; PlateCover(plTrait); PlateCover(plIntent);
             plTrait.gameObject.SetActive(traitOn);
             if (traitOn)
             {
@@ -586,7 +604,7 @@ namespace Heroes.Presentation
                 if (best >= 0) { key = g.piece[best].K; return PieceTrait(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTrait(key, D); }
             }
-            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D));
+            var list = BossTraits(D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega);
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
         }
@@ -613,12 +631,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
-        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false)
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool mega = true)
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
             if (D.Rule == "topdmg") Add("strike", "Grudge", "Every " + D.Turns + " moves it strikes the hero who dealt the most damage in the last " + Rules.HistLen + " moves");
-            else if (D.Turns <= 2) Add("strike", "Swarm", "First hit after " + D.First + " moves, then every " + D.Turns + ": small strikes and sweeps");
+            else if (D.Turns <= 2) Add("strike", mega || D.Name.Contains("Swarm") ? "Swarm" : "Quick", "First hit after " + D.First + " moves, then every " + D.Turns + ": small strikes and sweeps");
             var seen = new HashSet<string>();
             if (D.Pat != null)
                 foreach (var kind in D.Pat)
@@ -633,7 +651,7 @@ namespace Heroes.Presentation
                         case "sweep": if (D.Turns > 2) Add("sweep", "Sweep", "Hits the whole team"); break;
                     }
                 }
-            if (D.Mega != null)
+            if (D.Mega != null && mega)
             {
                 string what = (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";

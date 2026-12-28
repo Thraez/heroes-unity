@@ -221,6 +221,14 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Open: the owner has not played them. "Casts read the board" only does something with the old Kiln Burst and Bark Ward. The running total beside the
   boss can differ from a cast's big number (it adds the match too).
   Tests: fxcheck OK, EditMode 458 of 459 (1 skipped), PlayMode 275 passed, 142 skipped (they only film when asked), Soak 10 of 10.
+- **First chapter, 22 Dec** (`docs/iteration-plan.md`, "Round 3"; Lab switch `chapter`, off): ten short fights that each add one thing, on a path
+  reached from the boss page, with stars, one line the first time a new thing appears, and "Easier: boss health -15%" after two losses.
+  Fights in `Resources/Chapter1.asset` (`ChapterData`), save in `ChapterProgress` (key `heroes.chapter`), page `Screens/ChapterScreen.cs`, lines in
+  `TutorialCoach.BeginLesson`, sizes in `ChapterTuning`. The rules can now hold things back (`Lab.noblasts`, `noprisms`, `nocasts`, `nomega`, `nochill`) and
+  take a boss's own numbers (`GameOptions.Tweaks`). Bots: the smart one wins 74% of the hard fight and 90% or more of the rest. Run the table
+  again with `ChapterReport.BotsPlayEveryFight` whenever the default abilities change.
+  Open: the owner has not played it, and no beginner has. It loads no effect sheets of its own; the memory of the hard fight was not measured apart.
+  Tests: fxcheck OK, EditMode 484 passed, 0 failed, 3 skipped; PlayMode 281 passed, 0 failed, 142 skipped (they only film when asked).
 
 ## Open
 

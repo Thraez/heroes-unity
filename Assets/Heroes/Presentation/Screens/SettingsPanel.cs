@@ -12,7 +12,7 @@ namespace Heroes.Presentation
     public sealed class SettingsPanel : MenuScreen
     {
         public const int MaxRows = 7;   // the user picked seven favourites (13 Dec)
-        SettingRowSet rows;
+        SettingRowSet rows; UiButton chapterReset; bool sure;
 
         public SettingsPanel(HeroesApp app) : base(app) { }
 
@@ -30,13 +30,18 @@ namespace Heroes.Presentation
             rows = new SettingRowSet(app);
             foreach (var info in Entries(Store.Defaults)) rows.Add(Card, info);
             UiParts.LinkRow(Card, "Lab and advanced", "Every other switch, sound and test tools", UiIcon.Flask, () => app.OpenLab());
+            // two taps, since stars cannot be brought back
+            chapterReset = UiParts.Button(Card, "", UiStyle.Danger, () => { if (!sure) { sure = true; ShowReset("Tap again to erase the chapter's stars"); } else { app.ResetChapter(); sure = false; ShowReset("Chapter reset"); } }, UiIcon.Restart, true);
+            chapterReset.rt.name = "ResetChapter";
             var foot = UiParts.RowBox(Card, "Foot");
             UiParts.Button(foot, "Reset to defaults", UiStyle.Quiet, () => { Store.ResetToDefaults(); app.RefreshAll(); });
             var close = UiParts.Button(foot, "Close", UiStyle.Primary, () => app.CloseSettings());
             close.rt.GetComponent<LayoutElement>().flexibleWidth = Tuning<MenuTuning>.I.settingsCloseShare;
         }
 
-        protected override void OnShow() { rows.Refresh(); }
-        public void Refresh() { if (rows != null) rows.Refresh(); }
+        void ShowReset(string label) { chapterReset.SetActive(app.ChapterOn); chapterReset.SetLabel(label); }
+
+        protected override void OnShow() { rows.Refresh(); sure = false; ShowReset("Reset chapter progress"); }
+        public void Refresh() { if (rows != null) { rows.Refresh(); chapterReset.SetActive(app.ChapterOn); } }
     }
 }

@@ -48,6 +48,7 @@ namespace Heroes.Logic
         public SoloDef Solo;
         public MegaDef Mega;
         public double MegaBreak, Hp, Strike, Sweep, Frost, Slash, Grow, Drain, DrainAll, Spike, EmberBurn;
+        public BossDef Clone() => (BossDef)MemberwiseClone();
     }
 
     public sealed class BoostDef { public string Key, Name, Text; public BoostDef(string k, string n, string t) { Key = k; Name = n; Text = t; } }
