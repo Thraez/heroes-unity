@@ -71,7 +71,7 @@ namespace Heroes.Presentation
         /// <summary>Makes the copies the first link's numbers need while the fight loads, so the first hit does not stop to make them.</summary>
         void Warm()
         {
-            if (S == null || spareRoot != null || !S.gameObject.activeInHierarchy) return;
+            if (fx == null || S == null || spareRoot != null || !S.gameObject.activeInHierarchy) return;
             spareEdges.Clear(); spareFaces.Clear();   // the last scene's are gone
             var layer = S.Layer(FxLayer.Numbers); if (layer == null || !layer.gameObject.activeInHierarchy) return;
             var go = new GameObject("text_warm", typeof(RectTransform)); go.transform.SetParent(layer, false);

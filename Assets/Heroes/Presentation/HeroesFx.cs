@@ -1127,7 +1127,6 @@ namespace Heroes.Presentation
 
         internal bool HoldingBendPicture => Boss?.View?.DuringBendStop == true;
 
-        float lateDt; System.Action lateDraw;
         /// <summary>Called by HeroesGame after the frame's events, before it redraws from state.</summary>
         public void LateTick(float dt)
         {
@@ -1154,7 +1153,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear();
             Cine.Tick();
             // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
-            lateDt = rdt; game.DrawAs(Fuse.Shown, lateDraw ??= () => { Board.Tick(lateDt); Boss.Tick(lateDt); Wall.Tick(lateDt); Rares.Tick(lateDt); Abilities.BarkPlates.Tick(this, lateDt); UpdateShown(lateDt); });
+            game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); UpdateShown(rdt); });
             Numbers.Tick(rdt);
         }
 

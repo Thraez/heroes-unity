@@ -747,7 +747,7 @@ namespace Heroes.Presentation
             v.gem.rectTransform.anchoredPosition = new Vector2(gx, v.gem.rectTransform.anchoredPosition.y);
             var nr = v.name.rectTransform; nr.anchoredPosition = new Vector2(gx + k.gemSize + 6, nr.anchoredPosition.y); nr.sizeDelta = new Vector2(nw, nr.sizeDelta.y);
             // Lab 'boardcast': what the board adds to this hero's ability right now stands under its name
-            double add = g.lab.boardcast && h.Hp > 0 && !h.Bench ? Rules.CastBonus(g, h).Add : 0;
+            double add = h.Hp > 0 && !h.Bench ? Rules.CastBonus(g, h).Add : 0;
             v.ability.text = h.Sp == null ? "" : add > 0 ? BonusText(h, add) : h.Sp.Name;
             v.ability.color = Color.Lerp(col, Color.white, add > 0 ? 0.8f : k.abilityWhiten);
             v.stripGroup.alpha = gone || h.Bench ? k.stripDownAlpha : 1f;
