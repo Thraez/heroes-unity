@@ -862,8 +862,10 @@ namespace Heroes.Logic
             {
                 // High Tide (Mirel): the standing heal Pow, and the bottom row goes round to the top (TurnColumns). The matches that
                 // makes resolve as links of the chain in play.
-                var cols = new List<int>(); sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
-                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow; HealLiving(g, s.Pow);
+                var cols = new List<int>(); var stood = s.Rest > 0 ? FindGroups(g) : null; sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow;
+                if (s.Rest > 0) { int made = sank != null ? MadeByTurn(g, stood, sank) : 0; info.Add("heals", made); log.Heal += s.Rest * made; }   // Lab 'tideheal'
+                HealLiving(g, log.Heal);
             }
             else if (s.Kind == "wall")
             {

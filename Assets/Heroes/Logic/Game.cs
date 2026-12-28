@@ -56,7 +56,8 @@ namespace Heroes.Logic
         public bool noblasts, noprisms, nocasts, nomega, nochill;
         // Kit changes to try (28 Dec, docs/hero-roster.md). See KitTrials.cs.
         // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
-        public bool rallyless;
+        // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
+        public bool rallyless, tideheal;
         public static Lab Parse(string list)
         {
             var l = new Lab();

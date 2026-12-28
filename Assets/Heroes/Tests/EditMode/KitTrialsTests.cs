@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless" };
+        static readonly string[] Keys = { "rallyless", "tideheal" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -70,6 +70,65 @@ namespace Heroes.Tests.EditMode
                 StringAssert.Contains(share == 0.3 ? "30%" : "20%", Data.SpText(on)); StringAssert.Contains(share == 0.3 ? "30%" : "20%", MenuText.Ability(on));
                 Assert.AreEqual(0.3, d.Sp.Pow, "the data is never written");
             }
+        }
+
+        [Test]
+        public void TheHealingForEachMatchMovesFromTheNetToTheWave()
+        {
+            foreach (string lab in new[] { "", "tideheal" })
+            {
+                bool on = lab != "";
+                // Mirel: the turn puts a vertical line of Ember together in the first column (rows 1 to 3 after it)
+                var g = New(lab, new[] { 1, 1, 1, 1, 1 }); Set(g, new[] { "01234", "03401", "40123", "12040", "00312" }); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3; g.team[3].Hp = 0;
+                var sp = Cast(g, 1).Single(e => e.T == "special"); Assert.AreEqual(1, sp.Int("n"), "test board: the turn makes one match");
+                foreach (var h in g.team) Assert.AreEqual(h.Slot == 3 ? 0 : h.Max * (on ? 0.53 : 0.5), h.Hp, 1e-6, h.Name + " with '" + lab + "'");
+                Assert.AreEqual(on ? 0.23 : 0.2, g.last.Heal, 1e-9, "what Quill would copy"); Assert.AreEqual(on, sp.Has("heals"), "the event stream is untouched with the switch off");
+                if (on) StringAssert.Contains("healed 3% more", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g)); else StringAssert.DoesNotContain("healed", Heroes.Presentation.Abilities.AbilityNotes.Text(sp, g.team[1].Sp, g));
+
+                // Pell: a net that lines Tide up heals 3% more only with the switch off
+                g = New(lab, new[] { 1, 0, 1, 1, 1 }); Set(g, Still); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3;
+                sp = Cast(g, 1).Single(e => e.T == "special"); int n = sp.Int("n"); Assert.Greater(n, 0, "test board: the net makes a match");
+                foreach (var h in g.team) Assert.AreEqual(h.Max * (0.42 + (on ? 0 : 0.03 * n)), h.Hp, 1e-6, h.Name + " under the net with '" + lab + "'");
+                Assert.AreEqual(0.12 + (on ? 0 : 0.03 * n), g.last.Heal, 1e-9);
+            }
+        }
+
+        [Test]
+        public void AMatchThatStoodBeforeTheWaveIsNotItsDoing()
+        {
+            // three Sun on the middle row wait to clear when the cast lands: they come down a row together and count for nothing
+            var g = New("tideheal", new[] { 1, 1, 1, 1, 1 }); Set(g, new[] { "01234", "23401", "43330", "12040", "00412" }); Assert.AreEqual(1, Rules.FindGroups(g).Count);
+            foreach (var h in g.team) h.Hp = h.Max * 0.3; var sp = Cast(g, 1).Single(e => e.T == "special");
+            Assert.AreEqual(1, sp.Int("n")); Assert.AreEqual(0, sp.Int("heals")); foreach (var h in g.team) Assert.AreEqual(h.Max * 0.5, h.Hp, 1e-6);
+            // frozen in every column: nothing turns, nothing more is healed
+            g = New("tideheal", new[] { 1, 1, 1, 1, 1 }); Set(g, Still); for (int j = 10; j < 15; j++) g.ice[j] = 3; foreach (var h in g.team) h.Hp = h.Max * 0.3;
+            sp = Cast(g, 1).Single(e => e.T == "special"); Assert.AreEqual(0, sp.Int("heals")); foreach (var h in g.team) Assert.AreEqual(h.Max * 0.5, h.Hp, 1e-6);
+        }
+
+        [Test]
+        public void QuillRepeatsWhatTheWaveOrTheNetReallyHealed()
+        {
+            foreach (string lab in new[] { "", "tideheal" })
+                foreach (int tide in new[] { 0, 1 })
+                {
+                    var quill = AbilitySets.VariantOf("Quill Marrow", "reread");
+                    var g = New(lab, new[] { 1, tide, 1, 1, 3 }, null, new[] { new AbilityPick { Hero = "Quill Marrow", Sp = quill.sp.Clone(), Need = quill.need } });
+                    Set(g, new[] { "01234", "03401", "40123", "12040", "00312" }); foreach (var h in g.team) h.Hp = h.Max * 0.1; double before = g.team[0].Hp;
+                    Cast(g, 1); double gave = g.team[0].Hp - before; Assert.Greater(gave, 0); g.res = null; g.queue.Clear(); foreach (var h in g.team) { h.Queued = false; h.Charge = 0; h.Hp = h.Max * 0.1; }
+                    Cast(g, 4); Assert.AreEqual(gave, g.team[0].Hp - before, 1e-6, (tide == 0 ? "Pell" : "Mirel") + " with '" + lab + "'");
+                }
+        }
+
+        [Test]
+        public void TheWordsSayWhoHealsForMatchesUnderEitherSetting()
+        {
+            var pell = Data.Heroes[1][0]; var mirel = Data.Heroes[1][1]; var on = Lab.Parse("tideheal");
+            foreach (System.Func<HeroDef, string> words in new System.Func<HeroDef, string>[] { Data.SpText, MenuText.Ability, h => MenuText.Ability(h, null, null) })
+            {
+                StringAssert.Contains("3% more", words(pell)); StringAssert.DoesNotContain("% more", words(mirel));
+                StringAssert.DoesNotContain("% more", words(KitTrials.Of(pell, on))); StringAssert.Contains("12%", words(KitTrials.Of(pell, on))); StringAssert.Contains("3% more", words(KitTrials.Of(mirel, on)));
+            }
+            var s = NewStore(); s.SetBool("tideheal", true); StringAssert.Contains("3% more", AbilityChoices.DescribeOf(HeroesSettings.AbilityKey(mirel.Name), HeroesSettings.AbilityDefault, AbilityChoices.KitLab(s))); s.DeleteSaved();
         }
     }
 }

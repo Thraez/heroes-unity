@@ -49,6 +49,8 @@ namespace Heroes.Presentation.Abilities
                         int n = e.Int("n"); if (!e.Bool("sort")) return "Team healed, the net is out until your next move";
                         return n == 0 ? Col(e.Int("c")) + " gems sunk" : Col(e.Int("c")) + " gems sunk into " + n + (n == 1 ? " match" : " matches");
                     }
+                case "hightide" when e.Int("heals") > 0:   // Lab 'tideheal'
+                    { int m = e.Int("heals"); double more = sp != null ? sp.Rest * m : 0; if (g != null && g.con != null && g.con.Contains("halfheal")) more *= 0.5; return "The bottom row is on top: " + m + (m == 1 ? " match" : " matches") + (more > 0 ? ", healed " + Pct(more) + " more" : ""); }
                 case "hightide": { int n = e.Int("n"), cols = e.Ints("cols") != null ? e.Ints("cols").Count : 0; return cols == 0 ? "Team healed, no column could turn" : n == 0 ? "The bottom row is on top" : "The bottom row is on top: " + n + (n == 1 ? " match" : " matches"); }
                 case "doublestep": return "An extra swap in each of your next " + e.Int("moves") + " moves";
                 case "wall": return "Matches shield the hero above them";
