@@ -50,6 +50,8 @@ namespace Heroes.Logic
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
         public bool fuselink;
+        // castfinale (22 Dec, round 4 item 1): heroes who fill up in a chain wait for its last link, then cast one after another. See Rules.HoldCasts.
+        public bool castfinale;
         // Chapter holds (22 Dec, Presentation/Data/ChapterData.cs): a chapter fight keeps back what it has not shown yet.
         // noblasts: matches of 4 and 5 leave nothing. noprisms: a match of 5 leaves a blast. nocasts: bars never fill.
         // nomega: the boss never charges a mega. nochill: the Rime Warden's chill between its attacks is off.
@@ -145,8 +147,11 @@ namespace Heroes.Logic
     // colour K (shatter). Kind 6: the bottom N rows (wash). Kind 7: the gems in Cells (Afterimage, Dive); with Plain set, only
     // those that are plain when it happens. At is the cell the effect starts from. Cells is never changed once it is set.
     public sealed class Pop { public int At, Kind, K, N; public List<int> Cells; public bool Plain; }
-    public sealed class Res { public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
-    public sealed class Cine { public int C, Slot, Id; public double T; public bool Hit; }
+    // Lab 'castfinale'. More: the board still has something to clear, so casts wait. Held: one did. Fin: they have begun, and nothing
+    // waits again until the board rests. Beat: casts of the finale so far.
+    public sealed class Res { public bool More, Held, Fin; public int Beat; public double T; public int Chain; public int A = -1, B = -1; public bool Swap, Fuse, Cross; public List<Pop> Pops; public List<int> Cut; public List<(int j, int slot)> Moths, Bursts; public List<(int j, int slot, List<int> cells)> Afters; }
+    // Cut: the time left when the cast lands. Beat: its place in a finale (Lab 'castfinale'), from 1, or 0 for a cast at its own pace.
+    public sealed class Cine { public int C, Slot, Id, Beat; public double T, Cut = Data.CineHit; public bool Hit; }
     // Cap, Need, Got and Extra are Stoke's (kind "stoke"): every Need gems of colour C matched while it burns add one
     // tick, at most Cap extra ticks. Cap 0 is a plain Kindle burn.
     public sealed class Burn { public double Per; public int Left, C, Slot, Cap, Need, Got, Extra; }

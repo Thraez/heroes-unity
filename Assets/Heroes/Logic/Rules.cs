@@ -1126,16 +1126,16 @@ namespace Heroes.Logic
             if (g.cine != null)
             {
                 var k = g.cine; k.T -= dt;
-                if (!k.Hit && k.T <= CineHit) { k.Hit = true; if (!g.over) DoSpecial(g, g.team[k.Slot]); }
+                if (!k.Hit && k.T <= k.Cut) { k.Hit = true; if (!g.over) DoSpecial(g, g.team[k.Slot]); }
                 if (k.T <= 0) g.cine = null;
                 return;
             }
             if (g.over) return;
-            if (g.queue.Count > 0)
+            if (g.queue.Count > 0 && !HoldCasts(g))
             {
                 int sl = g.queue[0]; g.queue.RemoveAt(0); var h = g.team[sl]; h.Queued = false;
                 if (h.Charge >= h.Need) AddCharge(g, h, 0);
-                if (h.Hp > 0) { g.cine = new Cine { C = h.C, Slot = sl, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", sl)); return; }
+                if (h.Hp > 0) { g.cine = new Cine { C = h.C, Slot = sl, T = Data.Cine, Hit = false, Id = ++g.cineN }; FinaleBeat(g); Ev(g, E("cine").Add("c", h.C).Add("slot", sl)); return; }
             }
             if (g.pendingOffers != 0 && g.res == null) { g.pendingOffers--; MakeOffer(g); return; }
             if (g.rush > 0)
@@ -1153,6 +1153,20 @@ namespace Heroes.Logic
             if (g.pendTick != 0) { g.pendTick--; Tick(g); }
             // Pell's glow can line Tide up without a swap: a frozen piece thaws, a downed Pell is raised, the ice goes. That match clears like any link.
             if (g.hpc != null && g.res == null && !g.over && g.cine == null && g.queue.Count == 0 && FindGroups(g).Count > 0) { g.links = 0; g.res = new Res { T = 0.15, Chain = 0, Swap = false }; }
+        }
+        // Lab 'castfinale': heroes who fill up while a chain runs glow and wait until nothing is left to clear, then cast one after another,
+        // quicker and quicker. The boss only acts after the board rests, so waiting never costs a hero its health. One finale a chain: links
+        // the casts start themselves hold nothing back, so it ends as it does without the switch.
+        static bool HoldCasts(Game g)
+        {
+            var r = g.res; if (r == null || r.Fin || !g.lab.castfinale) return false;
+            if (r.More) { r.Held = true; return true; }
+            r.Fin = true; if (r.Held) Ev(g, E("finale").Add("slots", g.queue.ToList())); return false;
+        }
+        static void FinaleBeat(Game g)
+        {
+            if (g.res == null || !g.res.Held) return;
+            var k = g.cine; k.Beat = ++g.res.Beat; k.T = Math.Max(FinaleLeast, FinaleCine - FinaleQuicker * (k.Beat - 1)); k.Cut = FinaleCut;
         }
         // One tick of the boss's clock: a finished move (or TickS seconds in timed mode).
         static void Tick(Game g)
@@ -1609,13 +1623,16 @@ namespace Heroes.Logic
             Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
+            if (g.lab.castfinale && g.res != null) g.res.More = !AtLast(g);
             if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);
             if (fused && g.lab.fuselink && g.res != null) g.res.T = Math.Max(g.res.T, FuseStepT);
         }
+        // Nothing on the board is left to match or go off.
+        static bool AtLast(Game g) => FindGroups(g).Count == 0 && !AnyPrimed(g) && !(g.res.Pops != null && g.res.Pops.Count > 0);
         // Lab 'quickchain': how much of a step is waited after link n. The last link, with nothing left to match or go off, waits in full.
         static double ChainPace(Game g, int n)
         {
-            if (n <= 3 || (FindGroups(g).Count == 0 && !AnyPrimed(g) && !(g.res.Pops != null && g.res.Pops.Count > 0))) return 1;
+            if (n <= 3 || AtLast(g)) return 1;
             return Math.Max(QuickFloor, 1 - QuickStep * (n - 3));
         }
     }

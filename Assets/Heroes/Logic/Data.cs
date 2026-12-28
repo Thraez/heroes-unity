@@ -396,6 +396,8 @@ namespace Heroes.Logic
         public static double StepT = 0.33, SpecialStepT = 0.33;
         // Lab 'quickchain': each link after the third takes this much less of the step, never under the floor.
         public static double QuickStep = 0.1, QuickFloor = 0.6;
+        // Lab 'castfinale': seconds of the first cast after a chain, how much quicker each later one is, the quickest, and what is left when it lands.
+        public static double FinaleCine = 0.8, FinaleQuicker = 0.15, FinaleLeast = 0.45, FinaleCut = 0.2;
         // Lab 'fuselink': seconds from a fusion to the next link: the gems pull together, a short hush, the burst, then the fall.
         public static double FuseStepT = 1.0;
         // The grace after each resolve in a rush adds at most this share of the rush's length in all, so a player who swaps
