@@ -57,6 +57,8 @@ namespace Heroes.Presentation
                 "Mirel: matches heal", "High Tide heals for its matches") },
             { "bombonce", new Line("Tamsin: one bomb per attack", "Short Fuse leaves a bomb once per boss attack, like Vessa's Anvil.",
                 "Tamsin: one bomb per attack", "Short Fuse once per boss attack") },
+            { "bloomown", new Line("Linnea: own swaps bloom", "Only threes your own swap makes use up Full Bloom. Falling gems and abilities don't.",
+                "Linnea: own swaps bloom", "Own swaps use up Full Bloom") },
             { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",
                 "Swap credit", "Swap credit: only matches with the swapped gem charge bars (every bar is 40% smaller to pay for it)", "Only the swapped gem charges bars. Bars are 40% smaller.") },
             { "freepick", new Line("Free picks", "Any 5 heroes. Heroes of the same colour share its matches.",

@@ -844,7 +844,9 @@ namespace Heroes.Logic
             }
         }
         // Full Bloom (Linnea): the standing hero whose bloom turns this match of three into one that leaves a blast, or null.
-        static Hero BloomOf(Game g, Group gr) { if (gr.Cells.Count == 3) foreach (var x in g.team) if (x.Blooms > 0 && x.Hp > 0) return x; return null; }
+        // Lab 'bloomown': only a match of the step right after the player's swap (or a stash drop) counts, as for Ambush. A step a cast
+        // began has no swapped cells (A is -1), and every later one is falling gems.
+        static Hero BloomOf(Game g, Group gr) { if (gr.Cells.Count == 3 && (!g.lab.bloomown || (g.res.Chain == 1 && g.res.A >= 0))) foreach (var x in g.team) if (x.Blooms > 0 && x.Hp > 0) return x; return null; }
         // A match group resolved: if it runs through the lit Sunspot cell, the boss waits one more move and one use is spent.
         // Read g.sun afresh for every group: an earlier group's hit can bring the next boss, which puts the light out.
         static void SunMatch(Game g, List<int> cells)

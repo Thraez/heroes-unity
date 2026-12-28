@@ -26,6 +26,7 @@ namespace Heroes.Logic
         /// <summary>Pell's Tide Pool under Lab 'twocolour': the same power, by its new words.</summary>
         public static readonly PiecePowerDef TwoColour = new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a ring of water. It counts as Tide and as its own colour, and can finish a match of each at once.");
 
+        const string BloomText = "Hits for #hitx. The next #pow{ match| matches} of three your own swaps make each leave a blast. Falling gems and abilities don't use them up.";
         const string Tamsin = "Tamsin Slowfuse";
         /// <summary>Tamsin's Short Fuse under Lab 'bombonce': the same power, by its new words.</summary>
         public static readonly PiecePowerDef BombOnce = new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap, once per boss attack.");
@@ -44,6 +45,8 @@ namespace Heroes.Logic
             // the extra healing for each match belongs to Mirel's wave, and Pell keeps his flat heal
             if (lab.tideheal && s.Kind == "castnet") { s = s.Clone(); s.Rest = 0; s.Text = NetText; }
             if (lab.tideheal && s.Kind == "hightide") { s = s.Clone(); s.Rest = TideHeal; s.Text = TideText; }
+            // Rest 1 tells the menus that only own swaps count
+            if (lab.bloomown && s.Kind == "blossom") { s = s.Clone(); s.Rest = 1; s.Text = BloomText; }
             return s;
         }
         /// <summary>The hero with its ability under these switches, or h itself when nothing changes.</summary>

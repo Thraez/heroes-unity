@@ -61,7 +61,8 @@ namespace Heroes.Logic
         // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
         // twocolour: the gem under Pell's Tide Pool counts as Tide and as its own colour.
         // bombonce: Tamsin's Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil leaves her blast.
-        public bool rallyless, tideheal, twocolour, bombonce;
+        // bloomown: only the matches the player's own swap makes get Linnea's Full Bloom and use it up.
+        public bool rallyless, tideheal, twocolour, bombonce, bloomown;
         public static Lab Parse(string list)
         {
             var l = new Lab();
