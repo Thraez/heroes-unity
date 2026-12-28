@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,21 +9,23 @@ using Heroes.VFX;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// The first chapter: ten boss pictures on a path that winds down the page, with the stars of each, the next one big and
-    /// lit, and the hard one marked. A tap picks a fight; the card under the path says what is new in it, what its stars ask
-    /// for and starts it. Opened from the main menu while the setting "chapter" is on.
+    /// The journey, and the first page of the game: the ten boss pictures of a chapter on a path that winds down the page, with
+    /// the stars of each, the next one big and lit, and the hard ones marked. A tap picks a fight; the card under the path says
+    /// what is new in it, what its stars ask for and starts it. Fights are counted over the whole journey (JourneyData).
     /// </summary>
     public sealed class ChapterScreen : MenuScreen
     {
         sealed class Stop { public RectTransform rt; public UiPortrait face; public Image glow, ring; public float size; }
 
         RectTransform path, cardFaces, pills; UiPill total; TextMeshProUGUI name, news, rules, best, locked, easierNote;
-        UiButton fight, easier; readonly List<Stop> stops = new List<Stop>(); int picked; float clock;
+        UiButton fight, easier; readonly List<Stop> stops = new List<Stop>(); int picked; float clock; UiChoice tabs; RectTransform starRow, starFace, joins, joinFaces; TextMeshProUGUI starLine, joinLine; UiBar starBar;
 
         public ChapterScreen(HeroesApp app) : base(app) { }
         static MenuTuning K => Tuning<MenuTuning>.I;
         static ChapterTuning C => Tuning<ChapterTuning>.I;
         ChapterProgress P => app.Progress;
+        JourneyData J => app.Progress.Journey;
+        int chapter; UiTitle head;
 
         /// <summary>The fight the card shows (0 is the first).</summary>
         public int Picked => picked;
@@ -32,10 +35,15 @@ namespace Heroes.Presentation
 
         public override void Build(RectTransform frame)
         {
-            var k = K; var c = C; var data = ChapterData.I; var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
+            var k = K; var c = C; var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
             MakePage(frame, "Chapter", null, null, art != null ? art.bg : null);
-            var head = UiParts.RowBox(Card, "Header", 16); UiParts.Title(head, data.title, data.subtitle);
-            total = UiParts.Pill(head, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
+            var top0 = UiParts.RowBox(Card, "Header", 16); head = UiParts.Title(top0, " ", " ");
+            total = UiParts.Pill(top0, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
+            UiParts.IconButton(top0, UiIcon.Gear, () => app.OpenSettings()).rt.name = "ChapterSettings";
+            tabs = UiParts.Choice(Card, Enumerable.Range(0, J.chapters.Count).Select(n => n.ToString()).ToArray(), null, "0", v => Turn(int.Parse(v))); for (int i = 0; i < tabs.options.Length; i++) tabs.options[i].rt.name = "ChapterTab" + (i + 1);
+            starRow = UiParts.RowBox(Card, "Stars", 18); starFace = UiParts.RowBox(starRow, "Face", 0); UiKit.Le(starFace.gameObject, flexW: 0, flexH: 0);
+            var starWords = UiKit.VBox(starRow, "Words", 8, 0, TextAnchor.MiddleLeft); UiKit.Le(starWords.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+            starLine = UiParts.Text(starWords, "", k.bodyFont, k.ink, oneLine: true); starBar = UiParts.Bar(starWords, k.gold, 0, c.starBar);
             path = UiKit.Rect(Card, "Path"); UiKit.Le(path.gameObject, minH: 900, flexW: 1, flexH: 1);
 
             var box = UiParts.Box(Card, "Fight"); int pad = Mathf.RoundToInt(c.cardPad); UiKit.Vert(box, 14, 0).padding = new RectOffset(pad, pad, pad, pad);
@@ -46,6 +54,7 @@ namespace Heroes.Presentation
             pills = UiParts.RowBox(words, "Pills", 10);
             news = UiParts.Text(box, "", c.cardLineFont, k.white); UiKit.Le(news.gameObject, minH: c.cardLineHeight, flexW: 1, flexH: 0);
             rules = UiParts.Text(box, "", k.smallFont, k.ink2);
+            joins = UiParts.RowBox(box, "Joins", 16); joinFaces = UiParts.RowBox(joins, "Faces", 8); UiKit.Le(joinFaces.gameObject, flexW: 0, flexH: 0); joinLine = UiParts.Text(joins, "", k.bodyFont, k.gold, true); UiKit.Le(joinLine.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             best = UiParts.Text(box, "", k.smallFont, k.gold);
             locked = UiParts.Text(box, "", k.smallFont, k.ink2);
             fight = UiParts.Button(box, "Fight", UiStyle.Primary, () => app.PlayChapter(picked), UiIcon.Play); fight.rt.name = "ChapterFight";
@@ -53,20 +62,46 @@ namespace Heroes.Presentation
             easierNote = UiParts.Text(box, "", k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
 
             var foot = UiParts.RowBox(Card, "Foot");
-            UiParts.Button(foot, "All bosses", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
+            UiParts.Button(foot, "Free play", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
             UiParts.Button(foot, "Practice", UiStyle.Secondary, () => app.ReplayTutorial(), null, true).rt.name = "ChapterPractice";
+            MakeQuitSheet();
             var t = Root.gameObject.AddComponent<UiTicker>(); t.tick = Tick;
         }
 
         /// <summary>Picks a fight before the page opens; below 0 the next one to win.</summary>
-        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, ChapterData.I.fights.Count - 1)); if (Visible) Rebuild(); }
+        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, J.Count - 1)); chapter = J.ChapterOf(picked); if (Visible) Rebuild(); }
+
+        /// <summary>The chapter on the page, 0 the first.</summary>
+        public int Chapter => chapter;
+        /// <summary>Turns to a chapter. A locked one can be looked at. Its next fight is picked, or its first.</summary>
+        public void Turn(int to) { chapter = Mathf.Clamp(to, 0, J.chapters.Count - 1); int next = P.Next; picked = J.ChapterOf(next) == chapter ? next : J.Start(chapter); Rebuild(); }
 
         protected override void OnShow() { Rebuild(); }
 
+        /// <summary>"Sola", "Vessa or Thorne", "Vessa, Thorne or Wren": the first names of these heroes.</summary>
+        public static string Names(IList<string> slugs, string last)
+        {
+            var n = slugs.Select(s => Ownership.Def(s).Name.Split(' ')[0]).ToArray();
+            return n.Length == 0 ? "" : n.Length == 1 ? n[0] : string.Join(", ", n.Take(n.Length - 1)) + " " + last + " " + n[n.Length - 1];
+        }
+        /// <summary>What a win of a fight brings, or nothing.</summary>
+        public static string WhoLine(Bringing b) => b.Heroes.Length == 0 ? "" : b.Choice ? "Win it and choose " + Names(b.Heroes, "or") + "." : "Win it and " + Names(b.Heroes, "and") + " joins you.";
+
+        void ShowStarLine()
+        {
+            var step = P.NextStep; starRow.gameObject.SetActive(step != null); if (step == null) return;
+            UiKit.Clear(starFace); Face(starFace, step.hero, C.joinCardFace, false);
+            starLine.text = "<b>" + UiKit.Tint(Names(new[] { step.hero }, ""), K.gold) + "</b> joins at " + step.stars + " stars. You have " + P.Stars + "."; starBar.Set(P.Stars / (double)step.stars);
+        }
+
+        static UiPortrait Face(Transform parent, string slug, float size, bool won) { Ownership.Find(slug, out int c, out int i); var p = UiParts.Portrait(parent, size); p.SetHero(c, i); p.SetGreyed(!won); if (!won) p.ring.color = K.goldDim; p.disc.raycastTarget = false; return p; }
+
         public void Rebuild()
         {
-            var data = ChapterData.I; if (data.fights.Count == 0) return;
-            total.SetText(P.Stars + " of " + 3 * data.fights.Count);
+            var data = J.chapters[chapter]; if (data.fights.Count == 0) return;
+            head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + 3 * data.fights.Count);
+            for (int i = 0; i < tabs.options.Length; i++) tabs.options[i].label.text = "Chapter " + (i + 1) + (P.ChapterOpen(i) ? "" : " (locked)");
+            tabs.Set(chapter.ToString()); ShowStarLine();
             FillCard(data);                                                     // first: the card's height decides the path's
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
             DrawPath(data);
@@ -83,9 +118,9 @@ namespace Heroes.Presentation
 
         void DrawPath(ChapterData data)
         {
-            var c = C; int n = data.fights.Count, next = P.Next; UiKit.Clear(path); stops.Clear();
-            for (int i = 0; i + 1 < n; i++) Dots(Spot(i, n), Spot(i + 1, n), P.Of(i).Won, Size(i, next), Size(i + 1, next));
-            for (int i = 0; i < n; i++) stops.Add(MakeStop(data.fights[i], i, Spot(i, n), next));
+            var c = C; int n = data.fights.Count, from = J.Start(chapter), next = P.Next; UiKit.Clear(path); stops.Clear();
+            for (int i = 0; i + 1 < n; i++) Dots(Spot(i, n), Spot(i + 1, n), P.Of(from + i).Won, Size(from + i, next), Size(from + i + 1, next));
+            for (int i = 0; i < n; i++) stops.Add(MakeStop(data.fights[i], from + i, Spot(i, n), next));
         }
 
         float Size(int i, int next) => i == next && !P.Finished ? C.faceNext : C.face;
@@ -123,7 +158,15 @@ namespace Heroes.Presentation
             }
             var badge = UiKit.Img(s.rt, "Number", c.badgeFill, UiKit.Rounded(c.badge * 0.5f)); Middle(badge.rectTransform, new Vector2(0.86f, 0.12f), Vector2.zero, new Vector2(c.badge, c.badge));
             UiKit.Stretch(UiKit.Img(badge.transform, "Rim", f.hard ? c.hard : open ? k.gold : k.goldDim, UiParts.Ring(c.badge * 0.5f, 2)).rectTransform);
-            var num = UiParts.Text(badge.transform, (i + 1).ToString(), k.smallFont, open ? k.white : k.ink3, true, TextAlignmentOptions.Center, true); UiKit.Stretch(num.rectTransform);
+            var num = UiParts.Text(badge.transform, J.Number(i).ToString(), k.smallFont, open ? k.white : k.ink3, true, TextAlignmentOptions.Center, true); UiKit.Stretch(num.rectTransform);
+
+            // who joins here stands on the outer side: greyed until the fight is won
+            bool here = P.Owned.Brought.TryGetValue(i, out var came); var who = here ? new[] { came } : P.Brings(i).Heroes; float z = who.Length > 1 ? c.joinFace.y : c.joinFace.x;
+            for (int h = who.Length - 1; h >= 0; h--)
+            {
+                var p = Face(s.rt, who[h], z, here); p.rt.name = "Joins" + i + "-" + h; float off = (s.size + z) * 0.5f + c.joinGap.x + h * c.joinGap.y;
+                Middle(p.rt, new Vector2(0.5f, 0.5f), new Vector2(at.x <= 0 ? -off : off, 0), new Vector2(z, z));
+            }
 
             // the words stand on the side the path leaves free
             bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
@@ -152,18 +195,21 @@ namespace Heroes.Presentation
 
         void FillCard(ChapterData data)
         {
-            var c = C; var k = K; var f = data.fights[Mathf.Clamp(picked, 0, data.fights.Count - 1)]; var rec = P.Of(picked); bool open = P.Open(picked);
+            var c = C; var k = K; var f = J.Fights[picked]; var rec = P.Of(picked); bool open = P.Open(picked);
             UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
-            name.text = (picked + 1) + ". " + f.name;
+            name.text = J.Number(picked) + ". " + f.name;
             UiKit.Clear(pills); if (f.hard) HardPill(pills);
-            foreach (var b in f.bosses) { string who = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? who.Split(' ')[who.Split(' ').Length - 1] : who, k.ink2); }
+            foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
             if (f.freeTeam) UiParts.Pill(pills, "Your team", k.ink2);
             var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
             rules.text = "Stars: win, no hero down, " + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
-            locked.gameObject.SetActive(!open); if (!open) locked.text = "Win " + data.fights[picked - 1].name + " to open this fight.";
-            fight.Interactable = open; fight.SetLabel(f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : "Fight");
+            bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[picked - 1].name + " to open this fight.";
+            bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);
+            foreach (var h in who) Face(joinFaces, h, c.joinCardFace, true);
+            joinLine.text = here ? Names(who, "") + " joined you here." : WhoLine(b0);
+            fight.Interactable = open; fight.SetLabel(f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : open ? "Fight" : "Locked");
             bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
         }
 

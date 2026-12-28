@@ -494,7 +494,7 @@ namespace Heroes.Presentation
         void EndLesson()
         {
             if (lessonUp && !Running) ov.HideStep();
-            if (lessonUp) host.CoverBoxes(null);
+            if (lessonUp) { host.CoverBoxes(null); ov.LowerHint(0); }
             lessonLine = lessonPoint = null; lessonShown = null; lessonAwait = lessonUp = lessonMoved = false; lessonGame = null; lessonSlot = -1; lessonCalm = 0;
         }
 
@@ -508,7 +508,7 @@ namespace Heroes.Presentation
                 // it comes up on a calm board only, and after the boss's own banner for its huge attack
                 lessonCalm = at == null || host.Busy || !host.Settled || host.MessageShowing ? 0 : lessonCalm + dt;
                 if (lessonCalm < (lessonPoint == "marks" || lessonPoint == "wall" ? C.teachWait.y : C.teachWait.x)) return;
-                lessonUp = true; host.CoverBoxes(ov.HintBox); lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
+                lessonUp = true; ov.LowerHint(lessonPoint == "next" ? C.teachLower : 0); host.CoverBoxes(ov.HintBox); lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
             }
             lessonAge += dt;
             bool stay = lessonPoint == "swap" && !lessonMoved;                       // the first swap ever: it waits for the player
@@ -552,9 +552,31 @@ namespace Heroes.Presentation
                         var l = new List<int>(); for (int j = 0; j < g.gems.Length; j++) foreach (int o in new[] { j + 1, j + 5 }) if (o < g.gems.Length && Rules.Across(g.boss.Wall, j, o)) { l.Add(j); l.Add(o); }
                         return Cells(l);
                     }
+                case "weak": return g.lab.elements && g.boss != null ? Part(FightPart.BossElement, 0) : null;
+                case "daze": return g.lab.@break && g.boss != null && g.boss.Brk > 0 ? Part(FightPart.BreakBar, 0) : null;   // once a cast put something in it
+                case "next": return g.boss != null ? Part(FightPart.BossLine, 0) : null;
+                case "iced":
+                    for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0) return Part(FightPart.Cell, j);
+                    return null;
+                case "bosspiece":   // the line says "match beside it": true for these three, and one match is enough for the first two
+                    foreach (var kind in new[] { "ember", "spike", "shell" }) for (int j = 0; j < g.piece.Length; j++) if (g.piece[j] != null && g.piece[j].K == kind) return Part(FightPart.Cell, j);
+                    return null;
+                case "bars":   // the two fullest, once both could be filled on one move
+                    {
+                        Hero a = null, b = null; foreach (var h in Rules.Living(g)) if (a == null || Share(h) > Share(a)) { b = a; a = h; } else if (b == null || Share(h) > Share(b)) b = h;
+                        if (b == null || Share(b) < C.teachBars) return null;
+                        var x = HeroPart(a.Slot); var y = HeroPart(b.Slot); return x == null || y == null ? null : (Rect?)TutorialOverlay.Union(x.Value, y.Value);
+                    }
+                case "hurt":
+                    {
+                        Hero low = null; foreach (var h in Rules.Living(g)) if (low == null || h.Hp / h.Max < low.Hp / low.Max) low = h;
+                        return low == null || low.Hp / low.Max > C.teachHurt ? null : HeroPart(low.Slot);
+                    }
                 default: return null;
             }
         }
+
+        static double Share(Hero h) => h.Need > 0 ? h.Charge / h.Need : 0;
 
         Rect? Cells(IEnumerable<int> cells)
         {

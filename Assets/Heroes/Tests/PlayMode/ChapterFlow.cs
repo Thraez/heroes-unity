@@ -75,11 +75,11 @@ namespace Heroes.Tests.PlayMode
             yield return PlayOut(app, true); Assert.IsTrue(p.Of(1).Easier); Assert.AreEqual(1, p.Of(1).Stars); Press(app, "ResultsChapter"); yield return FxCapture.Frames(3); Assert.AreEqual(2, app.ChapterPage.Picked);
 
             // a fight with a free team goes over the team screen, and picking there leaves the normal team alone
-            for (int i = 1; i < 5; i++) p.Record(i, true, 2, 20, false);
+            for (int i = 1; i < 5; i++) p.Record(i, true, 2, 20, false); Assert.IsTrue(p.Choose("vessa-coalheart"));
             var normal = (int[])app.Store.Team.Select(t => t.Pick).ToArray(); app.OpenChapter(); yield return FxCapture.Frames(3); Assert.AreEqual(5, app.ChapterPage.Picked);
-            Press(app, "ChapterFight"); yield return FxCapture.Frames(3); Assert.AreEqual("casts", app.ChapterPickFor?.id); app.TapHero(0, 2); Assert.AreEqual(2, p.Team[0]);
+            Press(app, "ChapterFight"); yield return FxCapture.Frames(3); Assert.AreEqual("casts", app.ChapterPickFor?.id); app.TapHero(0, 2); Assert.AreEqual(0, p.Team[0], "Brann is not won yet"); app.TapHero(0, 1); Assert.AreEqual(1, p.Team[0]);
             app.Back(); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChapterPage.Visible, "back goes to the path"); CollectionAssert.AreEqual(normal, app.Store.Team.Select(t => t.Pick).ToArray());
-            Press(app, "ChapterFight"); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.AreEqual("casts", app.ChapterFightOn?.id); Assert.AreEqual(2, app.Host.Game.team[0].Pick);
+            Press(app, "ChapterFight"); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.AreEqual("casts", app.ChapterFightOn?.id); Assert.AreEqual(1, app.Host.Game.team[0].Pick);
             app.OpenBossSelect(); app.StartFightNow(); yield return FxCapture.Frames(5); Assert.IsFalse(app.InChapterFight, "a normal fight is a normal fight again"); Assert.IsFalse(app.Host.Game.lab.nochill); Assert.IsNull(app.Host.Game.tweaks); Assert.AreEqual("seen", Box("TraitBox"));
 
             // the line of a later fight hides the boxes it would cut across, and they are back once it has gone

@@ -12,7 +12,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class BossSelectScreen : MenuScreen
     {
-        RectTransform list; MenuSheet quitSheet; int[] picked = new int[0];
+        RectTransform list; int[] picked = new int[0];
         TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink, chapterButton;
         public BossSelectScreen(HeroesApp app) : base(app) { }
 
@@ -22,31 +22,29 @@ namespace Heroes.Presentation
         {
             var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
             MakePage(frame, "BossSelect", "Choose your bosses", "Pick one, or more to fight in a row with one team.", art != null ? art.bg : null);
-            // the way into the chapter, there only while the setting "chapter" is on
-            chapterButton = UiParts.Button(Card, "", UiStyle.Primary, () => app.OpenChapter(), UiIcon.Play); chapterButton.rt.name = "ChapterButton";
             list = ScrollList(out _, K.bossCardGap);
             int glow = Mathf.RoundToInt(K.glowSize); list.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, glow, glow);   // room for the light round the chosen card
             var sum = UiParts.RowBox(Card, "Chosen", 20);
             var words = UiKit.VBox(sum, "Words", 2, 0, TextAnchor.MiddleLeft); UiKit.Le(words.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             chosenName = UiParts.Fitted(words, "", K.vsNameFont, K.white, true, TMPro.TextAlignmentOptions.Left);
             chosenBest = UiParts.Text(words, "", K.smallFont, K.ink2, oneLine: true);
-            every = UiParts.Button(sum, "", UiStyle.Secondary, () => Pick(picked.Length == Data.Bosses.Length ? new int[0] : Enumerable.Range(0, Data.Bosses.Length).ToArray()), null, true, K.vsChangeWidth);
+            every = UiParts.Button(sum, "", UiStyle.Secondary, () => Pick(picked.Length == Open.Length ? new int[0] : Open), null, true, K.vsChangeWidth);
             next = UiParts.Button(Card, "Pick your team", UiStyle.Primary, () => app.ChooseBoss(BossSet.Value(picked)), UiIcon.Play); next.rt.name = "PickTeam";
             var row = UiParts.RowBox(Card, "SettingsRow");
+            // back to the journey, there only while the setting "chapter" is on; the Lab is a row in Settings
+            chapterButton = UiParts.Button(row, "Journey", UiStyle.Secondary, () => app.OpenChapter()); chapterButton.rt.name = "ChapterButton";
             UiParts.Button(row, "Settings", UiStyle.Secondary, () => app.OpenSettings(), UiIcon.Gear);
-            UiParts.Button(row, "Lab and advanced", UiStyle.Secondary, () => app.OpenLab(), UiIcon.Flask);
             // a quiet link under the two buttons, there only while the setting "Discoveries" is on (no count, no badge)
             discoveriesLink = UiParts.Button(Card, "Discoveries", UiStyle.Quiet, () => app.OpenDiscoveries()); discoveriesLink.rt.name = "DiscoveriesLink";
-            quitSheet = MakeSheet("QuitSheet", "Quit the game?", "Your team, settings and best results are saved.", "Stay");
-            UiParts.Button(quitSheet.Content, "Quit", UiStyle.Danger, Application.Quit);
+            MakeQuitSheet();
             Rebuild();
         }
 
-        /// <summary>The back button on this first screen asks before it leaves the game.</summary>
-        public void AskQuit() { quitSheet.Open(); }
-
         /// <summary>The bosses with a check now. Empty while the player has taken them all out.</summary>
         public int[] Picked => (int[])picked.Clone();
+
+        // The bosses this player may pick: the ones beaten in the journey, or all of them.
+        int[] Open => Enumerable.Range(0, Data.Bosses.Length).Where(app.BossOpen).ToArray();
 
         // Saved at once, so a closed game remembers it. An empty pick is not saved: the last real one stays.
         void Pick(int[] set)
@@ -57,17 +55,16 @@ namespace Heroes.Presentation
 
         protected override void OnShow() { ShowChapter(); LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
-        public void Rebuild() { if (list == null) return; picked = Store.Bosses; Draw(); ShowLink(); ShowChapter(); }
+        public void Rebuild() { if (list == null) return; picked = Store.Bosses.Where(app.BossOpen).ToArray(); Draw(); ShowLink(); ShowChapter(); }
 
         void ShowLink() { if (discoveriesLink != null) discoveriesLink.rt.gameObject.SetActive(Discoveries.On); }
 
         void ShowChapter()
         {
-            chapterButton.SetActive(app.ChapterOn); if (!app.ChapterOn) return;
-            var d = ChapterData.I; var p = app.Progress;
-            chapterButton.SetLabel(d.title + (p.Finished ? ": " + p.Stars + " of " + 3 * d.fights.Count + " stars" : ": fight " + (p.Next + 1) + " of " + d.fights.Count));
+            chapterButton.SetActive(app.ChapterOn);
+            Heading.Set(app.ChapterOn ? "Free play" : "Choose your bosses", "Pick one, or more to fight in a row with one team.");
         }
-        /// <summary>Whether the chapter's button is on this page now.</summary>
+        /// <summary>Whether the way back to the journey is on this page now.</summary>
         public bool ChapterShown => chapterButton != null && chapterButton.rt.gameObject.activeSelf;
 
         /// <summary>Whether the Discoveries link is on this page now.</summary>
@@ -86,23 +83,28 @@ namespace Heroes.Presentation
 
         void Summary()
         {
-            int n = picked.Length; next.Interactable = n > 0; every.SetLabel(n == Data.Bosses.Length ? "Clear" : "All four");
+            int n = picked.Length; next.Interactable = n > 0; int all = Open.Length; every.SetActive(all > 1); every.SetLabel(n == all ? "Clear" : all == Data.Bosses.Length ? "All four" : "All " + all);
             chosenName.text = n == 0 ? "No boss picked" : n == 1 ? Data.Bosses[picked[0]].Name : BossSet.Names(picked);
             var best = n > 1 ? Store.BestForSet(picked) : null;
-            chosenBest.text = n == 0 ? "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? "Not beaten yet." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
+            chosenBest.text = n == 0 ? all == 0 ? "Win the first fight of the journey, " + app.Journey.Fights[0].name + ", to open its boss here." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? "Not beaten yet." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
         }
 
         void BossCard(int i, bool chosen, bool elements)
         {
             var k = K; var d = Data.Bosses[i]; var art = HeroArtLibrary.BossArt(d.Name);
-            var card = UiParts.Card(list, "Boss" + i, k.bossCardHeight, () => Pick(BossSet.Toggle(picked, i)));
+            var card = UiParts.Card(list, "Boss" + i, k.bossCardHeight, app.BossOpen(i) ? () => Pick(BossSet.Toggle(picked, i)) : (System.Action)null);
             var picture = art == null ? null : art.splash != null ? art.splash : art.bg;
             UiParts.CardPicture(card, picture, k.bossCardPicture, i < k.bossCardFocus.Length ? k.bossCardFocus[i] : 0.28f);
             card.SetEdge(UiParts.Element(d.El)); card.SetSelected(chosen, k.gold);
             var body = Body(card, k.bossCardTextWidth);
             UiParts.ElementPill(UiParts.RowBox(body, "Pills"), d.El, Data.Cols[d.El].Name + " boss", elements ? "weak to " + MenuText.Weak(d) : null);
             Words(body, d.Name, MenuText.BossHard(d));
-            BestLine(card, Store.BestForBoss(i)); Mark(card, chosen);
+            if (app.BossOpen(i)) { BestLine(card, Store.BestForBoss(i)); Mark(card, chosen); return; }
+            // not beaten in the journey yet: the card stays, darkened, and says where the boss is met
+            card.content.gameObject.AddComponent<CanvasGroup>().alpha = k.lockedCard;
+            var f = app.Progress.Journey.Fights.Find(x => System.Array.Exists(x.bosses, b => b.boss == i));
+            var row = UiParts.RowBox(card.content, "Locked", 0, TextAnchor.MiddleLeft); UiParts.Place(row, Vector2.zero, new Vector2(k.bossCardPad, 20)); row.sizeDelta = new Vector2(620, k.miniStar + 4);
+            UiParts.Text(row, f == null ? "Not in the journey yet" : "Win " + f.name + " in the journey", k.bodyFont, k.gold, true, oneLine: true);
         }
 
         // The text column: as high as the card, so nothing in it is squeezed.
