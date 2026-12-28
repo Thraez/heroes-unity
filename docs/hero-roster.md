@@ -163,6 +163,68 @@ an EditMode test, so the owner can compare it with today's version. Nothing here
 | 6 | Linnea | Only matches made by the player's own swap use up Full Bloom. | The owner avoids better moves just to spend it |
 | 7 | Moss | Rally fills 20%, not 30%. | Setting off several heroes at once stops happening |
 
+### Rows 1, 2, 3 and 7 as built, 28 December
+
+Four Lab switches under "Trying now", all off: `twocolour`, `tideheal`, `ambush`, `rallyless`. The numbers are in `Logic/KitTrials.cs`.
+With all four off the recorded fights are unchanged.
+
+**Pell, two colours.** The gem on the right of Pell's gem can be in one match of its own colour and one of Tide in the same step.
+- Both matches hit, charge, and count for Riptide, Stoke and Sunspot. The gem is cleared once, so it clears one boss mark and gives one Living Wall shield.
+- A blast or prism on it goes off once, in its own colour. Blasts, prisms, fusions, Cast Net and other casts see only its own colour.
+- If it is already Tide, there is one match. In a shell it joins nothing. Frozen, it still matches. A frozen or fallen Pell has no water.
+- Two matches of four through it leave their specials on two squares. A hero's gem there counts for both and is cleared once.
+- The water stays beside Pell's gem when gems fall. Shuffles, the no-moves check, the idle hint and both bots use the same check.
+- An ice wall still cracks once per swap across it.
+
+**Mirel, matches heal.** High Tide heals 20% as before, plus 3% for each match its turn makes, counted when the row lands on top.
+A match that stood before the wave and only moved down does not count. Standing heroes only. Reread copies what was really healed.
+
+**Oska, Ambush.** Every clearing of his gem while he stands bites for 1 attack and leaves one shark waiting.
+- The next swap decides, on its first matches only. A match of four or more, of any colour, brings a bite of 3 attacks. Anything else sends the shark away.
+- Falling gems and casts neither bring the bite nor use it up. Swapping two heroes' places does not either.
+- A free Double Step swap and a swap in a Rush count as the next swap. Sola's free step without a match does not. A paid move with no match, such as
+  dropping Quill's stashed gem, sends the shark away. A fusion counts as the next swap and bites only if it also lines up four.
+- Cleared twice, he bites twice and still has one shark. If the swap that brings the big bite also clears him, the big bite lands first and a new shark is laid.
+- It is lost when Oska falls and when the next boss arrives. With Free picks, two Oskas have a shark each.
+- It replaces Hook and a picked Dive. Pick Hook under Abilities to compare.
+
+**Moss, smaller Rally.** 20% of every other standing hero's bar.
+
+**Bots.** 400 fights a row, same seeds, the four bosses in turn. A win rate here moves by about 2 points by chance.
+
+| Team and switch | Won | Moves in won fights | Chain | What the switch did |
+|---|---|---|---|---|
+| Pell's team, off | 98.3% | 14.9 | 2.91 | 3.0 matches through the water and 0.00 doubles a fight; Cast Net heals 15.7%; Rally sets off 1.02 heroes, two or more 26.8% |
+| Pell's team, two colours | 98.3% | 14.3 | 2.93 | 3.9 matches through the water and 0.23 doubles a fight; Cast Net heals 15.8%; Rally sets off 0.98 heroes, two or more 26.1% |
+| Pell's team, matches heal | 98.0% | 14.8 | 2.91 | 3.0 matches through the water and 0.00 doubles a fight; Cast Net heals 12.0%; Rally sets off 1.02 heroes, two or more 25.9% |
+| Pell's team, smaller Rally | 97.3% | 15.5 | 2.90 | 3.2 matches through the water and 0.00 doubles a fight; Cast Net heals 15.8%; Rally sets off 0.68 heroes, two or more 13.2% |
+| Pell's team, all four | 97.0% | 14.8 | 2.93 | 4.0 matches through the water and 0.22 doubles a fight; Cast Net heals 12.0%; Rally sets off 0.63 heroes, two or more 11.0% |
+| Mirel's team, off | 95.8% | 18.0 | 2.63 | High Tide heals 20.0%; Rally sets off 1.01 heroes, two or more 27.3% |
+| Mirel's team, matches heal | 95.8% | 18.0 | 2.63 | High Tide heals 21.0%; Rally sets off 1.02 heroes, two or more 27.3% |
+| Mirel's team, smaller Rally | 95.5% | 18.8 | 2.63 | High Tide heals 20.0%; Rally sets off 0.67 heroes, two or more 13.9% |
+| Mirel's team, all four | 95.0% | 18.8 | 2.63 | High Tide heals 21.1%; Rally sets off 0.67 heroes, two or more 13.9% |
+| Oska's team, off | 92.3% | 16.5 | 2.66 | Rally sets off 1.02 heroes, two or more 27.2% |
+| Oska's team, Ambush | 95.5% | 16.4 | 2.61 | 3582 laid, 870 landed (24.3%); Rally sets off 1.04 heroes, two or more 28.0% |
+| Oska's team, smaller Rally | 89.8% | 17.1 | 2.65 | Rally sets off 0.70 heroes, two or more 13.5% |
+| Oska's team, all four | 92.0% | 17.1 | 2.56 | 3693 laid, 904 landed (24.5%); Rally sets off 0.72 heroes, two or more 16.1% |
+| Pell, Mirel, Oska and Moss together, off | 79.8% | 28.6 | 2.24 | 4.5 matches through the water and 0.00 doubles a fight; High Tide heals 20.0%; Cast Net heals 14.9%; Rally sets off 1.03 heroes, two or more 27.6% |
+| Pell, Mirel, Oska and Moss together, all four | 81.3% | 27.2 | 2.26 | 4358 laid, 960 landed (22.0%); 5.5 matches through the water and 0.21 doubles a fight; High Tide heals 20.9%; Cast Net heals 12.0%; Rally sets off 0.65 heroes, two or more 12.7% |
+
+A second run of 4000 fights a row gave the same picture: two colours +0.7 points, matches heal +0.1, Ambush +1.0, smaller Rally 0.6 to 1.9 points down and about one move longer.
+
+- **Pell:** the gem is in two matches only once in four or five fights. The gain is mostly the extra ways to match, 3.9 against 3.0 matches through the water.
+- **Mirel:** barely changes. 0.86 matches stand after a wave, but only 0.33 are the wave's own, since her cast usually lands while others wait to clear.
+  Her heal goes from 20% to 21%, while Pell's goes from 15.7% to 12%. So "still the lesser Pell" looks likely. Proposal: count every match standing
+  after the wave (about 2.6% a cast), or give more for each. Not built.
+- **Oska:** about a quarter of the ambushes land, hardly more than the 22% of swaps that make four anyway. A match of four was on offer on 39% of the swaps with a shark waiting.
+  The two bites are 5% of all damage. So the bots rarely go out of their way for it, and at 3 attacks it may be ignored.
+- **Moss:** setting off two or more heroes at once drops from 27% of Rallies to 14%. It halves; it does not stop.
+
+Only play can say whether the matches under the water are read right, whether the second bite feels like the point, and whether Hook is more fun.
+The fin and jaws are drawn in code until there is painted art. The report is `KitBotReport` in `KitTrialsTests.cs`, the clips are `KitClips`.
+
+### Details agreed with the table
+
 - **Ambush, details.** Only the player's next swap counts, not falling gems. One ambush waits at a time and the shark can be seen waiting. The
   owner called an older Ambush "clear now, but dull. Drop it unless it becomes more than a double hit", so the second bite must feel like
   the point. Hook stays in the Lab to compare. In the owner's logs a hero piece is cleared about 8 times a boss, and 37% of swaps
