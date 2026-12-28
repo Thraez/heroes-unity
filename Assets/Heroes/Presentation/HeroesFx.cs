@@ -21,6 +21,8 @@ namespace Heroes.Presentation
         public Game G => game.Game;
         /// <summary>Lab 'fuselink': the fusion of two special gems, and the events that wait for its burst.</summary>
         public FusionFx Fuse { get; private set; }
+        /// <summary>Setting "Leftover specials go off".</summary>
+        public Leftovers Left { get; private set; }
 
         public readonly Shown shown = new Shown();
         public DamageNumbers Numbers { get; private set; }
@@ -599,7 +601,7 @@ namespace Heroes.Presentation
             d.Boss = new BossStage(d);
             if (stage != null) stage.HoldCamera = () => d.HoldingBendPicture;
             d.Rares = new RareKit(d);
-            d.Fuse = new FusionFx(d);
+            d.Fuse = new FusionFx(d); d.Left = new Leftovers(d);
             return d;
         }
 
@@ -1159,6 +1161,7 @@ namespace Heroes.Presentation
             // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
             game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); Abilities.OrrinShield.Tick(this, rdt); UpdateShown(rdt); });
             Numbers.Tick(rdt);
+            Left.Tick(rdt);
         }
 
         /// <summary>HTML nextboss: a flash and a green ring on every card, held until the cutscene ended (it runs when the swap starts).</summary>

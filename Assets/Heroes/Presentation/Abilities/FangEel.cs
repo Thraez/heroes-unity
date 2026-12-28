@@ -9,19 +9,23 @@ using UnityEngine.UI;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Fang, Halda's pale eel with the lamp in its jaw (flip-fang: laid out straight, tail to snout). The picture is bent along the
-    /// path the head has swum, in a wave that runs down to the tail, so it swims at any length. What lies before the start of the
-    /// path has not come out yet, and what lies past its end has gone under.
+    /// The spirit of Fang, Halda's pale eel. The eel itself is painted on her shoulders in every pose and never leaves them, so what
+    /// flies is see-through, made of water and light: it comes out of the lamp in the painted eel's jaw and pours back into it.
+    /// The picture (flip-fang: laid out straight, tail to snout) is bent along the path the head has swum, in a wave that runs
+    /// down to the tail, so it swims at any length. What lies before the start of the path has not come out yet, and what lies
+    /// past its end has gone under or home. It is drawn twice: thin dark water, and the light in it.
     /// Two uses: her piece (<see cref="Bite"/>, <see cref="Snap"/>) and the eel in her Fathom Drop.
     /// </summary>
     sealed class FangEel
     {
         const string Sheet = "flip-fang";
-        static readonly Color Lamp = new Color(1f, 0.7f, 0.32f), Drop = new Color(0.55f, 0.8f, 0.85f), DropDark = new Color(0.22f, 0.45f, 0.55f);
+        static readonly Color Water = new Color(0.12f, 0.42f, 0.62f), Light = new Color(0.5f, 0.92f, 1f), Drop = new Color(0.55f, 0.8f, 0.85f), DropDark = new Color(0.22f, 0.45f, 0.55f);
         public static bool Usable => FxArt.Usable(Sheet);
 
         readonly List<Vector2> pts = new List<Vector2>(); readonly List<float> dist = new List<float>();
-        FxItem item; ShieldMesh mesh; Image glow; bool flip;
+        FxItem item; ShieldMesh water, light; Image glow; bool flip; Vector2 startOff, endOff;
+        /// <summary>Where the path starts and ends now, for an end that is tied to the painted eel, which moves with her poses. Null: it stays.</summary>
+        public Func<Vector2> leaves, home;
         /// <summary>How far along the path the snout is, canvas px.</summary>
         public float head;
         /// <summary>0 shut on the lamp, 1 wide open.</summary>
@@ -36,7 +40,8 @@ namespace Heroes.Presentation.Abilities
             var S = FxStage.I; if (S == null || !Usable || through.Length < 2) return null;
             var e = new FangEel { size = size, sway = size * 0.045f }; e.Path(through);
             e.item = S.Group(layer, Vector2.zero, life, null, 0, true); e.item.go.name = "fang";
-            e.mesh = ShieldMesh.Make(e.item.rt, FxMat.Alpha(), FxArt.Tex(Sheet)); e.mesh.color = Color.white; e.mesh.build = e.Build;
+            e.water = ShieldMesh.Make(e.item.rt, FxMat.Alpha(), FxArt.Tex(Sheet)); e.water.color = Color.white; e.water.build = vh => e.Build(vh, Water, 0.42f);
+            e.light = ShieldMesh.Make(e.item.rt, FxMat.Add(1.25f), FxArt.Tex(Sheet)); e.light.color = Color.white; e.light.build = vh => e.Build(vh, Light, 0.62f);
             e.glow = KindsBKit.Child(e.item.rt, FxShape.Glow, Vector2.zero, Vector2.one * size * 0.42f, Color.clear, FxMat.Add(0.9f));
             e.flip = through[through.Length - 1].x < through[0].x;
             e.item.tick = (it, p) => { tick(e, it); e.Lay(); };
@@ -57,14 +62,16 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
-        /// <summary>How far along the path the point nearest to <paramref name="p"/> is.</summary>
-        public float Along(Vector2 p)
-        {
-            int best = 0; for (int i = 1; i < pts.Count; i++) if ((pts[i] - p).sqrMagnitude < (pts[best] - p).sqrMagnitude) best = i;
-            return dist[best];
-        }
+        /// <summary>How far along the path its point number <paramref name="i"/> is.</summary>
+        public float Mark(int i) => dist[Mathf.Min(i * 24, dist.Count - 1)];
 
         Vector2 At(float s)
+        {
+            float far = Length > 0 ? s / Length : 0;
+            return Spot(s) + startOff * Mathf.SmoothStep(0, 1, 1 - far / 0.35f) + endOff * Mathf.SmoothStep(0, 1, (far - 0.6f) / 0.4f);
+        }
+
+        Vector2 Spot(float s)
         {
             int n = pts.Count - 1;
             if (s <= 0) return pts[0] + (pts[0] - pts[1]).normalized * -s;
@@ -75,19 +82,20 @@ namespace Heroes.Presentation.Abilities
 
         void Lay()
         {
-            float s = head - size * 0.04f; bool lit = s > 0 && s < Length; mesh.SetVerticesDirty();
-            glow.rectTransform.anchoredPosition = At(s); glow.color = Fx.Hdr(Lamp, lit ? 0.6f * alpha : 0);
+            float s = head - size * 0.04f; bool lit = s > 0 && s < Length; water.SetVerticesDirty(); light.SetVerticesDirty();
+            startOff = leaves != null ? leaves() - pts[0] : Vector2.zero; endOff = home != null ? home() - pts[pts.Count - 1] : Vector2.zero;
+            glow.rectTransform.anchoredPosition = At(s); glow.color = Fx.Hdr(Light, lit ? 0.5f * alpha : 0);
         }
 
-        void Build(VertexHelper vh)
+        void Build(VertexHelper vh, Color tint, float share)
         {
-            var sheet = FxArt.Flip(Sheet); if (alpha <= 0.003f || sheet == null) return;
-            if (jaw > 0.25f) { Strip(vh, sheet.Uv(jaw > 0.7f ? 7 : 6), alpha); return; }
+            float alpha = this.alpha * share; var sheet = FxArt.Flip(Sheet); if (alpha <= 0.003f || sheet == null) return;
+            if (jaw > 0.25f) { Strip(vh, sheet.Uv(jaw > 0.7f ? 7 : 6), alpha, tint); return; }
             float f = item.age * 14; int a = Mathf.FloorToInt(f); FlipSheet.Weights(f - a, false, out float wa, out float wb);
-            Strip(vh, sheet.Uv(a % 6), alpha * wa); if (wb > 0) Strip(vh, sheet.Uv((a + 1) % 6), alpha * wb);
+            Strip(vh, sheet.Uv(a % 6), alpha * wa, tint); if (wb > 0) Strip(vh, sheet.Uv((a + 1) % 6), alpha * wb, tint);
         }
 
-        void Strip(VertexHelper vh, Rect uv, float a)
+        void Strip(VertexHelper vh, Rect uv, float a, Color tint)
         {
             const int n = 44; float half = size / FxArt.Aspect(Sheet) * 0.5f; int side = flip ? -1 : 1;
             float from = Mathf.Max(0, 1 - head / size), to = Mathf.Min(1, 1 - (head - Length) / size); if (to <= from) return;
@@ -98,7 +106,9 @@ namespace Heroes.Presentation.Abilities
                 // the wave is strongest at the tail and gone at the jaw
                 float free = Mathf.Pow(1 - u, 1.1f), w = u * 11 - item.age * 17; p += up * sway * free * Mathf.Sin(w);
                 if (sway > 0) way = Rotate(way, side * Mathf.Cos(w) * free * 0.42f); up = new Vector2(-way.y, way.x) * side;
-                var c = new Color(1, 1, 1, a * Mathf.Clamp01((Length - s) / 30 + 0.2f)); int v = vh.currentVertCount;
+                // the tail is only a trace, and thin places run through the body like light through water
+                float body = Mathf.Lerp(0.12f, 1, Mathf.SmoothStep(0, 1, u / 0.5f)) * (0.74f + 0.26f * Mathf.Sin(u * 15 - item.age * 13));
+                var c = new Color(tint.r, tint.g, tint.b, a * body * Mathf.Clamp01((Length - s) / (home != null ? 130 : 30) + (home != null ? 0 : 0.2f))); int v = vh.currentVertCount;
                 vh.AddVert(p - up * half, c, new Vector4(uv.x + u * uv.width, uv.yMin)); vh.AddVert(p + up * half, c, new Vector4(uv.x + u * uv.width, uv.yMax));
                 if (i > 0) { vh.AddTriangle(v - 2, v - 1, v + 1); vh.AddTriangle(v - 2, v + 1, v); }
             }
@@ -106,49 +116,71 @@ namespace Heroes.Presentation.Abilities
 
         static Vector2 Rotate(Vector2 v, float r) { float c = Mathf.Cos(r), s = Mathf.Sin(r); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }
 
+        /// <summary>The lamp in the painted eel's jaw as she stands on this frame; a hero without poses gives the head.</summary>
+        internal static Vector2 Painted(HeroesFx fx, int slot) => fx.game != null && fx.game.HeroTipNow(slot, out var at) ? at : HeroesFx.CardHead(slot);
+
+        /// <summary>A soft light on her shoulder, where the spirit leaves the painted eel or comes home to it.</summary>
+        internal static void Shoulder(HeroesFx fx, int slot, float life, float strength, float size = 300)
+        {
+            if (slot < 0 || slot >= 5) return;
+            FxStage.I.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), Painted(fx, slot), Vector2.one * size, Fx.Hdr(Light, 0), FxMat.Add(1f), life, (it, p) =>
+            {
+                it.rt.anchoredPosition = Painted(fx, slot); it.img.color = Fx.Hdr(Light, strength * Ease.Bump(p, 0.25f));
+                if (!ElementFx.Calm) it.rt.localScale = Vector3.one * (0.75f + 0.25f * Ease.OutCubic(p));
+            }, 0, true);
+        }
+
+        /// <summary>Bubbles that stay behind along its way for <paramref name="time"/> seconds.</summary>
+        internal void Wake(Vector2 from, float time)
+        {
+            var b = new FxBurst { lifeMin = 0.35f, lifeMax = 0.7f, speedMin = 20, speedMax = 90, sizeMin = 12, sizeMax = 30, gravity = -120, upright = true, additive = true, trail = true, duration = time, rate = ElementFx.Bits(16) / 0.34f, real = true }.Cols(new Color(0.6f, 0.9f, 0.95f), new Color(0.3f, 0.6f, 0.7f)).Art("tide-bubble", 1f);
+            Fx.Follow(Fx.Emit(FxLayer.Travel, from, b), () => At(head - 60));
+        }
+
         // ------------------------------------------------------------------ her piece
 
         static int hitSlot = -1, prey = -1; static float hitAt, hitIn; static FxItem hunter;
 
         /// <summary>
-        /// Fang, the piece: the eel shoots out of its cell at the boss with its jaw open, bites, turns in a loop and goes back for the
-        /// lowest Tide gem. The rules break that gem on their next step, so the way back takes what is left of this one. It goes under
-        /// with the gem there. The number of the bite waits for the teeth (<see cref="TakeHit"/>). Reduced motion: the eel fades in with
+        /// Fang, the piece: a light runs from its cell to the eel on her shoulders, and the spirit shoots out of that at the boss with
+        /// its jaw open, bites, turns in a loop and goes down for the lowest Tide gem. The rules break that gem on their next step, so
+        /// the way there takes what is left of this one. The gem goes under and the spirit swims home, fainter. The number of the bite waits for the teeth (<see cref="TakeHit"/>). Reduced motion: the eel fades in with
         /// its teeth in the boss and out again. False: no sheet, nothing drawn.
         /// </summary>
         public static bool Bite(HeroesFx fx, GameEvent e, Game g)
         {
             int j = e.Int("j"), slot = e.Int("slot"), to = e.Has("to") ? e.Int("to") : -1; var S = FxStage.I;
             if (fx == null || S == null || !Usable || j < 0 || j >= 25) return false;
-            bool calm = ElementFx.Calm; Vector2 from = HeroesFx.Cell(j), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : from;
+            bool calm = ElementFx.Calm; Vector2 cell = HeroesFx.Cell(j), from = Painted(fx, slot), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : cell;
             float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f;   // the teeth stay in for a moment
             hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to;
-            Hole(from, 0.32f); fx.CardGlow(slot, 0.5f);
+            fx.CardGlow(slot, 0.5f); Shoulder(fx, slot, 0.4f, 0.75f);
             if (calm)
             {
                 var still = Swim(FxLayer.Impact, 0.7f, 560, (x, it) => { x.head = x.Length; x.sway = 0; x.alpha = Ease.Bump(it.age / it.life, 0.2f); }, boss + new Vector2(-330, -470), boss + new Vector2(-250, -200), boss);
                 hunter = still?.item; S.After(bite, () => Teeth(fx, boss, Vector2.up), true); return true;
             }
             int s = from.x <= boss.x ? 1 : -1; if (Mathf.Abs(from.x - boss.x) < 60) s = den.x > from.x ? 1 : -1;
-            float there = -1, total = -1; bool bitten = false;
-            // up in a bow, round behind the bite, and down on the other side
+            BoardLook.Mote(S, FxLayer.Travel, cell, from, 1, Light, 0.1f, 60);
+            float total = -1; bool bitten = false, back_ = false; int way = from.x >= den.x ? 1 : -1;
+            // up in a bow, round behind the bite, down on the other side to the gem, and up again to her shoulder
+            var path = new List<Vector2> { from, Vector2.Lerp(from, boss, 0.5f) + new Vector2(-70 * s, 0), boss, boss + new Vector2(150 * s, 95), boss + new Vector2(265 * s, -60) };
+            if (to >= 0) { path.Add(Vector2.Lerp(boss, den, 0.5f) + new Vector2(150 * s, 0)); path.Add(den + new Vector2(0, 40)); path.Add(den + new Vector2(30 * way, -30)); path.Add(den + new Vector2(110 * way, 60)); path.Add(Vector2.Lerp(den, from, 0.5f) + new Vector2(60 * way, 0)); }
+            path.Add(from);
             var eel = Swim(FxLayer.Impact, 1.6f, 560, (x, it) =>
             {
-                if (there < 0) there = x.Along(boss);
+                float there = x.Mark(2);
                 // the step's own time is set after the event, so it is read on the first frame
                 if (total < 0 && it.age > 0) total = it.age + (g.res != null ? Mathf.Clamp((float)g.res.T, bite + 0.1f, 0.5f) : 0.34f);
-                float end = total < 0 ? 0.33f : total, t = it.age, home = x.Length - 70, out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite - hold) / (end - bite - hold));
-                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, home, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : home + (t - end) * 2900;
-                x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f);
+                float end = total < 0 ? 0.33f : total, t = it.age, prey_ = x.Mark(to >= 0 ? 6 : 4), out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite - hold) / (end - bite - hold));
+                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, prey_, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : prey_ + (t - end) * 5000;
+                x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f) * Mathf.Lerp(1, 0.5f, (t - end) / 0.1f);
+                if (!back_ && x.head >= x.Length) { back_ = true; Shoulder(fx, slot, 0.45f, 0.6f); }
                 if (!bitten && t >= bite) { bitten = true; Teeth(fx, boss, (boss - from).normalized); }
                 if (x.head - x.size > x.Length) it.age = it.life;
-            }, from, Vector2.Lerp(from, boss, 0.5f) + new Vector2(-70 * s, 0), boss, boss + new Vector2(150 * s, 95), boss + new Vector2(265 * s, -60),
-                Vector2.Lerp(boss, den, 0.5f) + new Vector2(150 * s, 0), den + new Vector2(0, 40), den + new Vector2(0, -30));
+            }, path.ToArray());
             if (eel == null) return false;
-            hunter = eel.item;
-            var wake = new FxBurst { lifeMin = 0.35f, lifeMax = 0.7f, speedMin = 20, speedMax = 90, sizeMin = 12, sizeMax = 30, gravity = -120, upright = true, additive = true, trail = true, duration = 0.34f, rate = ElementFx.Bits(16) / 0.34f, real = true }.Cols(new Color(0.6f, 0.9f, 0.95f), new Color(0.3f, 0.6f, 0.7f)).Art("tide-bubble", 1f);
-            Fx.Follow(Fx.Emit(FxLayer.Travel, from, wake), () => eel.At(eel.head - 60));
-            if (to < 0) S.After(0.33f, () => Hole(den, 0.4f), true);
+            hunter = eel.item; eel.leaves = eel.home = () => Painted(fx, slot); eel.Wake(from, 0.34f);
             return true;
         }
 
@@ -184,7 +216,7 @@ namespace Heroes.Presentation.Abilities
 
         static FxBurst Wet(int n, float slow, float quick, float angle, float arc) => new FxBurst { count = ElementFx.Bits(n), lifeMin = 0.32f, lifeMax = 0.65f, speedMin = slow, speedMax = quick, sizeMin = 14, sizeMax = 38, angle = angle, arc = arc, gravity = 1800, upright = true, additive = false, real = true }.Cols(Drop, DropDark).Art("tide-drop", 1f);
 
-        /// <summary>A round hole of the deep in one cell that opens and shuts: where the eel comes out and goes under.</summary>
+        /// <summary>A round hole of the deep in one cell that opens and shuts: where the eel takes its gem under.</summary>
         static void Hole(Vector2 at, float life)
         {
             if (!FxArt.Usable(FathomDrop.Deep)) return;

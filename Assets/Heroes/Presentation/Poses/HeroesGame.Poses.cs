@@ -19,12 +19,14 @@ namespace Heroes.Presentation
         /// <summary>True when the hero in this slot has painted poses.</summary>
         public bool HeroPosed(int slot) => Posed(slot, out _);
 
-        /// <summary>After a win: real seconds since the team started to cheer, 0 while the boss still falls. Below 0 when no standing hero has the pose.</summary>
+        /// <summary>After a win: real seconds since the team started to cheer, 0 while the boss still falls and while leftover specials go
+        /// off (Leftovers), so the results wait for the last of them. The cheer itself goes on. Below 0 when no standing hero has the pose.</summary>
         public float CheerTime
         {
             get
             {
                 if (g == null || !g.over || !g.won) return -1;
+                if (Director != null && Director.Left.Playing) return 0;
                 for (int i = 0; i < heroes.Length; i++) if (Posed(i, out _) && i < g.team.Length && g.team[i].Hp > 0) return cheerFor;
                 return -1;
             }
@@ -59,6 +61,15 @@ namespace Heroes.Presentation
                 var local = new Vector2(pt.tip.x - k.hips.x, k.hips.y - pt.tip.y) * (v.poseU * pt.scale) + new Vector2(more, 0);
                 at = s.Layer(FxLayer.Impact).InverseTransformPoint(v.figure.rectTransform.TransformPoint(local));
             }
+            return true;
+        }
+
+        /// <summary>Where the prop's tip is in the picture this hero shows on this very frame, play pixels. False for a hero without poses.</summary>
+        public bool HeroTipNow(int slot, out Vector2 at)
+        {
+            at = default; if (!Posed(slot, out var v) || v.shown == null || Director == null) return false;
+            var k = Tuning<HeroPoseTuning>.I; var pt = v.look.At(v.shown.Value); if (pt == null) return false;
+            at = Director.S.Layer(FxLayer.Impact).InverseTransformPoint(v.figure.rectTransform.TransformPoint(new Vector2(pt.tip.x - k.hips.x, k.hips.y - pt.tip.y) * (v.poseU * pt.scale)));
             return true;
         }
 

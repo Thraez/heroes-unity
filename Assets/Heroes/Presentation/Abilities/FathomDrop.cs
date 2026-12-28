@@ -8,12 +8,12 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// fathom (Halda Fathombell, Fathom Drop), a Legendary: the floor of the board gives way into black deep water.
     /// Wind-up: the lamp in Fang's jaw warms up on her shoulders and bubbles are drawn into it.
-    /// Release (0.62): the eel leaves her figure and dives over the ledge into the middle of the bottom rows; the floor cracks
+    /// Release (0.62): the spirit of the eel (<see cref="FangEel"/>) leaves the painted one and dives over the ledge into the middle of the bottom rows; the floor cracks
     /// where it goes under, just before the hit.
     /// Hit (0.9): the flagstones break off one after another and tumble into a slow maelstrom (<see cref="FathomPit"/>). Each Tide
     /// gem lights up and is dragged round and down on its own light; the others go dark and sink.
     /// Payoff, a moment later: the deep comes up under the boss as one column (flip-fathom-rise, a liquid simulation), taller and
-    /// wider with every Tide gem (0 to 10), with one lamp light in it for each and Fang breaching out of it. The number and the
+    /// wider with every Tide gem (0 to 10), with one lamp light in it for each and Fang's spirit breaching out of it and going home to her shoulder. The number and the
     /// boss bar wait for it (<see cref="Late"/>).
     /// End: when the rules take the rows (blast, kind 6) the stones come back up under the falling gems and lock.
     /// Fast effects: the same, shorter. Reduced motion: the hole fades in and out where it is, the gems fade in it, the column
@@ -57,18 +57,19 @@ namespace Heroes.Presentation.Abilities
         static List<int> Cells(Game g, SpDef sp) => WashSig.Rows(sp != null ? Mathf.Max(1, (int)sp.Pow) : 2, g != null ? g.GR : 5);
         static Vector2 Mouth => new Vector2(HeroesFx.Cell(22).x, (HeroesFx.Cell(17).y + HeroesFx.Cell(22).y) * 0.5f);
 
-        /// <summary>The eel goes from her shoulders over the ledge and into the floor.</summary>
+        /// <summary>The eel's spirit goes from her shoulders over the ledge and into the floor.</summary>
         static void Dive(CineShot s)
         {
             var from = s.Launch; var to = Mouth; float reach = s.Real(Release, Under);
-            s.fx.FigureGlow(s.slot, Lamp, 0.45f, p => 0.6f * Ease.Bump(p, 0.2f), 1f, false, true, 1.1f);
+            s.fx.FigureGlow(s.slot, Cold, 0.45f, p => 0.6f * Ease.Bump(p, 0.2f), 1f, false, true, 1.1f);
             if (s.Calm) { KindsBKit.PathLine(s, from, to, Lamp, Release, Under, 16); return; }
-            int side = from.x <= to.x ? 1 : -1; s.S.Shake(1, Vector2.up);
-            FangEel.Swim(FxLayer.Impact, 1.2f, 640, (x, it) =>
+            int side = from.x <= to.x ? 1 : -1; s.S.Shake(1, Vector2.up); FangEel.Shoulder(s.fx, s.slot, 0.5f, 0.8f, 360); var fx = s.fx; int slot = s.slot;
+            var eel = FangEel.Swim(FxLayer.Impact, 1.2f, 640, (x, it) =>
             {
                 float t = it.age / reach; x.head = x.Length * (t < 1 ? Mathf.Lerp(t, Ease.InQuad(t), 0.45f) : 1 + (t - 1) * 1.05f); x.alpha = Mathf.Clamp01(it.age / 0.03f);
                 if (x.head - x.size > x.Length) it.age = it.life;
             }, from, from + new Vector2(120 * side, 130), new Vector2(Mathf.Lerp(from.x, to.x, 0.72f) + 60 * side, Mathf.Lerp(from.y, to.y, 0.45f)), to + new Vector2(0, 120), to);
+            if (eel != null) { eel.leaves = () => FangEel.Painted(fx, slot); eel.Wake(from, reach); }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
@@ -79,8 +80,8 @@ namespace Heroes.Presentation.Abilities
             if (pit == null || !pit.Alive) { pit = FathomPit.Open(s, cells); pit.Crack(s); }
             float wait = RiseIn(s); int n = pit.Give(wait); if (sp != null && !s.preview && sp.Has("n")) n = sp.Int("n");
             if (!s.Calm) s.S.Shake(3, Vector2.down);
-            var fx = s.fx; bool calm = s.Calm, full = s.full; landAt = HeroesFx.Now + wait;
-            Later(s.S, wait, () => Burst(fx, n, calm, full));
+            var fx = s.fx; bool calm = s.Calm, full = s.full; int slot = s.slot; landAt = HeroesFx.Now + wait;
+            Later(s.S, wait, () => Burst(fx, slot, n, calm, full));
             if (s.preview) { var p = pit; s.S.After(wait + 0.5f, () => p.Shut(fx.Board), true); }
         }
 
@@ -104,7 +105,7 @@ namespace Heroes.Presentation.Abilities
             fx.HoldBoss(wait); fx.Boss.OnHit(d);
             Later(s.S, wait, () =>
             {
-                Burst(fx, n, calm, full); fx.Numbers.BossHit(d, c, true, fx.BossCentre);
+                Burst(fx, slot, n, calm, full); fx.Numbers.BossHit(d, c, true, fx.BossCentre);
                 if (view == null || fx.Boss.View != view) return;
                 if (SettingsStore.I.GetBool(HeroesSettings.HitBend)) view.BendOnHit(d, c, HeroesFx.CardTop(slot), fx.BossCentre);
                 view.Hit(d, true, c); fx.Boss.Flinch();
@@ -113,7 +114,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>The deep under the boss: <paramref name="n"/> says how much of it.</summary>
-        static void Burst(HeroesFx fx, int n, bool calm, bool full)
+        static void Burst(HeroesFx fx, int slot, int n, bool calm, bool full)
         {
             var S = FxStage.I; if (S == null) return;
             float k = Mathf.Clamp01(n / 10f), big = Mathf.Lerp(0.62f, 1.02f, Mathf.Sqrt(k)); Vector2 at = fx.BossCentre, foot = new Vector2(at.x, HeroesFx.CardFeet(0).y + 150);
@@ -139,13 +140,14 @@ namespace Heroes.Presentation.Abilities
                     it.img.color = Fx.Hdr(Color.Lerp(Color.white, me % 3 == 0 ? Lamp : Cold, 0.35f + 0.4f * p), Ease.Win(p, 0, 0.08f) * (1 - Ease.InQuad(Ease.Win(p, 0.5f, 1))));
                 }, 0.03f * (i % 4), true);
             }
-            // Fang breaches beside the boss and goes down again behind the heroes
-            float top = Mathf.Min(at.y + 215, foot.y + 460 + 330 * big);
+            // the spirit breaches on the far side of the boss, goes over it and comes down into the painted eel, behind the heroes
+            float top = Mathf.Min(at.y + 215, foot.y + 460 + 330 * big); var shoulder = FangEel.Painted(fx, slot); int d_ = shoulder.x < at.x ? -1 : 1; bool home = false;
             var eel = FangEel.Swim(FxLayer.Impact, full ? 0.85f : 0.62f, 700, (x, it) =>
             {
                 float t = it.age / it.life; x.head = (x.Length + x.size * 0.9f) * Mathf.Lerp(t, Ease.OutCubic(t), 0.45f); x.jaw = t > 0.06f && t < 0.3f ? 1 : 0; x.alpha = Mathf.Clamp01(it.age / 0.03f);
-            }, foot + new Vector2(-60, 40), foot + new Vector2(-290, 430), new Vector2(at.x - 250, top - 90), new Vector2(at.x - 40, top), new Vector2(at.x + 260, top - 150), foot + new Vector2(330, 330), foot + new Vector2(250, 0));
-            if (eel != null) fx.BehindFigures(eel.Item);
+                if (!home && x.head >= x.Length) { home = true; FangEel.Shoulder(fx, slot, 0.5f, 0.7f); }
+            }, foot + new Vector2(-60 * d_, 40), foot + new Vector2(-290 * d_, 430), new Vector2(at.x - 250 * d_, top - 90), new Vector2(at.x - 40 * d_, top), new Vector2(at.x + 260 * d_, top - 150), shoulder + new Vector2(60 * d_, 240), shoulder);
+            if (eel != null) { eel.home = () => FangEel.Painted(fx, slot); fx.BehindFigures(eel.Item); }
         }
 
         /// <summary>The rules took the rows (blast, kind 6): the floor comes back up. False when no hole is open, so Undertow draws its wave.</summary>

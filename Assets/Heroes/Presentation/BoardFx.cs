@@ -1140,7 +1140,7 @@ namespace Heroes.Presentation
                 if (ember && (emberMark[j] == null || !emberMark[j].Alive)) emberMark[j] = EmberMark(j);
                 else if (!ember && emberMark[j] != null) { EndItem(emberMark[j]); emberMark[j] = null; }
 
-                bool primed = g.prime != null && j < g.prime.Length && g.prime[j];
+                bool primed = g.prime != null && j < g.prime.Length && g.prime[j] && !fx.Left.Gone(j);
                 if (primed) order++;
                 if (primed && (primeMark[j] == null || !primeMark[j].Alive)) primeMark[j] = PrimeMark(j);
                 else if (!primed && primeMark[j] != null) { EndItem(primeMark[j]); primeMark[j] = null; }   // fell to another cell or fired (Blast flares it)
