@@ -299,3 +299,42 @@ All within 3 points. No boss moved by more than 3 points.
   clear, so try the two switches together.
 - Films: `_run/clips/fuse-left`, `-corner`, `-fast`, `-calm` and `-plain` (without the fusion scene). One fix after looking: in the top row the
   words "Wide blast!" lay over the blast, so they now stand below it.
+
+### Round 4, item 3: share play logs (28 December): kept
+
+Settings has a new row at the bottom. On Android it is **Share play logs**: it zips cleaned copies of the last 60 fights and opens Android's own share
+menu, where the player picks a target or backs out. On a PC it is **Open the play log folder**. What a log holds, field by field, and what is
+left out is in `docs/play-logs.md`, "Sharing".
+
+- **What stays home:** the local time (with the UTC time it gives the time zone), the exact time, the exact screen size and dpi, and the log's file
+  name. A log with a file path, an e-mail or web address, or the phone's model name in it is left out whole.
+- **It is an allowlist.** A new header field stays home until someone lets it in, and a test fails until they decide. A cleaned log still replays the same fight.
+- **The APK builds** (`Heroes.Editor.HeroesAndroidBuild.Apk`, 0 errors, 149 MB). In the finished file the provider is there, closed to other apps
+  except for the one file being shared, and its class is in the code. The permissions are vibration and internet. Internet is Unity's own, and this adds none.
+- **Sharing itself was not tested on a phone.** To try it: play a fight, open Settings, tap the row, pick Drive or mail, and open the zip on the other side.
+
+### Round 4, item 4: smooth on a phone (28 December): garbage down, frame time the same on a PC
+
+Tool: `Tests/PlayMode/Smooth.cs` (`-testCategory Smooth`). Each scene plays four times and every frame is the middle of the last three.
+`HEROES_SMOOTH=stacks` names who made the garbage, and `HEROES_SMOOTH=film:name` films the scenes to compare pictures.
+Before is commit c004a7a.
+
+| Scene | The game's own garbage a frame | Worst single frame | Frame time, middle | Slowest frame |
+|---|---|---|---|---|
+| A still board | 8.4 to **1.6 KB** | 26 to 19 KB | 4.0 / 3.8 ms | 5.3 / 6.3 ms |
+| A chain of 10 | 17.3 to **8.0 KB** | 481 to 350 KB | 5.3 / 5.0 ms | 15.6 / 14.3 ms |
+| Blast and prism | 22.8 to **12.1 KB** | 927 to 552 KB | 5.0 / 4.9 ms | 21.1 / 20.7 ms |
+| A mega lands | 9.9 to **2.9 KB** | 170 to 162 KB | 4.5 / 4.1 ms | 13.6 / 16.0 ms |
+| The ice wall falls | 17.3 to **5.6 KB** | 833 to 282 KB | 4.0 / 4.5 ms | 17.3 / 14.6 ms |
+
+- **Frame time did not measurably change.** An earlier pair of runs looked much better, but the PC was busy during the first one. Run one after the other, old
+  and new are the same within what two runs of the same code differ. What a player may notice on a phone is fewer pauses to clear garbage.
+- **Editor numbers on a PC are only a guide.** A phone is several times slower, and some of this garbage exists only in the Editor. The worst-frame column
+  includes about 10 KB a frame from the Editor and the test itself. Only a phone can say whether it is smooth.
+- **What was fixed.** The words on the boss plate and the hero strips were put together again 60 times a second, and now only when they change. Edged
+  numbers made nine new text objects each and now reuse them. Every outlined label made its own material, which TextMesh Pro never destroyed, so they
+  piled up through a fight; now labels with the same outline share one.
+- **No picture changed.** All five scenes were filmed before and after without particles, which are random each time. The new frames differ from the old
+  no more than two films of the old code differ from each other (at most 0.04% of a frame's pixels).
+- **What is left.** The slowest frames are the first burst of a blast or prism, which still makes hundreds of small pictures at once. Reusing those in
+  `FxStage` is the next step, if a phone shows it matters.
