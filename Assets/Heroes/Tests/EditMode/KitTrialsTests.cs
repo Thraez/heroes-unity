@@ -636,6 +636,26 @@ namespace Heroes.Tests.EditMode
             foreach (System.Func<HeroDef, string> words in new System.Func<HeroDef, string>[] { Data.SpText, MenuText.Ability }) { StringAssert.Contains("hardest hit", words(d)); StringAssert.Contains("a third of your best swap", words(on)); StringAssert.Contains("9x", words(on)); StringAssert.Contains("20x", words(on)); }
         }
 
+        // ---- the first chapter's 'noblasts' and the pieces and abilities that make blasts ----
+
+        [Test]
+        public void NoBlastsHoldsBackWhatMatchesLeaveAndNotWhatHeroesMake()
+        {
+            foreach (string held in new[] { "", "noblasts," })
+            {
+                // Vessa's Anvil, the measure: her blast is left either way
+                var g = Bombs(held + "bombonce", (1, 1)); var ev = Clear(g, 1); Assert.AreEqual(1, Left(ev, "anvil"), held); Assert.AreEqual(1, ev.Count(e => e.T == "born"), held + ": Anvil's blast");
+                // Tamsin's Short Fuse: the bomb is laid, and goes off with the next swap
+                Clear(g, 0); int at = g.fuses.Single(); Set(g, Fused); Assert.IsTrue(Rules.SwapGems(g, 6, 11)); Assert.IsTrue(Settle(g).Any(e => e.T == "blast" && e.Int("at") == at && e.Int("kind") == 1), held + ": the bomb");
+                // Halda's Fathom Drop leaves no blast of its own: it breaks the bottom two rows, and one that lies there goes off
+                g = New("heropieces," + held, new[] { 1, 3, 1, 1, 1 }); Assert.AreEqual("fathom", g.team[1].Sp.Kind); Set(g, Still); g.sg[17] = 1; Cast(g, 1); while (g.res != null && g.res.Chain == 0) { ev = Step(g); }
+                Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 6), held + ": the rows"); Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 1), held + ": the blast in them"); Assert.IsFalse(ev.Any(e => e.T == "born"));
+                // a match of four leaves one only when they are not held back, and Linnea's bloom is not spent on a blast that cannot come
+                g = New("heropieces," + held, new[] { 1, 1, 3, 1, 1 }); Set(g, Fours); g.team[2].Blooms = 3; Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "born"), held + ": a match of four");
+                Set(g, Fused); g.res = null; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "bloomed"), held + ": Full Bloom"); Assert.AreEqual(held == "" ? 2 : 3, g.team[2].Blooms);
+            }
+        }
+
         // ---- the bots: 400 fights a row, same seeds, each switch alone against off, then all four (docs/hero-roster.md) ----
 
         // Colours are free here so that one team can field all four heroes; the other rows field the hero the switch is about.
