@@ -176,7 +176,7 @@ With all four off the recorded fights are unchanged.
 - The water stays beside Pell's gem when gems fall. Shuffles, the no-moves check, the idle hint and both bots use the same check.
 - An ice wall still cracks once per swap across it.
 
-**Mirel, matches heal.** High Tide heals 20% as before, plus 3% for each match its turn makes, counted when the row lands on top.
+**Mirel, matches heal.** High Tide heals 20% as before, plus 10% for each match its turn makes, counted when the row lands on top.
 A match that stood before the wave and only moved down does not count. Standing heroes only. Reread copies what was really healed.
 
 **Oska, Ambush.** Every clearing of his gem while he stands bites for 1 attack and leaves one shark waiting.
@@ -200,22 +200,21 @@ A match that stood before the wave and only moved down does not count. Standing 
 | Pell's team, smaller Rally | 97.3% | 15.5 | 2.90 | 3.2 matches through the water and 0.00 doubles a fight; Cast Net heals 15.8%; Rally sets off 0.68 heroes, two or more 13.2% |
 | Pell's team, all four | 97.0% | 14.8 | 2.93 | 4.0 matches through the water and 0.22 doubles a fight; Cast Net heals 12.0%; Rally sets off 0.63 heroes, two or more 11.0% |
 | Mirel's team, off | 95.8% | 18.0 | 2.63 | High Tide heals 20.0%; Rally sets off 1.01 heroes, two or more 27.3% |
-| Mirel's team, matches heal | 95.8% | 18.0 | 2.63 | High Tide heals 21.0%; Rally sets off 1.02 heroes, two or more 27.3% |
+| Mirel's team, matches heal | 96.5% | 18.1 | 2.63 | High Tide heals 23.3%; Rally sets off 1.02 heroes, two or more 27.1% |
 | Mirel's team, smaller Rally | 95.5% | 18.8 | 2.63 | High Tide heals 20.0%; Rally sets off 0.67 heroes, two or more 13.9% |
-| Mirel's team, all four | 95.0% | 18.8 | 2.63 | High Tide heals 21.1%; Rally sets off 0.67 heroes, two or more 13.9% |
+| Mirel's team, all four | 94.8% | 18.7 | 2.63 | High Tide heals 23.4%; Rally sets off 0.67 heroes, two or more 13.6% |
 | Oska's team, off | 92.3% | 16.5 | 2.66 | Rally sets off 1.02 heroes, two or more 27.2% |
 | Oska's team, Ambush | 95.5% | 16.4 | 2.61 | 3582 laid, 870 landed (24.3%); Rally sets off 1.04 heroes, two or more 28.0% |
 | Oska's team, smaller Rally | 89.8% | 17.1 | 2.65 | Rally sets off 0.70 heroes, two or more 13.5% |
 | Oska's team, all four | 92.0% | 17.1 | 2.56 | 3693 laid, 904 landed (24.5%); Rally sets off 0.72 heroes, two or more 16.1% |
 | Pell, Mirel, Oska and Moss together, off | 79.8% | 28.6 | 2.24 | 4.5 matches through the water and 0.00 doubles a fight; High Tide heals 20.0%; Cast Net heals 14.9%; Rally sets off 1.03 heroes, two or more 27.6% |
-| Pell, Mirel, Oska and Moss together, all four | 81.3% | 27.2 | 2.26 | 4358 laid, 960 landed (22.0%); 5.5 matches through the water and 0.21 doubles a fight; High Tide heals 20.9%; Cast Net heals 12.0%; Rally sets off 0.65 heroes, two or more 12.7% |
+| Pell, Mirel, Oska and Moss together, all four | 80.5% | 26.9 | 2.26 | 4357 laid, 958 landed (22.0%); 5.5 matches through the water and 0.21 doubles a fight; High Tide heals 23.1%; Cast Net heals 12.0%; Rally sets off 0.66 heroes, two or more 12.7% |
 
-A second run of 4000 fights a row gave the same picture: two colours +0.7 points, matches heal +0.1, Ambush +1.0, smaller Rally 0.6 to 1.9 points down and about one move longer.
+A second run of 4000 fights a row gave the same picture: two colours +0.7 points, matches heal +0.4 for Mirel's team, Ambush +1.0, smaller Rally 0.6 to 1.9 points down and about one move longer.
 
 - **Pell:** the gem is in two matches only once in four or five fights. The gain is mostly the extra ways to match, 3.9 against 3.0 matches through the water.
-- **Mirel:** barely changes. 0.86 matches stand after a wave, but only 0.33 are the wave's own, since her cast usually lands while others wait to clear.
-  Her heal goes from 20% to 21%, while Pell's goes from 15.7% to 12%. So "still the lesser Pell" looks likely. Proposal: count every match standing
-  after the wave (about 2.6% a cast), or give more for each. Not built.
+- **Mirel, at 10% a match:** 71% of her waves make no match of their own, 25% make one, 4% make two and 0.3% three or more (a heal of 50%). So her
+  heal goes from 20% to 23.3% a cast on average, while Pell's goes from 15.7% to 12%. The bots do not set the bottom row up on purpose; a player who does gets more.
 - **Oska:** about a quarter of the ambushes land, hardly more than the 22% of swaps that make four anyway. A match of four was on offer on 39% of the swaps with a shark waiting.
   The two bites are 5% of all damage. So the bots rarely go out of their way for it, and at 3 attacks it may be ignored.
 - **Moss:** setting off two or more heroes at once drops from 27% of Rallies to 14%. It halves; it does not stop.
