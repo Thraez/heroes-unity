@@ -29,7 +29,7 @@ namespace Heroes.Presentation
             PrefSound = "heroes.sound", PrefVibration = "heroes.vibration", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
             PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons", PrefPlayLogs = "heroes.playlogs";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs, ChapterProgress.Pref, ChapterProgress.PrefBroken };
+            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs, ChapterProgress.Pref, ChapterProgress.PrefBroken, JourneyStart.SeenPref };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>
@@ -174,14 +174,14 @@ namespace Heroes.Presentation
             HeroesSettings.Endings, HeroesSettings.LightNext, HeroesSettings.OneStar, HeroesSettings.HitBend,
             HeroesSettings.BriskCasts, HeroesSettings.SwapWorth,
             HeroesSettings.ReadableChains, HeroesSettings.Landing, HeroesSettings.BossBreak, HeroesSettings.Ladder,
-            HeroesSettings.Discoveries, HeroesSettings.Chapter,
+            HeroesSettings.Discoveries, HeroesSettings.Chapter, HeroesSettings.AllOpen,
         };
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes
         // how many of these rounds it has seen; each switch takes its new default once, in its round, and keeps whatever is
-        // chosen after that. Rounds 1 and 2 are from 17 Dec, round 3 (Long chains charge less) from 18 Dec.
-        const string DefaultsKey = "defaults"; const int DefaultsNow = 3;
-        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : key == HeroesSettings.ChainTaper ? 3 : 0;
+        // chosen after that. Rounds 1 and 2 are from 17 Dec, round 3 (Long chains charge less) from 18 Dec, round 4 (the journey) from 28 Dec.
+        const string DefaultsKey = "defaults"; const int DefaultsNow = 4;
+        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : key == HeroesSettings.ChainTaper ? 3 : key == HeroesSettings.Chapter ? 4 : 0;
 
         public void Save()
         {

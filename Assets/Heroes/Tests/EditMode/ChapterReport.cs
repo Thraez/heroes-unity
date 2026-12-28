@@ -45,7 +45,7 @@ namespace Heroes.Tests.EditMode
                     var res = new BotResult[n]; var low = new double[n]; var loop = new bool[n];
                     Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, s =>
                     {
-                        int seed = s * 7919 + 13; var o = c.Options(f, who == "player, any team" ? AnyTeam(seed) : TeamPick.Picks(1, 1, 1, 1, 1), who == "player, easier", seed); var tally = new FightTally();
+                        int seed = s * 7919 + 13; var o = c.Options(f, who == "player, any team" ? AnyTeam(seed) : TeamPick.Picks(0, 0, 0, 0, 0), who == "player, easier", seed); var tally = new FightTally();
                         // the player bot can fall into moving one hero piece to and fro for good (a swap a face may make without a match);
                         // no person does, so a loss with ten moves in a row that did nothing is told apart
                         double dealt = -1; int since = 0; Action<Game> step = g => { tally.Step(g); if (g.dealt != dealt) { dealt = g.dealt; since = g.made; } else if (g.made - since >= 10) loop[s] = true; };

@@ -234,13 +234,13 @@ namespace Heroes.Presentation
         /// <summary>What a chapter fight says and offers in place of the bests: its name, the next fight, and Easier after enough losses.</summary>
         void ShowChapter(Game g)
         {
-            bool on = chapter != null; var o = chapter; var d = ChapterData.I; var k = K;
+            bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last);
-            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || d.fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the chapter" : "Next fight");
             best.gameObject.SetActive(!on); if (!on) return;
-            var f = d.fights[o.Index];
-            bossPill.SetText("Fight " + (o.Index + 1) + ": " + f.name);
+            var f = fights[o.Index];
+            bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
             dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
             if (o.Won && o.WithEasier) { ruleRow.gameObject.SetActive(false); summary.text = "A win on easier counts one star. Win it without for up to three."; }
             else if (o.Won && g.lab.nocasts) summary.text = Rules.Living(g).Count + " of 5 heroes standing.";   // no word of abilities before they are there
@@ -248,9 +248,9 @@ namespace Heroes.Presentation
             scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
             easier.SetLabel(ChapterScreen.EasierLabel(d));
             nextLine.text = !o.Won ? f.news
-                : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * d.fights.Count + " stars." : "That was the last fight.")
+                : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * fights.Count + " stars." : "That was the last fight.")
                 : !o.NextOpen ? "This fight was not saved."
-                : "Next: " + UiKit.Tint(d.fights[o.Index + 1].name, d.fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (d.fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + d.fights[o.Index + 1].news;
+                : "Next: " + UiKit.Tint(fights[o.Index + 1].name, fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + fights[o.Index + 1].news;
         }
 
         void Met(int i, bool yes) { ruleIcons[i].sprite = UiParts.IconSprite(yes ? UiIcon.Check : UiIcon.Cross); }

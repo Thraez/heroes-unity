@@ -1,5 +1,5 @@
 // The first chapter: its data (Presentation/Data/ChapterData.cs), what is saved of it (Settings/ChapterProgress.cs) and the
-// setting that is off until the owner has played it. The bots' numbers are in ChapterReport.cs.
+// setting. Who joins and who may fight is in OwnershipTests.cs. The bots' numbers are in ChapterReport.cs.
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -16,7 +16,7 @@ namespace Heroes.Tests.EditMode
         const string Pre = "test.chapter.";
         static ChapterData Asset => Resources.Load<ChapterData>("Chapter1");
         static ChapterProgress Fresh() { PlayerPrefs.DeleteKey(Pre + ChapterProgress.Pref); PlayerPrefs.DeleteKey(Pre + ChapterProgress.PrefBroken); return Again(); }
-        static ChapterProgress Again() => new ChapterProgress(() => Asset, Pre);
+        static ChapterProgress Again() => new ChapterProgress(() => JourneyData.Of(Asset), Pre);
         [TearDown] public void Clean() { PlayerPrefs.DeleteKey(Pre + ChapterProgress.Pref); PlayerPrefs.DeleteKey(Pre + ChapterProgress.PrefBroken); }
 
         // ---------------------------------------------------------------- the data
@@ -124,9 +124,10 @@ namespace Heroes.Tests.EditMode
         {
             var p = Fresh(); Assert.IsFalse(p.Started); Assert.AreEqual(0, p.Next); Assert.IsTrue(p.Open(0)); Assert.IsFalse(p.Open(1));
             var o = p.Record(0, true, 2, 21, false); Assert.IsTrue(o.NextOpen); Assert.AreEqual(2, o.Stars); Assert.AreEqual(1, p.Next);
-            p.Record(0, true, 3, 15, false); p.Record(0, true, 1, 30, false); p.MarkShown("teach.matches"); p.Team = new[] { 0, 1, 2, 1, 0 };
+            p.Record(0, true, 3, 15, false); p.Record(0, true, 1, 30, false); p.MarkShown("teach.matches"); p.Team = new[] { 0, 1, 2, 1, 0 };   // not won yet: refused
+            CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0 }, p.Team);
             p = Again(); Assert.AreEqual(3, p.Of(0).Stars); Assert.AreEqual(15, p.Of(0).Moves); Assert.AreEqual(3, p.Of(0).Tries); Assert.IsTrue(p.Open(1)); Assert.IsFalse(p.Open(2));
-            Assert.IsTrue(p.HasShown("teach.matches")); CollectionAssert.AreEqual(new[] { 0, 1, 2, 1, 0 }, p.Team); Assert.AreEqual(3, p.Stars);
+            Assert.IsTrue(p.HasShown("teach.matches")); Assert.AreEqual(3, p.Stars);
             for (int i = 1; i < 10; i++) Assert.AreEqual(i == 9, p.Record(i, true, 1, 20, false).JustFinished);
             Assert.IsTrue(p.Finished); Assert.AreEqual(9, p.Next); Assert.IsFalse(p.Record(9, true, 3, 20, false).NextOpen);
         }
@@ -162,33 +163,35 @@ namespace Heroes.Tests.EditMode
         {
             Fresh(); PlayerPrefs.SetString(Pre + ChapterProgress.Pref, "{\"fights\":{\"matches\":{\"stars\":99,\"moves\":-4,\"losses\":\"x\",\"easier\":3},\"blasts\":7,\"gone\":{\"stars\":3}},\"shown\":[1,\"a\"],\"team\":[9,0,0,0,0]}");
             var p = Again(); Assert.AreEqual(3, p.Of(0).Stars); Assert.AreEqual(0, p.Of(0).Moves); Assert.AreEqual(0, p.Of(0).Losses); Assert.IsFalse(p.Of(0).Easier);
-            Assert.IsFalse(p.Of(1).Won); Assert.AreEqual(3, p.Stars, "a fight that is no longer there counts for nothing"); Assert.IsTrue(p.HasShown("a")); CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 1 }, p.Team);
+            Assert.IsFalse(p.Of(1).Won); Assert.AreEqual(3, p.Stars, "a fight that is no longer there counts for nothing"); Assert.IsTrue(p.HasShown("a")); CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0 }, p.Team);
         }
 
         [Test]
         public void ResetForgetsEverything()
         {
-            var p = Fresh(); p.Record(0, true, 3, 9, false); p.MarkShown("x"); p.Team = new[] { 0, 0, 0, 0, 0 }; p.Reset();
-            Assert.IsFalse(p.Started); Assert.IsFalse(p.HasShown("x")); CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 1 }, p.Team); Assert.IsFalse(Again().Started);
+            var p = Fresh(); p.Record(0, true, 3, 9, false); p.MarkShown("x"); for (int i = 1; i < 8; i++) p.Record(i, true, 1, 9, false); p.Choose("vessa-coalheart"); p.Team = new[] { 1, 0, 0, 1, 0 }; CollectionAssert.AreEqual(new[] { 1, 0, 0, 1, 0 }, p.Team); p.Reset();
+            Assert.IsFalse(p.Started); Assert.IsFalse(p.HasShown("x")); CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0 }, p.Team); Assert.AreEqual(0, p.Owned.Won.Count, "the heroes go with the stars"); Assert.IsFalse(Again().Started);
             CollectionAssert.Contains(SettingsStore.AllPrefKeys, ChapterProgress.Pref, "the full reset takes the chapter with it");
         }
 
         // ---------------------------------------------------------------- the setting
 
         [Test]
-        public void TheChapterIsOffUntilSwitchedOnInTheLab()
+        public void TheJourneyIsOnAndASwitchInTheLab()
         {
             foreach (var s in new[] { HeroesSettings.CreateWithCodeDefaults(), HeroesSettings.I })
             {
-                var i = s.Info(HeroesSettings.Chapter); Assert.IsNotNull(i); Assert.IsFalse(i.defaultOn); Assert.IsFalse(i.favourite); Assert.AreEqual(SettingGroup.Lab, i.group);
+                var i = s.Info(HeroesSettings.Chapter); Assert.IsNotNull(i); Assert.IsTrue(i.defaultOn); Assert.IsFalse(s.Info(HeroesSettings.AllOpen).defaultOn); Assert.IsFalse(i.favourite); Assert.AreEqual(SettingGroup.Lab, i.group);
                 Assert.IsTrue(LabPanel.Entries(s).Any(x => x.key == HeroesSettings.Chapter));
             }
             Assert.AreEqual(HeroesSettings.Chapter, LabPanel.TryNow[0]);
             var a = new SettingsStore(HeroesSettings.CreateWithCodeDefaults(), Pre); a.DeleteSaved(); a.Load();
             try
             {
-                Assert.IsFalse(a.GetBool(HeroesSettings.Chapter)); a.SetBool(HeroesSettings.Chapter, true); Assert.IsTrue(new SettingsStore(a.Defaults, Pre).Load().GetBool(HeroesSettings.Chapter));
-                CollectionAssert.DoesNotContain(PlayRecorder.LabOn(a.BuildOptions(1).Lab), "chapter", "it is a menu setting, not a rule");
+                Assert.IsTrue(a.GetBool(HeroesSettings.Chapter)); a.SetBool(HeroesSettings.Chapter, false); Assert.IsFalse(new SettingsStore(a.Defaults, Pre).Load().GetBool(HeroesSettings.Chapter));
+                CollectionAssert.DoesNotContain(PlayRecorder.LabOn(a.BuildOptions(1).Lab), "chapter", "it is a menu setting, not a rule"); a.SetBool(HeroesSettings.AllOpen, true); Assert.IsTrue(new SettingsStore(a.Defaults, Pre).Load().GetBool(HeroesSettings.AllOpen));
+                // a save from before the journey holds "chapter": false, because it held every switch: it takes the new default once
+                PlayerPrefs.SetString(Pre + SettingsStore.PrefLab, "{\"chapter\":false,\"defaults\":3}"); Assert.IsTrue(new SettingsStore(a.Defaults, Pre).Load().GetBool(HeroesSettings.Chapter));
             }
             finally { a.DeleteSaved(); }
         }
@@ -203,7 +206,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void BackGoesOneStepFromThePath()
         {
-            Assert.AreEqual(BackTo.BossSelect, BackButton.Next(BackFrom.Chapter, false, false)); Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.Chapter, false, true));
+            Assert.AreEqual(BackTo.AskQuit, BackButton.Next(BackFrom.Chapter, false, false), "the first page"); Assert.AreEqual(BackTo.Chapter, BackButton.Next(BackFrom.BossSelect, false, false, true)); Assert.AreEqual(BackTo.AskQuit, BackButton.Next(BackFrom.BossSelect, false, false)); Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.Chapter, false, true));
         }
     }
 }

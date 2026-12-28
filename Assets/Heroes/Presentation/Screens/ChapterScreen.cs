@@ -8,9 +8,9 @@ using Heroes.VFX;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// The first chapter: ten boss pictures on a path that winds down the page, with the stars of each, the next one big and
-    /// lit, and the hard one marked. A tap picks a fight; the card under the path says what is new in it, what its stars ask
-    /// for and starts it. Opened from the main menu while the setting "chapter" is on.
+    /// The journey, and the first page of the game: the ten boss pictures of a chapter on a path that winds down the page, with
+    /// the stars of each, the next one big and lit, and the hard ones marked. A tap picks a fight; the card under the path says
+    /// what is new in it, what its stars ask for and starts it. Fights are counted over the whole journey (JourneyData).
     /// </summary>
     public sealed class ChapterScreen : MenuScreen
     {
@@ -23,6 +23,8 @@ namespace Heroes.Presentation
         static MenuTuning K => Tuning<MenuTuning>.I;
         static ChapterTuning C => Tuning<ChapterTuning>.I;
         ChapterProgress P => app.Progress;
+        JourneyData J => app.Progress.Journey;
+        int chapter; UiTitle head;
 
         /// <summary>The fight the card shows (0 is the first).</summary>
         public int Picked => picked;
@@ -32,10 +34,11 @@ namespace Heroes.Presentation
 
         public override void Build(RectTransform frame)
         {
-            var k = K; var c = C; var data = ChapterData.I; var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
+            var k = K; var c = C; var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
             MakePage(frame, "Chapter", null, null, art != null ? art.bg : null);
-            var head = UiParts.RowBox(Card, "Header", 16); UiParts.Title(head, data.title, data.subtitle);
-            total = UiParts.Pill(head, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
+            var top0 = UiParts.RowBox(Card, "Header", 16); head = UiParts.Title(top0, " ", " ");
+            total = UiParts.Pill(top0, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
+            UiParts.IconButton(top0, UiIcon.Gear, () => app.OpenSettings()).rt.name = "ChapterSettings";
             path = UiKit.Rect(Card, "Path"); UiKit.Le(path.gameObject, minH: 900, flexW: 1, flexH: 1);
 
             var box = UiParts.Box(Card, "Fight"); int pad = Mathf.RoundToInt(c.cardPad); UiKit.Vert(box, 14, 0).padding = new RectOffset(pad, pad, pad, pad);
@@ -53,20 +56,21 @@ namespace Heroes.Presentation
             easierNote = UiParts.Text(box, "", k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
 
             var foot = UiParts.RowBox(Card, "Foot");
-            UiParts.Button(foot, "All bosses", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
+            UiParts.Button(foot, "Free play", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
             UiParts.Button(foot, "Practice", UiStyle.Secondary, () => app.ReplayTutorial(), null, true).rt.name = "ChapterPractice";
+            MakeQuitSheet();
             var t = Root.gameObject.AddComponent<UiTicker>(); t.tick = Tick;
         }
 
         /// <summary>Picks a fight before the page opens; below 0 the next one to win.</summary>
-        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, ChapterData.I.fights.Count - 1)); if (Visible) Rebuild(); }
+        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, J.Count - 1)); chapter = J.ChapterOf(picked); if (Visible) Rebuild(); }
 
         protected override void OnShow() { Rebuild(); }
 
         public void Rebuild()
         {
-            var data = ChapterData.I; if (data.fights.Count == 0) return;
-            total.SetText(P.Stars + " of " + 3 * data.fights.Count);
+            var data = J.chapters[chapter]; if (data.fights.Count == 0) return;
+            head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + 3 * data.fights.Count);
             FillCard(data);                                                     // first: the card's height decides the path's
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
             DrawPath(data);
@@ -83,9 +87,9 @@ namespace Heroes.Presentation
 
         void DrawPath(ChapterData data)
         {
-            var c = C; int n = data.fights.Count, next = P.Next; UiKit.Clear(path); stops.Clear();
-            for (int i = 0; i + 1 < n; i++) Dots(Spot(i, n), Spot(i + 1, n), P.Of(i).Won, Size(i, next), Size(i + 1, next));
-            for (int i = 0; i < n; i++) stops.Add(MakeStop(data.fights[i], i, Spot(i, n), next));
+            var c = C; int n = data.fights.Count, from = J.Start(chapter), next = P.Next; UiKit.Clear(path); stops.Clear();
+            for (int i = 0; i + 1 < n; i++) Dots(Spot(i, n), Spot(i + 1, n), P.Of(from + i).Won, Size(from + i, next), Size(from + i + 1, next));
+            for (int i = 0; i < n; i++) stops.Add(MakeStop(data.fights[i], from + i, Spot(i, n), next));
         }
 
         float Size(int i, int next) => i == next && !P.Finished ? C.faceNext : C.face;
@@ -123,7 +127,7 @@ namespace Heroes.Presentation
             }
             var badge = UiKit.Img(s.rt, "Number", c.badgeFill, UiKit.Rounded(c.badge * 0.5f)); Middle(badge.rectTransform, new Vector2(0.86f, 0.12f), Vector2.zero, new Vector2(c.badge, c.badge));
             UiKit.Stretch(UiKit.Img(badge.transform, "Rim", f.hard ? c.hard : open ? k.gold : k.goldDim, UiParts.Ring(c.badge * 0.5f, 2)).rectTransform);
-            var num = UiParts.Text(badge.transform, (i + 1).ToString(), k.smallFont, open ? k.white : k.ink3, true, TextAlignmentOptions.Center, true); UiKit.Stretch(num.rectTransform);
+            var num = UiParts.Text(badge.transform, J.Number(i).ToString(), k.smallFont, open ? k.white : k.ink3, true, TextAlignmentOptions.Center, true); UiKit.Stretch(num.rectTransform);
 
             // the words stand on the side the path leaves free
             bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
@@ -152,9 +156,9 @@ namespace Heroes.Presentation
 
         void FillCard(ChapterData data)
         {
-            var c = C; var k = K; var f = data.fights[Mathf.Clamp(picked, 0, data.fights.Count - 1)]; var rec = P.Of(picked); bool open = P.Open(picked);
+            var c = C; var k = K; var f = J.Fights[picked]; var rec = P.Of(picked); bool open = P.Open(picked);
             UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
-            name.text = (picked + 1) + ". " + f.name;
+            name.text = J.Number(picked) + ". " + f.name;
             UiKit.Clear(pills); if (f.hard) HardPill(pills);
             foreach (var b in f.bosses) { string who = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? who.Split(' ')[who.Split(' ').Length - 1] : who, k.ink2); }
             if (f.freeTeam) UiParts.Pill(pills, "Your team", k.ink2);
@@ -162,7 +166,7 @@ namespace Heroes.Presentation
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
             rules.text = "Stars: win, no hero down, " + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
-            locked.gameObject.SetActive(!open); if (!open) locked.text = "Win " + data.fights[picked - 1].name + " to open this fight.";
+            locked.gameObject.SetActive(!open); if (!open) locked.text = "Win " + J.Fights[picked - 1].name + " to open this fight.";
             fight.Interactable = open; fight.SetLabel(f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : "Fight");
             bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
         }

@@ -27,7 +27,7 @@ namespace Heroes.Presentation
         [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall. Empty: nothing.")] public string point;
         [Tooltip("The bosses, fought in a row. Keep them in the order of the boss list.")] public ChapterBoss[] bosses = { new ChapterBoss() };
         [Tooltip("The player picks the team. Off: the team below is used.")] public bool freeTeam;
-        [Tooltip("Hero pick (0 to 2) per colour when the team is fixed.")] public int[] team = { 1, 1, 1, 1, 1 };
+        [Tooltip("Hero pick (0 to 3) per colour when the team is fixed.")] public int[] team = { 0, 0, 0, 0, 0 };
         [Tooltip("Rules switches that are on (keys of the Lab). Every other switch is off, whatever the player has set.")] public string[] on = new string[0];
         [Tooltip("What is held back because the chapter has not shown it yet: noblasts, noprisms, nocasts, nomega, nochill.")] public string[] held = new string[0];
         [Tooltip("Key of one contract (sooner, halfheal, bench, bosshp), or empty.")] public string contract = "";
@@ -37,11 +37,12 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("The moves the third star allows.")] public int starMoves = 20;
         [Tooltip("Leaves out the box left of the boss that tells its trait, so an early fight shows one new thing at a time. The next-attack box stays.")] public bool hideTrait;
         [Tooltip("Marked hard on the path before you enter.")] public bool hard;
+        [Tooltip("Slugs of the heroes this fight can bring. Of those the player does not have yet, one left joins and several left are a choice of one.")] public string[] joins = new string[0];
     }
 
     /// <summary>
     /// The first chapter: ten short fights, each with one new thing. Built by Heroes, Data, Build assets from code defaults
-    /// (Resources/Chapter1.asset); change the asset to tune it. HeroesApp runs it only while the setting "chapter" is on.
+    /// (Resources/Chapter1.asset); change the asset to tune it. JourneyData puts the chapters in order.
     /// </summary>
     [CreateAssetMenu(menuName = "Heroes/Chapter", fileName = "Chapter")]
     public sealed class ChapterData : ScriptableObject
@@ -65,7 +66,7 @@ namespace Heroes.Presentation
             set => cached = value;
         }
         public static void ClearCache() { cached = null; }
-        public static ChapterData CreateWithCodeDefaults() { var c = CreateInstance<ChapterData>(); c.hideFlags = HideFlags.DontSave; c.FillFromCode(); return c; }
+        public static ChapterData CreateWithCodeDefaults(int number = 0) { var c = CreateInstance<ChapterData>(); c.hideFlags = HideFlags.DontSave; c.FillFromCode(number); return c; }
 
         public int IndexOf(string id) => fights.FindIndex(f => f.id == id);
 
@@ -95,7 +96,11 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- the code defaults
 
-        public void FillFromCode() { fights = CodeFights(); }
+        /// <summary>How many chapters the code has.</summary>
+        public const int CodeChapters = 1;
+
+        /// <param name="number">0 for the first chapter.</param>
+        public void FillFromCode(int number = 0) { title = "Chapter " + (number + 1); fights = CodeFights(); }
 
         /// <summary>
         /// The ten fights. Each entry adds one thing to the one before; nothing is ever taken away again. The health and damage
@@ -132,6 +137,9 @@ namespace Heroes.Presentation
             Add("icewall", "The Long Winter", 20, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
             var last = Add("last", "Stone and Snow", 25, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3700, 11.5), B(Warden, 4000, 11.5));
             last.freeTeam = true; last.hard = true;
+            // who joins: one of three Rares, then the two whose colours are still missing one (docs/journey.md)
+            void Joins(string id, params string[] who) => l.Find(f => f.id == id).joins = who;
+            Joins("pieces", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("roots", "sola-brightstep"); Joins("last", "mirel-tidecall");
             // the boss's trait box comes in once the player has met casts
             for (int i = 0; i < 5; i++) l[i].hideTrait = true;
             // the first board of the early fights can make the new thing at once (Tests/EditMode/ChapterReport.cs, FirstBoards)

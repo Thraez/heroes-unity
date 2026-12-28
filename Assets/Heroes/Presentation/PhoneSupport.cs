@@ -26,10 +26,10 @@ namespace Heroes.Presentation
     public enum BackFrom { Fight, BossSelect, TeamPick, Pause, Results, Settings, Lab, BossInfo, Discoveries, Chapter }
     public enum BackTo { Pause, Chapter, AskQuit, BossSelect, TeamPick, Fight, CloseSheet, CloseSettings, CloseLab, CloseBossInfo, CloseDiscoveries }
 
-    /// <summary>The Android back button (Escape on a keyboard): one step back from wherever the player is. It never leaves the game without asking.</summary>
+    /// <summary>The Android back button (Escape on a keyboard): one step back from wherever the player is. journey: the journey page is the first page, not the boss page. It never leaves the game without asking.</summary>
     public static class BackButton
     {
-        public static BackTo Next(BackFrom from, bool sheetOpen, bool midFight)
+        public static BackTo Next(BackFrom from, bool sheetOpen, bool midFight, bool journey = false)
         {
             if (sheetOpen) return BackTo.CloseSheet;
             switch (from)
@@ -39,9 +39,9 @@ namespace Heroes.Presentation
                 case BackFrom.BossInfo: return BackTo.CloseBossInfo;
                 case BackFrom.Discoveries: return BackTo.CloseDiscoveries;
                 case BackFrom.Pause: return BackTo.Fight;
-                case BackFrom.Chapter: return midFight ? BackTo.Fight : BackTo.BossSelect;
+                case BackFrom.Chapter: return midFight ? BackTo.Fight : BackTo.AskQuit;   // the journey is the first page
                 case BackFrom.TeamPick: return midFight ? BackTo.Fight : BackTo.BossSelect;
-                case BackFrom.BossSelect: return midFight ? BackTo.TeamPick : BackTo.AskQuit;   // mid-fight it was opened from the team screen
+                case BackFrom.BossSelect: return midFight ? BackTo.TeamPick : journey ? BackTo.Chapter : BackTo.AskQuit;   // mid-fight it was opened from the team screen
                 case BackFrom.Results: return BackTo.TeamPick;
                 default: return BackTo.Pause;
             }
