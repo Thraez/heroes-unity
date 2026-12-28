@@ -57,6 +57,7 @@ namespace Heroes.Logic
                 var D0 = Data.Heroes[c][pick];
                 if (o.Abilities != null) foreach (var a in o.Abilities) if (a != null && a.Sp != null && a.Hero == D0.Name) { D0 = D0.Clone(); D0.Sp = a.Sp.Clone(); if (a.Need > 0) D0.Need = a.Need; break; }
                 PiecePowerDef pw = null; if (o.Pieces != null) foreach (var x in o.Pieces) if (x != null && x.Hero == D0.Name) { pw = PieceOption(x.Hero, x.Key); break; }
+                pw = KitTrials.Piece(D0.Name, pw, lab); D0 = KitTrials.Of(D0, lab);   // the kit changes being tried, by Lab switch
                 var H = Scaled(D0, stat, ab, need);
                 g.team[i] = new Hero { C = c, Slot = i, Start = i, Pick = pick, Name = H.Name, R = H.R, Passive = H.Passive, Want = H.Want, Atk = H.Atk, Need = H.Need, Sp = H.Sp, Max = H.Hp, Hp = H.Hp, Power = pw };
             }
@@ -107,6 +108,7 @@ namespace Heroes.Logic
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
             PotOut(g);
+            for (int s = 0; s < g.team.Length; s++) AmbushGone(g, s, "boss");   // the shark waited for this boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
@@ -551,7 +553,7 @@ namespace Heroes.Logic
             if (a > 0) Block(g, h);
             if (h.Hp <= 0)
             {
-                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot));
+                g.fell = true; h.Downs++; h.Hp = 0; h.Rev = 0; h.Shield = 0; h.ShSrc = new List<ShieldSrc>(); Unqueue(g, h); Ev(g, E("down").Add("c", h.C).Add("slot", h.Slot)); AmbushGone(g, h.Slot, "fell");
                 foreach (var r in g.ramps.ToList()) if (r.H == h) { g.ramps.Remove(r); Ev(g, E("ramp").Add("op", "lost").Add("kind", r.Kind).Add("c", r.C).Add("slot", h.Slot).Add("n", r.N)); }
                 if (Living(g).Count == 0) EndFight(g, false);
                 else if (g.res == null) EnsurePlay(g);
@@ -903,8 +905,10 @@ namespace Heroes.Logic
             {
                 // High Tide (Mirel): the standing heal Pow, and the bottom row goes round to the top (TurnColumns). The matches that
                 // makes resolve as links of the chain in play.
-                var cols = new List<int>(); sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
-                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow; HealLiving(g, s.Pow);
+                var cols = new List<int>(); var stood = s.Rest > 0 ? FindGroups(g) : null; sank = TurnColumns(g, cols); if (sank != null && g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
+                info.Add("n", sank != null ? FindGroups(g).Count : 0).Add("cols", cols); log.Heal = s.Pow;
+                if (s.Rest > 0) { var made = sank != null ? MadeByTurn(g, stood, sank) : new List<Group>(); info.Add("heals", made.Count).Add("from", made.ConvertAll(x => x.Cells[x.Cells.Count / 2])); log.Heal += s.Rest * made.Count; }   // Lab 'tideheal'
+                HealLiving(g, log.Heal);
             }
             else if (s.Kind == "wall")
             {
@@ -1164,7 +1168,7 @@ namespace Heroes.Logic
                     if (n >= 3 && !g.over && g.stage == stage) { if (n == 3) g.finishers++; double sumAtk = 0; foreach (var m in tu.M) sumAtk += m.H.Atk; HitBoss(g, TeamupFinisher * (n == 3 ? sumAtk : h.Atk), h.C, true, h.Slot, true); }
                 }
             }
-            if (g.lab.@break && !g.over) AddBreak(g, g.boss.BrkMax * BrkAb);
+            if (g.lab.@break && !g.over && g.stage == stage) AddBreak(g, g.boss.BrkMax * BrkAb);   // a cast that beat a boss dazes no part of the next
             if (s.Kind == "siphon") { flat = d * s.Pow; log.Flat = flat; HealAll(g, x => flat, "heal"); }
             KilnEarly(g);
         }
@@ -1265,7 +1269,15 @@ namespace Heroes.Logic
             int[] G = gems;
             bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && p.K == "shell") { anyShell = true; break; }
             if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && piece[j].K == "shell" ? -10 - j : gems[j]; }
-            if (g.hpc != null) G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
+            if (g.hpc != null)
+            {
+                var own = G; G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
+                if (g.lab.twocolour && G != own) return BothColours(g, own, G);
+            }
+            return GroupsIn(g, G);
+        }
+        static List<Group> GroupsIn(Game g, int[] G)
+        {
             int R = g.GR, n = G.Length; var mark = new bool[n]; bool shapes = g.lab != null && g.lab.shapes;
             for (int r = 0; r < R; r++) for (int c = 0; c < Gemc; c++)
                 {
@@ -1390,6 +1402,8 @@ namespace Heroes.Logic
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
+            // what the last ability gave follows the heroes too, or Reread would repeat a shield on whoever stands there now
+            if (g.last != null) { double v = g.last.Sh[a]; g.last.Sh[a] = g.last.Sh[b]; g.last.Sh[b] = v; if (g.last.Slot == a) g.last.Slot = b; else if (g.last.Slot == b) g.last.Slot = a; }
             if (g.hpc != null) SwapHeroSlots(g, a, b);
             // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
             // lethal payoff still moves the figures
@@ -1482,6 +1496,7 @@ namespace Heroes.Logic
             if (g.links >= MoveLinkMax && (groups.Count > 0 || g.res.Fuse || AnyPrimed(g) || pops)) { StopMove(g); groups = FindGroups(g); pops = false; }
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
+                if (g.res.Chain == 0 && g.res.A >= 0 && g.moveOpen) AmbushSwap(g, null);   // a move without a match spends the ambush, a free step does not
                 ComboEnd(g); if (g.over) return;
                 // the move that beats a boss in a run does not tick the next one: each boss gets its full opening wait (the owner, 18 Dec)
                 if (g.res.Swap && g.moveStage == g.stage) g.pendTick++;
@@ -1593,18 +1608,19 @@ namespace Heroes.Logic
                     int at = sw >= 0 ? sw : gr.Cells[gr.Cells.Count >> 1];
                     if (!gone[at]) { at = -1; foreach (var j in gr.Cells) if (gone[j]) { at = j; break; } }   // never on a primed special
                     if (at >= 0 && HeroAt(g, at) >= 0) at = OffHeroCell(g, gr.Cells, gone);
+                    if (at >= 0 && born.Exists(x => x.j == at)) { at = -1; foreach (int j in gr.Cells) if (gone[j] && HeroAt(g, j) < 0 && !born.Exists(x => x.j == j)) { at = j; break; } }   // Lab 'twocolour': two matches never leave their specials on one square
                     if (at < 0 || g.lab.noblasts) continue;
                     born.Add((at, gr.K, gr.Cells.Count >= 5 && !g.lab.noprisms ? 2 : 1));
                     if (gr.Cells.Count == 3) { var b = BloomOf(g, gr); b.Blooms--; Ev(g, E("bloomed").Add("cell", at).Add("c", gr.K).Add("slot", b.Slot).Add("left", b.Blooms)); }
                 }
-            CounterClear(g, gone); if (g.res.Cross) CrackWall(g);
+            CounterClear(g, gone); if (g.res.Cross) CrackWall(g); var once = g.lab.twocolour ? new HashSet<int>() : null;
             foreach (var gr in groups)
             {
                 int c = gr.K, n = gr.Cells.Count, sm = gr.Shape == "square" ? 1 : SizeMul(n); var A = GetActors(g, c); int K = A.who.Count; var h = K > 0 ? A.who[0] : A.hs[0]; bool alive = K > 0;
                 var hurt = alive || !A.owner || !g.lab.wounded ? null : A.hs.Where(x => IsWounded(g, x)).ToList(); if (hurt != null && hurt.Count == 0) hurt = null; if (hurt != null) h = hurt[0];
                 bool credit = !g.lab.swapcredit || (chain == 1 && gr.Cells.Any(j => j == g.res.A || j == g.res.B));
                 Ev(g, E("match").Add("cells", gr.Cells.Where(j => !P[j]).ToList()).Add("c", c).Add("slot", h.Slot).Add("n", n).Add("sm", sm).Add("cm", cm).Add("chain", chain).Add("alive", alive).Add("rev", !alive && CanRise(g)).Add("wounded", hurt != null));
-                Matched(g, c, n); WallMatch(g, gr.Cells); SunMatch(g, gr.Cells); SeedMatch(g, gr.Cells, c, A.who, alive);
+                Matched(g, c, n); WallMatch(g, Fresh(g, gr.Cells, once)); SunMatch(g, gr.Cells); SeedMatch(g, gr.Cells, c, A.who, alive);
                 if (alive)
                 {
                     double hm = g.hpc != null ? Shade(g, gr) : 1, did = g.dealt;
@@ -1626,7 +1642,7 @@ namespace Heroes.Logic
                 else
                 {
                     if (hurt != null) foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
-                    if (CanRise(g) && credit) foreach (var x in A.hs) AddRev(g, x, sm * cm / A.hs.Count);
+                    if (CanRise(g) && credit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, sm * cm / down.Count); }   // the bench takes no share
                 }
                 if (g.over) return;
                 ShapeDef sh = g.lab.shapes && Shapes.TryGetValue(gr.Shape, out var shd) ? shd : null;
@@ -1649,7 +1665,7 @@ namespace Heroes.Logic
                 if (K == 0)
                 {
                     if (A.owner && g.lab.wounded) { var hurt = A.hs.Where(x => IsWounded(g, x)).ToList(); foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * 0.5 * WoundHit * per[c] * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; } }
-                    if (CanRise(g) && !g.lab.swapcredit) foreach (var x in A.hs) AddRev(g, x, per[c] * cm / 5 / A.hs.Count); continue;
+                    if (CanRise(g) && !g.lab.swapcredit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); } continue;
                 }
                 foreach (var x in A.who)
                 {
@@ -1659,6 +1675,7 @@ namespace Heroes.Logic
                 if (CanRise(g) && !g.lab.swapcredit && A.owner) { var down = A.hs.Where(x => x.Hp <= 0 && !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, per[c] * cm / 5 / down.Count); }
                 if (g.over) return;
             }
+            if (chain == 1 && g.res.A >= 0) { AmbushSwap(g, groups); if (g.over) return; }   // before his piece can lay a new one below
             if (g.hpc != null) { HeroPassives(g, groups); ClearHeroPieces(g, gone, born, teams, groups, g.lab.specialcombo ? hit : null); if (g.over) return; }
             if (g.piece.Any(p => p != null))
             {

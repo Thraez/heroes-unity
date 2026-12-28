@@ -1,0 +1,119 @@
+// Kit changes being tried since 28 Dec (docs/hero-roster.md, "Kit changes to try"), each behind its own Lab switch and off by
+// default. The hero data stays as it is: Rules.NewGame and the menus both ask here for a hero's kit under the switches, so
+// what a page says and what a fight does cannot part. Asking twice gives the same answer, so a play log replays the same.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static Heroes.Logic.Data;
+
+namespace Heroes.Logic
+{
+    public static class KitTrials
+    {
+        /// <summary>Lab 'rallyless': the share of every other hero's bar Moss's Rally fills.</summary>
+        public static double RallyLess = 0.2;
+
+        /// <summary>Lab 'tideheal': what High Tide heals more for each match its turn makes, as a share of full health.</summary>
+        public static double TideHeal = 0.03;
+        const string NetText = "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns.";
+        const string TideText = "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. Each match that makes right away heals #rest% more. A column with a frozen gem, a shell or a lock stays still.";
+
+        /// <summary>Lab 'ambush': Oska's two bites, in attacks.</summary>
+        public static double AmbushBite = 1, AmbushBig = 3;
+        /// <summary>The match size on the player's next swap that brings the second bite.</summary>
+        public static int AmbushMatch = 4;
+        public const string AmbushHero = "Oska Deepfang";
+        /// <summary>Oska's piece power under Lab 'ambush'. It takes the place of his default and of Dive; a picked Hook stays Hook.</summary>
+        public static readonly PiecePowerDef Ambush = new PiecePowerDef("ambush", "Ambush", false, "When I am cleared, I bite the boss. If your next swap makes a match of four or more, I bite again, much harder.");
+
+        const string Pell = "Pell Shoreling";
+        /// <summary>Pell's Tide Pool under Lab 'twocolour': the same power, by its new words.</summary>
+        public static readonly PiecePowerDef TwoColour = new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a ring of water. It counts as Tide and as its own colour, and can finish a match of each at once.");
+
+        /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
+        /// default). Null when the default stays.</summary>
+        public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
+            lab != null && lab.ambush && hero == AmbushHero && (pick == null || pick.Key == "dive") ? Ambush
+            : lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour : pick;
+
+        /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
+        public static SpDef Sp(SpDef s, Lab lab)
+        {
+            if (s == null || lab == null) return s;
+            if (lab.rallyless && s.Kind == "rally") { s = s.Clone(); s.Pow = RallyLess; }
+            // the extra healing for each match belongs to Mirel's wave, and Pell keeps his flat heal
+            if (lab.tideheal && s.Kind == "castnet") { s = s.Clone(); s.Rest = 0; s.Text = NetText; }
+            if (lab.tideheal && s.Kind == "hightide") { s = s.Clone(); s.Rest = TideHeal; s.Text = TideText; }
+            return s;
+        }
+        /// <summary>The hero with its ability under these switches, or h itself when nothing changes.</summary>
+        public static HeroDef Of(HeroDef h, Lab lab)
+        {
+            var s = h != null ? Sp(h.Sp, lab) : null; if (s == null || ReferenceEquals(s, h.Sp)) return h;
+            h = h.Clone(); h.Sp = s; return h;
+        }
+    }
+
+    public static partial class Rules
+    {
+        // Lab 'tideheal': the matches High Tide's turn made, given the ones that stood before it. One that stood before and only
+        // came down with its columns is not the wave's doing (a cast can land in the middle of a chain). sank: the rows each
+        // cell's gem came down, as TurnColumns gives it.
+        static List<Group> MadeByTurn(Game g, List<Group> before, int[] sank)
+        {
+            var o = new List<Group>();
+            foreach (var x in FindGroups(g))
+            {
+                var was = new HashSet<int>(); foreach (int j in x.Cells) was.Add(j - sank[j] * Gemc);
+                if (!before.Exists(b => b.K == x.K && was.SetEquals(b.Cells))) o.Add(x);
+            }
+            return o;
+        }
+
+        // ---- Lab 'twocolour' (Pell). own: the board with the gem under her water in its own colour, wet: the same board with it
+        // as Tide. The matches are every one of its own colour and every one of Tide, so that gem can be in one of each. In the
+        // order the plain check finds them: by first cell, and its own colour before Tide on the same one. ----
+        static List<Group> BothColours(Game g, int[] own, int[] wet)
+        {
+            int tide = -1; for (int j = 0; j < own.Length; j++) if (own[j] != wet[j]) { tide = wet[j]; break; }
+            var o = GroupsIn(g, wet); if (tide < 0) return o;   // the gem under her water is Tide itself: nothing is different
+            o.RemoveAll(x => x.K != tide); o.InsertRange(0, GroupsIn(g, own).FindAll(x => x.K != tide));
+            return o.OrderBy(x => x.Cells[0]).ToList();   // OrderBy keeps the order of equals
+        }
+        // The cells of a match that no earlier match of the step had, for what counts gems and not matches. seen is the caller's.
+        static List<int> Fresh(Game g, List<int> cells, HashSet<int> seen) => seen == null ? cells : cells.FindAll(seen.Add);
+
+        // ---- Lab 'ambush' (Oska). Every clearing of his piece while he stands bites once and leaves one shark waiting; a second
+        // clearing bites again and the same shark goes on waiting. The player's next swap decides: a match of four or more in the
+        // first step after it brings the big bite, anything else sends the shark away. ----
+
+        /// <summary>Oska's shark waits for the player's next swap (this slot's; with two of him each has his own).</summary>
+        public static bool AmbushWaits(Game g, int slot) => g != null && slot >= 0 && (g.hpAmbush & 1 << slot) != 0;
+
+        static void AmbushLay(Game g, int j, int s)
+        {
+            bool fresh = !AmbushWaits(g, s); g.hpAmbush |= 1 << s;   // laid before the bite, so a bite that beats the boss takes it away again
+            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBite, g.team[s].C, false, s);
+        }
+        // The player's swap has made its first matches (groups, after Longshot) or none at all (null).
+        static void AmbushSwap(Game g, List<Group> groups)
+        {
+            if (g.hpAmbush == 0) return;
+            Group top = null; if (groups != null) foreach (var x in groups) if (x.Cells.Count >= KitTrials.AmbushMatch && (top == null || x.Cells.Count > top.Cells.Count)) top = x;
+            for (int s = 0; s < g.team.Length && !g.over; s++)
+            {
+                if (!AmbushWaits(g, s)) continue;
+                if (top == null) { AmbushGone(g, s, "swap"); continue; }
+                g.hpAmbush &= ~(1 << s); g.hpFires[s]++;
+                Ev(g, Hp("ambush").Add("what", "bite").Add("slot", s).Add("n", top.Cells.Count).Add("cells", new List<int>(top.Cells)));
+                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBig, g.team[s].C, true, s);
+            }
+        }
+        // why: "swap" (the next swap made no match of four), "fell" (Oska fell) or "boss" (the next boss is here).
+        static void AmbushGone(Game g, int s, string why)
+        {
+            if (!AmbushWaits(g, s)) return;
+            g.hpAmbush &= ~(1 << s); Ev(g, Hp("ambush").Add("what", why).Add("slot", s));
+        }
+    }
+}

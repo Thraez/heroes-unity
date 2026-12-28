@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The Rules section in three parts (the owner's list, 16 Dec): what is being tried now, the rest, and ideas kept for much later.</summary>
-        public static readonly string[] TryNow = { "chapter", "icewall", "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
+        public static readonly string[] TryNow = { "chapter", "twocolour", "ambush", "tideheal", "rallyless", "icewall", "fuselink", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
         /// <summary>The Rules rows in the order shown: TryNow, the others, Later.</summary>
         public static List<SettingInfo> RulesOrder(List<SettingInfo> l)
         {
@@ -267,12 +267,16 @@ namespace Heroes.Presentation
             string key = info.key, hero = info.label;
             var values = info.choices ?? new string[0]; var names = new string[values.Length];
             for (int j = 0; j < values.Length; j++)
-                names[j] = values[j] == HeroesSettings.AbilityDefault ? AbilityChoices.DefaultLabelOf(key) : info.choiceLabels != null && j < info.choiceLabels.Length ? info.choiceLabels[j] : values[j];
+                names[j] = AbilityChoices.LabelOf(info, j, AbilityChoices.KitLab(Store));
             TextMeshProUGUI line = null;
-            var row = UiParts.ChoiceRow(content, key, hero, "", values, names, Store.GetString(key), v => { Store.SetString(key, v); line.text = AbilityChoices.DescribeOf(key, v); });
+            var row = UiParts.ChoiceRow(content, key, hero, "", values, names, Store.GetString(key), v => { Store.SetString(key, v); line.text = AbilityChoices.DescribeOf(key, v, AbilityChoices.KitLab(Store)); });
             row.rt.name = "Ability-" + key;
-            line = UiParts.Text(row.rt, AbilityChoices.DescribeOf(key, row.Current), K.rowHelpFont, K.ink2);
-            abilityRows.Add(() => { row.Set(Store.GetString(key)); line.text = AbilityChoices.DescribeOf(key, row.Current); });
+            line = UiParts.Text(row.rt, AbilityChoices.DescribeOf(key, row.Current, AbilityChoices.KitLab(Store)), K.rowHelpFont, K.ink2);
+            abilityRows.Add(() =>
+            {
+                var lab = AbilityChoices.KitLab(Store); row.Set(Store.GetString(key)); line.text = AbilityChoices.DescribeOf(key, row.Current, lab);
+                for (int j = 0; j < values.Length; j++) row.choice.options[j].label.text = AbilityChoices.LabelOf(info, j, lab);
+            });
         }
 
         int AbilitiesChanged() { int n = 0; foreach (var i in inSection[Abilities]) { var v = Store.GetString(i.key); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) n++; } return n; }

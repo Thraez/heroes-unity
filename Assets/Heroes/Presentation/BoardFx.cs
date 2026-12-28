@@ -314,7 +314,7 @@ namespace Heroes.Presentation
                     if (o >= G.Length || (q == 0 && o % W == 0) || Rules.FixedCell(g, j) || Rules.FixedCell(g, o)) continue;
                     int t = G[j]; G[j] = G[o]; G[o] = t;
                     bool ok = false;
-                    foreach (var x in Rules.FindGroups(g, G, g.piece))
+                    foreach (var x in Rules.FindGroups(g, G, g.piece, g.hpc != null ? Rules.SwappedHpc(g.hpc, j, o) : null))
                         if (g.team == null || Rules.ColourLive(g, x.K) || (g.lab != null && Rules.CanRise(g))) { ok = true; break; }
                     t = G[j]; G[j] = G[o]; G[o] = t;
                     if (ok) { a = j; b = o; return true; }
@@ -1128,7 +1128,7 @@ namespace Heroes.Presentation
             if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
             int order = 0; bool marked = Rules.MarksLeft(g) > 0, roots = marked && Rules.RootsOn(g.lab, g.boss.D);
             UpdateShoot(roots ? g.boss.RootFrom : -1, roots ? g.boss.RootTo : -1);
-            UpdateSparks(g);
+            UpdateSparks(g); UpdatePool(g);
             for (int j = 0; j < 25; j++)
             {
                 // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall

@@ -85,9 +85,9 @@ namespace Heroes.Tests.EditMode
         }
 
         /// <summary>A plain bot: the first legal swap each time the board is still, and every full bar fired at once.</summary>
-        static string RecordBotFight(string dir, Lab lab, int seed, int? boss, int maxSteps)
+        internal static string RecordBotFight(string dir, Lab lab, int seed, int? boss, int maxSteps, TeamPick[] team = null)
         {
-            var o = new GameOptions { Seed = seed, Team = TeamPick.Picks(0, 1, 2, 1, 0), Mode = "moves", Lab = lab, Contracts = new string[0], Boss = boss, Level = 1, Rank = 0 };
+            var o = new GameOptions { Seed = seed, Team = team ?? TeamPick.Picks(0, 1, 2, 1, 0), Mode = "moves", Lab = lab, Contracts = new string[0], Boss = boss, Level = 1, Rank = 0 };
             var g = Rules.NewGame(o);
             var file = new PlayLogFile(dir, "bot-" + seed + ".jsonl");
             var rec = new PlayRecorder(g, file);

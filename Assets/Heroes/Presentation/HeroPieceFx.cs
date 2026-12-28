@@ -161,6 +161,7 @@ namespace Heroes.Presentation
                         if (melt != null) foreach (int b in melt) if (Cell(b)) BandShot.Burst(FxLayer.BoardFx, HeroesFx.Cell(b), "tide-splash", 0, k.cellGlow * 0.8f, 0.45f);
                         break;
                     }
+                case "ambush" when Cell(j): AmbushShark.First(fx, j); break;
                 case "hook":
                     {
                         // a stream of water drags each gem from where it was to its place beside her

@@ -64,6 +64,13 @@ namespace Heroes.Tests.PlayMode
         };
         static readonly Spec NaturalCinder = new Spec { Name = "Cinder_Natural_NoNudges_Fast", Boss = 3, Picks = new[] { 1, 1, 1, 1, 1 }, Shrink = false, TopupFrom = 30, MaxMoves = 160, Seed = 23 };
 
+        // Pell, Mirel, Oska, Moss and Vessa with the four kit trials of 28 Dec on, in an uncut fight
+        static readonly Spec KitTrialsOn = new Spec
+        {
+            Name = "Colossus_KitTrials_Win", Boss = 0, Free = new[] { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 1, 1 }, new[] { 1, 2 }, new[] { 2, 0 } }, Shrink = false, MaxMoves = 160, Seed = 5,
+            LabOn = new[] { "twocolour", "tideheal", "ambush", "rallyless" },
+        };
+
         [TearDown]
         public void Cleanup()
         {
@@ -92,6 +99,31 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Daily_RunOfThree_Win_Fast() { yield return Fight(DailyRun); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_LabTogglesAndBoosts_Win() { yield return Fight(LabToggles); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Natural_NoNudges_Fast() { yield return Fight(NaturalCinder); }
+
+        [UnityTest, Timeout(400000), Category("Quick")]
+        public IEnumerator Fight_Colossus_KitTrialsOn_Win()
+        {
+            int laid = 0, bites = 0, left = 0, water = 0, waves = 0, rallies = 0; HeroesGame hg = null;
+            System.Action<GameEvent> see = e =>
+            {
+                if (e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "ambush") laid++;
+                if (e.T == "hpiece" && e.Str("op") == "ambush") { if (e.Str("what") == "bite") bites++; else left++; }
+                if (e.T == "special" && e.Str("kind") == "hightide") waves++; if (e.T == "special" && e.Str("kind") == "rally") rallies++;
+            };
+            var fight = Fight(KitTrialsOn); int frames = 0;
+            try
+            {
+                while (fight.MoveNext())
+                {
+                    if (hg == null && FxCapture.Game != null && FxCapture.Game.Game != null && FxCapture.Game.Game.lab.ambush && FxCapture.Game.Game.lab.tideheal) { hg = FxCapture.Game; hg.Seen += see; }
+                    if (hg != null && frames++ % 10 == 0 && Rules.GlowCell(hg.Game, System.Array.Find(hg.Game.team, h => h.Name == "Pell Shoreling").Slot) >= 0) water++;
+                    yield return fight.Current;
+                }
+            }
+            finally { if (hg != null) hg.Seen -= see; }
+            Debug.Log("[Soak] kit trials: " + hg.Game.made + " moves, ambushes " + laid + ", second bites " + bites + ", left " + left + ", waves " + waves + ", rallies " + rallies + ", water seen " + water);
+            Assert.GreaterOrEqual(hg.Game.made, 5, "several moves"); Assert.Greater(laid, 0, "Oska never bit"); Assert.Greater(water, 0, "Pell's water never showed"); Assert.Greater(waves, 0); Assert.Greater(rallies, 0);
+        }
 
         // ---------------------------------------------------------------- one whole fight
 

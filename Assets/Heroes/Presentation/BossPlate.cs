@@ -59,6 +59,12 @@ namespace Heroes.Presentation
             g.alpha = under ? 0 : 1;   // only unseen, not switched off: the plate still measures itself by these boxes
         }
 
+        /// <summary>The free space over the boss, play px: between the boxes that are showing, under the Daze row and over the cast note.</summary>
+        public Rect BossGap()
+        {
+            var k = Tuning<BossPlateTuning>.I; var note = Tuning<HeroStageTuning>.I.noteRect; bool trait = plTrait != null && plTrait.gameObject.activeSelf; bool rush = plRush != null && plRush.gameObject.activeSelf;
+            return Rect.MinMaxRect(trait ? k.traitPos.x + k.boxSize.x : k.traitPos.x, note.y + note.w, rush ? k.rushPos.x : k.intentPos.x, k.dazeRowY - k.dazeIconSize * 0.5f);
+        }
         RectTransform PlateIntentPart => plIntent != null && plIntent.gameObject.activeSelf ? plIntent : plRush;
 
         // ------------------------------------------------------------------ build
