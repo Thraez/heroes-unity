@@ -453,7 +453,7 @@ namespace Heroes.Logic
 
         // Heroes whose painted set (figure and poses) is not whole yet. Their rules, words and effects are in, and a test or the Lab can put them in a fight,
         // but no menu offers them. They stand last in their colour. Take a name out when the figure is in Art/Cutscenes and the poses in Resources/Poses (HeroKitTests checks both ways).
-        public static readonly string[] NoFigureYet = { "Halda Fathombell", "Linnea Firstbloom" };
+        public static readonly string[] NoFigureYet = { };
         /// <summary>How many heroes of a colour the menus offer: all but the last ones that still wait for their picture.</summary>
         public static int Offered(int c) { int n = Heroes[c].Length; while (n > 0 && System.Array.IndexOf(NoFigureYet, Heroes[c][n - 1].Name) >= 0) n--; return n; }
 

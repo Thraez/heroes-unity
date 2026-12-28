@@ -108,9 +108,8 @@ until the art is in, and in the code it is one word in the data.
 
 ## Epics, build second
 
-**State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin
-has her figure and poses and is in the menus. Halda and Linnea have rules, tests, a first pass of effects and their still
-pictures, but no menu offers them until their poses are painted too (`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
+**State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin,
+Halda and Linnea have their figures and poses and are in the menus; Halda's and Linnea's effects are still a first pass. Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
 27.2), Quill 88% and 34.6 (87%, 35.1), Orrin 93% and 36.0 (92%, 35.3); three Epics in one team 70% (67%).
 
 | Hero | Main ability | Piece | Work |
@@ -232,7 +231,7 @@ The water ring carries a small Tide gem on its corner, for "also Tide"; a gem th
 ### Rows 4, 5 and 6 as built, 28 December
 
 Three more Lab switches under "Trying now", all off: `bombonce`, `countswap`, `bloomown`. The numbers are in `Logic/KitTrials.cs`.
-With the three off the recorded fights are unchanged. Tamsin is in the menus, Linnea is still hidden.
+With the three off the recorded fights are unchanged. Tamsin and Linnea are both in the menus.
 
 **Tamsin, one bomb per attack (`bombonce`).** Short Fuse leaves its bomb once per boss attack, by Anvil's own reset rule.
 - The count starts over when the boss attacks and when the next boss comes. A spent gem looks spent, like Vessa's.
