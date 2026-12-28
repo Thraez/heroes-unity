@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         public static AbilityPick[] Picks(SettingsStore s) => s == null ? new AbilityPick[0] : Picks(h => s.GetString(HeroesSettings.AbilityKey(h)));
 
         /// <summary>The Lab switches that change a hero's kit (KitTrials), as they stand now: what the menus describe a hero with.</summary>
-        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal"), twocolour = s.GetBool("twocolour"), bombonce = s.GetBool("bombonce"), bloomown = s.GetBool("bloomown") };
+        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal"), twocolour = s.GetBool("twocolour"), bombonce = s.GetBool("bombonce"), bloomown = s.GetBool("bloomown"), countswap = s.GetBool("countswap") };
 
         /// <summary>The hero's entry in the rules data, or null.</summary>
         public static HeroDef DefaultOf(string hero)

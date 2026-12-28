@@ -86,7 +86,7 @@ namespace Heroes.Presentation.Abilities
         {
             int slot = e.Int("slot"), n = e.Int("n"), by = e.Has("from") ? e.Int("from") : -1; var g = fx.G; var bomb = BombProp.Of(slot);
             if (bomb == null) { Glow(fx, slot, 0.8f + 0.5f * BombProp.Share(n)); return; }
-            bomb.Feed(n, g != null && by >= 0 && by < g.team.Length ? HeroesPalette.Glow(g.team[by].C) : Hot);
+            bomb.Feed(n, e.Has("swap"), g != null && by >= 0 && by < g.team.Length ? HeroesPalette.Glow(g.team[by].C) : Hot);
         }
 
         /// <summary>She fell before it went off.</summary>

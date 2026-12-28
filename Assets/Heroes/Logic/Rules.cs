@@ -107,7 +107,7 @@ namespace Heroes.Logic
             g.burns = new List<Burn>(); g.ramps.Clear(); g.pair = false; foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
-            PotOut(g);
+            PotOut(g); if (g.res != null) g.res.Raw = 0;
             for (int s = 0; s < g.team.Length; s++) AmbushGone(g, s, "boss");   // the shark waited for this boss
             SetBoss(g, g.stage + 1); Ev(g, E("nextboss").Add("stage", g.stage));
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
@@ -607,10 +607,11 @@ namespace Heroes.Logic
             if (g.over) return 0;
             double pot = -1, raw = d;
             if (!fin) { d = Lands(g, d, c); if (g.lab.combo && !ab && g.res != null) { pot = d / g.potMul; g.potBase += pot; g.potDealt += d; g.potSlot = slot; g.potC = c; } }
+            if (g.lab.countswap && !fin && !ab && g.res != null) { g.res.Raw += raw / g.potMul; g.res.RawBy = slot; }
             if (d > g.bestHit) g.bestHit = d; var b = g.boss; double before = b.Hp / b.Max; b.Hp -= d; g.dealt += d; if (slot >= 0) g.mv[slot] += d;
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
-            if (!echo && g.ramps.Count > 0) CountMark(g, raw, slot);
+            if (!echo && g.ramps.Count > 0 && !g.lab.countswap) CountMark(g, raw, slot);
             if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D) && !WallOn(g.lab, b.D)) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
@@ -936,7 +937,7 @@ namespace Heroes.Logic
             {
                 // Countdown (Tamsin): nothing lands now. For Moves moves the boss remembers the hardest hit it takes (CountMark), and
                 // then that hit lands again, at least Hit and at most Cap of her attacks (RampEnd). Her next cast waits, as Vessa's.
-                var r = StartRamp(g, h, s); r.N = (int)s.Hit; r.Base = s.Hit; hit = 0; info.Add("n", r.N).Add("cap", r.Cap).Add("moves", r.Moves);
+                var r = StartRamp(g, h, s); r.N = (int)s.Hit; r.Base = s.Hit; r.Late = g.res != null && g.res.A >= 0; hit = 0; info.Add("n", r.N).Add("cap", r.Cap).Add("moves", r.Moves);
                 if (h.Queued) { h.Queued = false; g.queue.RemoveAll(q => q == h.Slot); h.Charge = Math.Min(h.Need, h.Charge + h.Need); }
             }
             else if (s.Kind == "blossom") { h.Blooms = Math.Max(1, (int)s.Pow); info.Add("n", h.Blooms); }
@@ -1499,7 +1500,8 @@ namespace Heroes.Logic
             if (groups.Count == 0 && !g.res.Fuse && !AnyPrimed(g) && !pops)
             {
                 if (g.res.Chain == 0 && g.res.A >= 0 && g.moveOpen) AmbushSwap(g, null);   // a move without a match spends the ambush, a free step does not
-                ComboEnd(g); if (g.over) return;
+                double whole = g.res.Raw * g.potMul; ComboEnd(g); if (g.over) return;
+                if (g.lab.countswap && g.res.A >= 0) { CountSwap(g, whole, g.res.RawBy); if (g.over) return; }
                 // the move that beats a boss in a run does not tick the next one: each boss gets its full opening wait (the owner, 18 Dec)
                 if (g.res.Swap && g.moveStage == g.stage) g.pendTick++;
                 // The ban covers every gem its last swap brings down, so "2 swaps" is two full swaps (the owner, 16 Dec).

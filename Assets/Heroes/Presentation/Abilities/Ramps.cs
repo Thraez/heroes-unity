@@ -47,6 +47,8 @@ namespace Heroes.Presentation.Abilities
             }
         }
 
+        // Countdown: the attacks it holds. With Lab 'countswap' also the swap they are from, and no number before a swap was made.
+        static string CountOf(Ramp r) => r.Per <= 0 ? " " + r.N + "x" : r.Kept > 0 ? " " + r.N + "x (swap " + r.Kept + ")" : r.Swaps > 0 ? " " + r.N + "x (the least)" : ", no swap kept yet";
         static string Moves(int n) => n + (n == 1 ? " move" : " moves");
 
         /// <summary>
@@ -84,7 +86,7 @@ namespace Heroes.Presentation.Abilities
                 else if (r.Kind == "swell") add(name + " " + count, r.C);
                 else if (r.Kind == "wall") add(name + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "doublestep") { if (r.H.Hp > 0) add(name + ": " + (r.N > 0 ? "free swap ready" : "next swap costs the move") + ", " + Moves(Mathf.Max(0, r.Left)), r.C); }
-                else if (r.Kind == "countdown") add(name + " " + r.N + "x, " + Moves(Mathf.Max(0, r.Left)), r.C);
+                else if (r.Kind == "countdown") add(name + CountOf(r) + ", " + Moves(Mathf.Max(0, r.Left)), r.C);
                 else if (r.Kind == "kiln") add(name + " " + count + " blasts, " + Moves(Mathf.Max(0, r.Left)), r.C);
             }
             foreach (var h in g.team) if (h.Blooms > 0 && h.Hp > 0) add("Full Bloom, " + (g.lab.bloomown ? "your next " : "") + h.Blooms + (h.Blooms == 1 ? " match" : " matches"), h.C);
