@@ -75,6 +75,40 @@ namespace Heroes.Tests.PlayMode
             G.team[slot].Hp = 0; yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Down, "the landing", 90); yield return FxCapture.Frames(25); FxCapture.Shot("poses_" + name + "_Down");
         }
 
+        /// <summary>
+        /// Lio and Quill, painted on 28 Dec: coil, both strikes, follow-through, flinch and kneel, on a tall narrow phone, the usual one and
+        /// a wide one (_run/fx/poses_look_*.png). The narrow and wide pictures are for looking at: does the edge of a painting show?
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheEpicsShowTheirPoses([Values("lio-briarshot", "quill-marrow")] string name, [Values(2400, 2700, 1728)] int tall)
+        {
+            int slot = -1, pick = -1; for (int c = 0; c < 5; c++) for (int i = 0; i < Data.Heroes[c].Length; i++) if (HeroArtLibrary.Slug(Data.Heroes[c][i].Name) == name) { slot = c; pick = i; }
+            Assert.GreaterOrEqual(slot, 0, name); var rt = new RenderTexture(1080, tall, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 }); CutsceneDirector.FastOverride = false; Camera.main.targetTexture = rt;
+                var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, i == slot ? pick : 1);
+                Hg.StartWith(new GameOptions { Seed = 11, Boss = 0, Mode = "moves", Lab = Lab.Parse("tapfire,freepick"), Team = t }); yield return FxCapture.Frames(30);
+                Assert.AreEqual(name, HeroArtLibrary.Slug(G.team[slot].Name)); string shot = "poses_look_" + name + "_" + tall + "_"; Look(rt, shot + "Base");
+                yield return FxShowcase.Fire(slot);
+                foreach (var p in new[] { HeroPose.Windup, HeroPose.Strike, HeroPose.Strike2, HeroPose.Follow })
+                {
+                    yield return Until(() => Hg.HeroPoseNow(slot) == p, name + " " + p); yield return FxCapture.Frames(p == HeroPose.Windup ? 24 : 3); Look(rt, shot + p);
+                }
+                yield return Until(() => Hg.Director.Cine.Shot == null, "its end"); yield return FxCapture.Frames(40);
+                Hg.Director.CardHitBlocked(slot, 2, Hg.Director.BossCentre, false); yield return FxCapture.Frames(4); Assert.AreEqual(HeroPose.Hurt, Hg.HeroPoseNow(slot)); Look(rt, shot + "Hurt");
+                G.team[slot].Hp = 0; yield return Until(() => Hg.HeroPoseNow(slot) == HeroPose.Down, "the landing", 90); yield return FxCapture.Frames(25); Look(rt, shot + "Down");
+            }
+            finally { if (Camera.main != null) Camera.main.targetTexture = null; rt.Release(); }
+        }
+
+        static void Look(RenderTexture rt, string name)
+        {
+            Camera.main.Render(); var was = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply(); RenderTexture.active = was;
+            System.IO.File.WriteAllBytes(System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../_run/fx/" + name + ".png")), tex.EncodeToPNG()); UnityEngine.Object.Destroy(tex);
+        }
+
         static IEnumerator Cast(int slot, int first)
         {
             yield return Load(first);
