@@ -110,19 +110,20 @@ until the art is in, and in the code it is one word in the data.
 
 **State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin,
 Halda and Linnea have rules, tests and a first pass of effects, but no menu offers them until their painted figure exists
-(`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 89% and 28.1 moves (91%, 27.7), Lio 91% and 25.6 (88%,
+(`Data.NoFigureYet`). Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
 27.2), Quill 88% and 34.6 (87%, 35.1), Orrin 93% and 36.0 (92%, 35.3); three Epics in one team 70% (67%).
 
 | Hero | Main ability | Piece | Work |
 |---|---|---|---|
 | Ember, new | Countdown | Short Fuse | New hero, both abilities, full art. |
-| Oska | Riptide | Dive | Make Dive the default. |
+| Oska | Riptide | Ambush | Ambush is the default, Hook the other choice. |
 | Lio | Longshot | Graft | Make Longshot the default. |
 | Orrin | Shield Bash, new version | Cover | Move to Epic, build both. |
 | Quill | Reread | Ditto | Make Reread the default. Bar 9.5 to 7 (22 Dec): he casts 1.4 times as often as the others in the bot's fights, at the same win rate. |
 
 - **Dive is out, 28 December.** The owner, after playing it: "dive is not that awesome actually, it wasnt fun playing with, its very
-  messy". This replaces the earlier "awesome". Its replacement to try is Ambush, under "Kit changes to try".
+  messy". This replaces the earlier "awesome". Ambush took its place as Oska's own piece the same day (rules under
+  "Kit changes to try"). No menu offers Dive; its rules and effect stay so that old play logs replay (`Data.NamedPiece`).
 - **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
   copies a copy. Releases early if it would finish the boss.
   Why: with it running, you save your best chain for the next three moves. It was the owner's "great, this is the kind of gathering I mean".
@@ -156,13 +157,13 @@ Halda and Linnea have rules, tests and a first pass of effects, but no menu offe
 ChatGPT reviewed all 20 heroes and proposed changes; the design session checked them against the rules and the owner's logs. The
 owner: "lets try this if you approve", and "also feel free to swap passives and abilities around on different heroes to match their
 rairty and power level etc". The design session approved the list below. "Try" is the word: each one is its own Lab switch, off, with
-an EditMode test, so the owner can compare it with today's version. Nothing here is a new default yet.
+an EditMode test, so the owner can compare it with today's version. Only row 3, Ambush, is a default so far.
 
 | # | Hero | Change | Undo it if |
 |---|---|---|---|
 | 1 | Pell | Tide Pool adds Tide and the gem keeps its own colour (the owner's idea). Both matches hit and charge, the gem goes once, a blast or prism on it fires once. Its own look stays clear under a blue water ring. | The owner misreads which matches are possible |
 | 2 | Pell, Mirel | Cast Net's extra 3% healing per match moves to High Tide, for the matches the rising row makes. Pell keeps his flat 12%. | Mirel still feels like the lesser Pell, or Pell stops feeling good |
-| 3 | Oska | Ambush replaces Dive: "When I am cleared, I bite the boss. If your next swap makes a match of four or more, I bite again, much harder." 1 attack, then 3. | The second bite is ignored, or Hook is more fun |
+| 3 | Oska | Ambush replaces Dive: "When I am cleared, I bite the boss, and much harder again if your next swap makes a match of four or more." 1 attack, then 3. | The second bite is ignored, or Hook is more fun |
 | 4 | Tamsin | Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil does. | Bombs get too rare to matter |
 | 5 | Tamsin | Countdown remembers the best whole swap, chain and combo bonus included, and repeats a third of it. At least 9, at most 20. | Ordinary swaps reach the cap, or you can't tell which swap it kept |
 | 6 | Linnea | Only matches made by the player's own swap use up Full Bloom. | The owner avoids better moves just to spend it |
@@ -170,8 +171,8 @@ an EditMode test, so the owner can compare it with today's version. Nothing here
 
 ### Rows 1, 2, 3 and 7 as built, 28 December
 
-Four Lab switches under "Trying now", all off: `twocolour`, `tideheal`, `ambush`, `rallyless`. The numbers are in `Logic/KitTrials.cs`.
-With all four off the recorded fights are unchanged.
+Three Lab switches under "Trying now", all off: `twocolour`, `tideheal`, `rallyless`. Ambush had one too, until it became Oska's own
+piece on 28 December. The numbers are in `Logic/KitTrials.cs`. With the three off the recorded fights are unchanged.
 
 **Pell, two colours.** The gem on the right of Pell's gem can be in one match of its own colour and one of Tide in the same step.
 - Both matches hit, charge, and count for Riptide, Stoke and Sunspot. The gem is cleared once, so it clears one boss mark and gives one Living Wall shield.
@@ -191,7 +192,8 @@ A match that stood before the wave and only moved down does not count. Standing 
   dropping Quill's stashed gem, sends the shark away. A fusion counts as the next swap and bites only if it also lines up four.
 - Cleared twice, he bites twice and still has one shark. If the swap that brings the big bite also clears him, the big bite lands first and a new shark is laid.
 - It is lost when Oska falls and when the next boss arrives. With Free picks, two Oskas have a shark each.
-- It replaces Hook and a picked Dive. Pick Hook under Abilities to compare.
+- Hook is the other choice under Abilities. A log made with the old `ambush` switch replays as it was played.
+- The small shark drawn at the boss is a stand-in until the painted pictures come.
 
 **Moss, smaller Rally.** 20% of every other standing hero's bar.
 

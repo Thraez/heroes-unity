@@ -8,7 +8,7 @@ using Heroes.Presentation.Audio;
 namespace Heroes.Presentation.Abilities
 {
     /// <summary>
-    /// Ambush (Oska's piece, Lab 'ambush'). First bite: his gem breaks in a splash, a stream of water shoots to the boss and small
+    /// Ambush (Oska's piece, Ambush). First bite: his gem breaks in a splash, a stream of water shoots to the boss and small
     /// jaws snap there. Then the wait: a fin with a wake circles in front of the boss, drawn from the rules' state each frame, so it
     /// is there exactly while an ambush waits. Second bite: the fin dives, wide jaws come up round the boss and slam shut, and the
     /// hit's number, the shake and the water come with the slam. When the next swap makes no match of four it turns away and sinks.

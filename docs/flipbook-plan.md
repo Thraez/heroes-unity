@@ -389,7 +389,7 @@ Scripts in `Tools/flipbooks/blender/` (the ink in `Tools/flipbooks/ink.py`), raw
 |---|---|---|---|
 | `shield-ram` | 216 px, 10 frames | 0.29 | Orrin, Shield Bash: his stone shield bursts on the boss (`Riposte`) |
 | `shield-fall` | 176 px, 12 frames | 0.23 | Orrin's piece Cover: the shield in front of a hero falls to pieces (`OrrinShield`) |
-| `oska-shark` | 136 x 256, 12 frames | 0.26 | Oska: the shark of Dive (`DiveShark`) and of a big Riptide (`Surge`) |
+| `oska-shark` | 136 x 256, 12 frames | 0.26 | Oska: the shark of a big Riptide (`Surge`), and of Dive (`DiveShark`), which no menu offers now |
 | `pell-net` | 208 px, 12 frames | 0.32 | Pell, Cast Net: the net opens in the air and shuts round the boss (`CastNet`) |
 | `pell-bag` | 136 px, 8 frames | 0.09 | The bag round each sunk gem |
 | `briar-arrow` | 240 x 80, a loop of 8 | 0.09 | Lio: his arrow, for the boss and down a line that grows (`Longshot`) |

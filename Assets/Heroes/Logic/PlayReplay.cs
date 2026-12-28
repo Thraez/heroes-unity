@@ -87,6 +87,8 @@ namespace Heroes.Logic
                     if (S(h, "kind") == f.Sp.Kind && !ab.Any(x => x.Hero == f.Hero)) ab.Add(new AbilityPick { Hero = f.Hero, Need = f.Need, Sp = f.Sp.Clone() });
                     if (f.Piece != null && !pc.Any(x => x.Hero == f.Hero)) pc.Add(new PiecePick { Hero = f.Hero, Key = f.Piece });
                 }
+            // Lab 'ambush' (28 Dec, gone since Ambush is Oska's own piece) also turned a picked Dive into Ambush.
+            if ((S(o, "lab") ?? "").Split(',').Contains("ambush")) foreach (var p in pc) if (p.Hero == "Oska Deepfang" && p.Key == "dive") p.Key = "ambush";
             var tw = o.TryGetValue("tweaks", out var twv) && twv is List<object> twl ? twl.Select(x => x is Dictionary<string, object> t ? new BossTweak { Hp = D(t, "hp"), Dmg = D(t, "dmg"), Par = I(t, "par"), Pat = t.TryGetValue("pat", out var pt) && pt is List<object> ps ? ps.Cast<string>().ToArray() : null } : null).ToArray() : null;
             return new GameOptions
             {

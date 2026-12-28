@@ -175,7 +175,7 @@ namespace Heroes.Logic
             { "Sola Brightstep", new PiecePowerDef("lightfeet", "Light Feet", true, "Once a move outside a rush, I can swap with a gem beside me without making a match, and it costs no move.") },
             { "Wren Gloamweaver", new PiecePowerDef("afterimage", "Afterimage", false, "When I am cleared, I break the plain gems that land where my match was, or only the one that lands where I was if something else cleared me.") },
             { "Brann Ashward", new PiecePowerDef("hearth", "Hearth", true, "Gems beside me can't freeze, and after each move every Ember gem beside me hits the boss.") },
-            { "Oska Deepfang", new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") },
+            { "Oska Deepfang", new PiecePowerDef("ambush", "Ambush", false, "When I am cleared, I bite the boss, and much harder again if your next swap makes a match of four or more.") },
             { "Lio Briarshot", new PiecePowerDef("graft", "Graft", false, "When I am cleared, the plain gems beside me turn the colour of the standing hero above my column.") },
             { "Garro Sunhammer", new PiecePowerDef("temper", "Temper", true, "A blast in my row or column clears a cross three rows and three columns wide.") },
             { "Orrin Stonevow", new PiecePowerDef("cover", "Cover", true, "Once until my hero casts again, I stop an attack aimed only at the hero above my column, but not a mega.") },
@@ -192,7 +192,18 @@ namespace Heroes.Logic
         public static PiecePowerDef PieceOption(string hero, string key)
         {
             if (hero != null && PieceOptions.TryGetValue(hero, out var l)) foreach (var p in l) if (p.Key == key) return p;
-            return KitTrials.Ambush.Key == key && hero == KitTrials.AmbushHero ? KitTrials.Ambush : null;   // a play log of a fight with Lab 'ambush' names it
+            return null;
+        }
+        // Powers no menu offers any more. A play log can still name them, and has to replay as it was played.
+        static readonly Dictionary<string, PiecePowerDef> RetiredPieces = new Dictionary<string, PiecePowerDef> {
+            { "Oska Deepfang", new PiecePowerDef("dive", "Dive", true, "Once a move, after I fall two rows in all, I break up to two gems below me.") },   // out on 28 Dec, the owner's word
+        };
+        /// <summary>The piece power a fight's options name: the hero's own, one the menus offer, or a retired one. Null for a key that is none of them.</summary>
+        public static PiecePowerDef NamedPiece(string hero, string key)
+        {
+            if (hero == null) return null;
+            if (PiecePowers.TryGetValue(hero, out var own) && own.Key == key) return own;
+            return PieceOption(hero, key) ?? (RetiredPieces.TryGetValue(hero, out var old) && old.Key == key ? old : null);
         }
         public static int DiveRows = 2, DiveGems = 2;   // Dive: the rows he has to fall in one move, and the gems he breaks
         // Longshot: whether one cast may grow more than one match of four into a five, which leaves a prism.
@@ -351,7 +362,6 @@ namespace Heroes.Logic
             new SwitchDef("icewall", "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Each layer left costs the target two thirds of its full health. While the wall stands it chills no gems. Damage no longer stops Whiteout, and a full Daze meter only holds it back. Takes the place of Boss counter on this boss"),
             new SwitchDef("rallyless", "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%"),
             new SwitchDef("twocolour", "Pell: two colours", "Two colours: the gem on the right of Pell's gem counts as Tide and as its own colour, so it can finish a match of each at once. A ring of water marks it and its own gem stays clear. Needs Hero pieces"),
-            new SwitchDef("ambush", "Oska: Ambush", "Ambush: Oska's gem bites the boss for 1 attack when it is cleared. If your next swap makes a match of four or more, a second bite hits for 3. It replaces Hook and Dive; pick Hook under Abilities to compare. Needs Hero pieces"),
             new SwitchDef("tideheal", "Mirel: matches heal", "High Tide heals for its matches: Mirel's High Tide heals standing heroes 3% more for each match the rising row makes right away. Pell's Cast Net no longer does and keeps its flat heal"),
             new SwitchDef("swapcredit", "Swap credit", "Swap credit: only the first matches through either swapped gem charge bars, and later chain links don't. To make up for it, every bar needs 40% less charge"),
             new SwitchDef("freepick", "Free picks", "Free picks: any 5 heroes, and colours may repeat. Standing heroes of one colour share its damage and charge. Matches of a colour nobody has make a random hero hit, with no charge"),

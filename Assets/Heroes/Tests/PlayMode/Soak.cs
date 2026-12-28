@@ -68,7 +68,7 @@ namespace Heroes.Tests.PlayMode
         static readonly Spec KitTrialsOn = new Spec
         {
             Name = "Colossus_KitTrials_Win", Boss = 0, Free = new[] { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 1, 1 }, new[] { 1, 2 }, new[] { 2, 0 } }, Shrink = false, MaxMoves = 160, Seed = 5,
-            LabOn = new[] { "twocolour", "tideheal", "ambush", "rallyless" },
+            LabOn = new[] { "twocolour", "tideheal", "rallyless" },
         };
 
         [TearDown]
@@ -115,7 +115,7 @@ namespace Heroes.Tests.PlayMode
             {
                 while (fight.MoveNext())
                 {
-                    if (hg == null && FxCapture.Game != null && FxCapture.Game.Game != null && FxCapture.Game.Game.lab.ambush && FxCapture.Game.Game.lab.tideheal) { hg = FxCapture.Game; hg.Seen += see; }
+                    if (hg == null && FxCapture.Game != null && FxCapture.Game.Game != null && FxCapture.Game.Game.lab.twocolour && FxCapture.Game.Game.lab.tideheal) { hg = FxCapture.Game; hg.Seen += see; }
                     if (hg != null && frames++ % 10 == 0 && Rules.GlowCell(hg.Game, System.Array.Find(hg.Game.team, h => h.Name == "Pell Shoreling").Slot) >= 0) water++;
                     yield return fight.Current;
                 }

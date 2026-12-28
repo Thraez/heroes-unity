@@ -53,8 +53,6 @@ namespace Heroes.Presentation
                 "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%") },
             { "twocolour", new Line("Pell: two colours", "The gem on the right of Pell's gem counts as Tide and as its own colour. One gem can finish two matches.",
                 "Pell: two colours", "Tide Pool keeps the gem's own colour") },
-            { "ambush", new Line("Oska: Ambush", "Oska's gem bites when cleared. If your next swap makes a match of four or more, he bites again, " + KitTrials.AmbushBig + " times as hard.",
-                "Oska: Ambush", "Ambush in place of Hook and Dive") },
             { "tideheal", new Line("Mirel: matches heal", "High Tide heals " + Pct(KitTrials.TideHeal) + " more for each match its row makes. Pell's Cast Net stops doing that.",
                 "Mirel: matches heal", "High Tide heals for its matches") },
             { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",

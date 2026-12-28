@@ -221,7 +221,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   Open: the owner has not played them. "Casts read the board" only does something with the old Kiln Burst and Bark Ward. The running total beside the
   boss can differ from a cast's big number (it adds the match too).
   Tests: fxcheck OK, EditMode 458 of 459 (1 skipped), PlayMode 275 passed, 142 skipped (they only film when asked), Soak 10 of 10.
-- **Four Epics are finished, 28 Dec** (`docs/hero-roster.md`, "Epics"): Oska Riptide with Dive, Lio Longshot with Graft, Quill Reread
+- **Four Epics are finished, 28 Dec** (`docs/hero-roster.md`, "Epics"): Oska Riptide with Ambush (Hook is the other choice; Dive is out), Lio Longshot with Graft, Quill Reread
   (bar 7) with Ditto, and Orrin, now an Epic, with the new Shield Bash and Cover. Each has effects of its own; Pell's Cast Net has too. Oska
   has battle poses. Open: poses for Lio and Quill.
 - **Three new heroes are built but hidden, 28 Dec**: Tamsin Slowfuse (Ember, Epic), Halda Fathombell (Tide, Legendary) and Linnea Firstbloom

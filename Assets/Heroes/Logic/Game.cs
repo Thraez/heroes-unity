@@ -57,9 +57,8 @@ namespace Heroes.Logic
         // Kit changes to try (28 Dec, docs/hero-roster.md). See KitTrials.cs.
         // rallyless: Moss's Rally fills 20% of the other bars, not 30%.
         // tideheal: Cast Net's extra healing for each match goes to High Tide, for the matches the rising row makes.
-        // ambush: Oska's piece power Ambush in place of Hook and Dive.
         // twocolour: the gem under Pell's Tide Pool counts as Tide and as its own colour.
-        public bool rallyless, tideheal, ambush, twocolour;
+        public bool rallyless, tideheal, twocolour;
         public static Lab Parse(string list)
         {
             var l = new Lab();
@@ -277,7 +276,7 @@ namespace Heroes.Logic
         public int hpDiveMove;
         public bool[] hpLow;        // Buoy: each slot's piece stood in the bottom row at the last look
         public int[] hpLowMove;     // and the move (turn) it last healed in
-        public int hpAmbush;        // Lab 'ambush': bit s set while slot s's shark waits for the player's next swap
+        public int hpAmbush;        // Ambush: bit s set while slot s's shark waits for the player's next swap
         public int hpMove;          // the move (turn) that hpPaid and hpJoint are about
         public bool[] hpPaid;       // slots that had their side by side charge this move
         public bool hpJoint;        // the joint hit landed this move

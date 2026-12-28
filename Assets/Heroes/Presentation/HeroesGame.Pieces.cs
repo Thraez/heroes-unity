@@ -355,7 +355,7 @@ namespace Heroes.Presentation
                     break;
                 case "ambush":
                     {
-                        // Lab 'ambush': the shark's second bite, or it leaves
+                        // Ambush: the shark's second bite, or it leaves
                         string what = e.Str("what"); if (Director != null) Abilities.AmbushShark.Hear(Director, e);
                         if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.AmbushBig.ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
                         break;
@@ -457,7 +457,7 @@ namespace Heroes.Presentation
                 case "watering": return who + " gave " + FirstOf(e.Int("to")) + " +" + Data.WaterCharge.ToString(CultureInfo.InvariantCulture) + " charge";
                 case "glint": return who + ": the boss waits " + Data.GlintWait + (Data.GlintWait == 1 ? " more move" : " more moves");
                 case "hearth": return n <= 0 ? who + " melted the ice" : who + " burned the boss from " + n + (n == 1 ? " gem" : " gems");
-                case "ambush": return who + " bites. Match " + KitTrials.AmbushMatch + " or more next and he bites again";
+                case "ambush": return who + " bites. Match " + KitTrials.AmbushMatch + " or more next for a much harder bite";
                 case "hook": return who + " pulled " + n + " Tide" + (n == 1 ? " gem" : " gems") + " closer";
                 case "graft": { int to = e.Int("to"); return n <= 0 || !ValidSlot(to) ? null : who + " turned " + n + (n == 1 ? " gem " : " gems ") + Data.Cols[Mathf.Clamp(g.team[to].C, 0, 4)].Name; }
                 case "temper": return who + " made the blast three wide";

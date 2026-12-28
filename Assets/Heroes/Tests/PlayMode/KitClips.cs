@@ -91,7 +91,7 @@ namespace Heroes.Tests.PlayMode
 
         // ---- Oska: his gem is cleared, the fin waits, then a match of four or of three ----
         static readonly string[] Clear = { "02134", "21403", "14123", "32040", "00312" }, Four = { "31234", "23401", "40123", "12040", "00301" }, Three = { "31234", "23401", "40123", "12040", "00312" };
-        static IEnumerator Ambush(string clip, string[] next, bool fast, bool calm) => Film(clip, "ambush", OskaTeam, g => { Lay(g, Clear, (1, 10), (2, 1), (3, 3), (4, 4)); }, 205, fast, calm,
+        static IEnumerator Ambush(string clip, string[] next, bool fast, bool calm) => Film(clip, "", OskaTeam, g => { Lay(g, Clear, (1, 10), (2, 1), (3, 3), (4, 4)); }, 205, fast, calm,
             (10, Swap(6, 11)), (120, hg => { var g = hg.Game; for (int i = 0; i < 3000 && !Rules.CanSwap(g); i++) { Rules.Step(g, 1 / 30.0); g.ev.Clear(); } g.hpAmbush = 2; Lay(g, next, (2, 2), (3, 3), (4, 4)); }), (145, Swap(17, 22)));
         [UnityTest, Timeout(600000)] public IEnumerator AmbushBites() { yield return Ambush("kit-ambush", Four, false, false); }
         [UnityTest, Timeout(600000)] public IEnumerator AmbushLeaves() { yield return Ambush("kit-ambush-leaves", Three, false, false); }
@@ -129,7 +129,7 @@ namespace Heroes.Tests.PlayMode
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             try
             {
-                yield return FxCapture.Load(seed: 11, boss: boss, lab: "heropieces,hpstart,elements,pieces,fusion,combo,ambush", team: new[] { 1, 2, 0, 1, 1 });
+                yield return FxCapture.Load(seed: 11, boss: boss, lab: "heropieces,hpstart,elements,pieces,fusion,combo", team: new[] { 1, 2, 0, 1, 1 });
                 Camera.main.targetTexture = rt; var hg = FxCapture.Game; var g = hg.Game; for (int i = 0; i < 600 && !Rules.CanSwap(g); i++) yield return null;
                 g.boss.Timer = 99; g.boss.Hp = g.boss.Max = 1e6; g.boss.BrkMax = 1e9;
                 string[] rows = { "31234", "23401", "40123", "12040", "00301" };

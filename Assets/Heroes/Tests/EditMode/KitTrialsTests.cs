@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless", "tideheal", "ambush", "twocolour" };
+        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -111,8 +111,7 @@ namespace Heroes.Tests.EditMode
             foreach (string lab in new[] { "", "tideheal" })
                 foreach (int tide in new[] { 0, 1 })
                 {
-                    var quill = AbilitySets.VariantOf("Quill Marrow", "reread");
-                    var g = New(lab, new[] { 1, tide, 1, 1, 3 }, null, new[] { new AbilityPick { Hero = "Quill Marrow", Sp = quill.sp.Clone(), Need = quill.need } });
+                    var g = New(lab, new[] { 1, tide, 1, 1, 3 }, null);   // Reread is his own ability
                     Set(g, new[] { "01234", "03401", "40123", "12040", "00312" }); foreach (var h in g.team) h.Hp = h.Max * 0.1; double before = g.team[0].Hp;
                     Cast(g, 1); double gave = g.team[0].Hp - before; Assert.Greater(gave, 0); g.res = null; g.queue.Clear(); foreach (var h in g.team) { h.Queued = false; h.Charge = 0; h.Hp = h.Max * 0.1; }
                     Cast(g, 4); Assert.AreEqual(gave, g.team[0].Hp - before, 1e-6, (tide == 0 ? "Pell" : "Mirel") + " with '" + lab + "'");
@@ -136,7 +135,7 @@ namespace Heroes.Tests.EditMode
         // Oska (slot 1) has his piece in cell 21; the play clears three Ember (PlayA) or, with a fourth beside them, four.
         static readonly string[] Oskas = { "01234", "23401", "40123", "12040", "00312" };
         static readonly string[] Fours = { "31234", "23401", "40123", "12040", "00301" };   // swapping 17 and 22 lines up 20 to 23 (cell 23 is Ember)
-        static Game Oska(string[] rows, params (int slot, int cell)[] at) => OskaIn("heropieces,ambush", null, rows, at);
+        static Game Oska(string[] rows, params (int slot, int cell)[] at) => OskaIn("heropieces", null, rows, at);
         static Game OskaIn(string lab, PiecePick[] pieces, string[] rows, params (int slot, int cell)[] at) { var g = New(lab, new[] { 1, 2, 1, 1, 1 }, pieces); Set(g, rows, at); return g; }
         static List<GameEvent> Shark(List<GameEvent> ev, string what = null) => ev.Where(e => e.T == "hpiece" && e.Str("op") == "ambush" && (what == null || e.Str("what") == what)).ToList();
         static int Laid(List<GameEvent> ev) => ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "ambush");
@@ -214,13 +213,13 @@ namespace Heroes.Tests.EditMode
                     Assert.AreEqual(rows == Fours ? 1 : 0, Shark(ev, "bite").Count); Assert.AreEqual(0, g.hpAmbush);
                 }
             // two blasts swapped together line up nothing: the fusion is the next swap, and no match of four
-            var f = OskaIn("heropieces,ambush,fusion", null, Still); f.sg[0] = f.sg[1] = 1; Wait(f); var e = Swap(f, 0, 1); Assert.IsTrue(e.Any(x => x.T == "fusion")); Assert.AreEqual(1, Shark(e, "swap").Count);
+            var f = OskaIn("heropieces,fusion", null, Still); f.sg[0] = f.sg[1] = 1; Wait(f); var e = Swap(f, 0, 1); Assert.IsTrue(e.Any(x => x.T == "fusion")); Assert.AreEqual(1, Shark(e, "swap").Count);
         }
 
         [Test]
         public void TwoOskasHaveASharkEach()
         {
-            var o = Opt("heropieces,ambush", new[] { 1, 2, 1, 1, 1 }); o.Team[2] = TeamPick.Pair(1, 2); var g = Rules.NewGame(o); Set(g, Fours); g.hpAmbush = 1 << 1 | 1 << 2;
+            var o = Opt("heropieces", new[] { 1, 2, 1, 1, 1 }); o.Team[2] = TeamPick.Pair(1, 2); var g = Rules.NewGame(o); Set(g, Fours); g.hpAmbush = 1 << 1 | 1 << 2;
             Assert.AreEqual(2, Shark(Swap(g, PlayA, PlayB), "bite").Count); Assert.AreEqual(0, g.hpAmbush);
         }
 
@@ -246,25 +245,47 @@ namespace Heroes.Tests.EditMode
             foreach (var x in g.team) if (x.Slot != 1) { x.Hp = x.Max; } var ev = Settle(g);
             Assert.LessOrEqual(g.team[1].Hp, 0, "the test boss should have hit Oska"); Assert.AreEqual(1, Shark(ev, "fell").Count); Assert.AreEqual(0, g.hpAmbush);
 
-            var o = Opt("heropieces,ambush", new[] { 1, 2, 1, 1, 1 }); o.Boss = null; o.Bosses = new[] { 0, 1 }; g = Rules.NewGame(o); Set(g, Fours); Wait(g); g.boss.Hp = 1; ev = Swap(g, PlayA, PlayB);
+            var o = Opt("heropieces", new[] { 1, 2, 1, 1, 1 }); o.Boss = null; o.Bosses = new[] { 0, 1 }; g = Rules.NewGame(o); Set(g, Fours); Wait(g); g.boss.Hp = 1; ev = Swap(g, PlayA, PlayB);
             Assert.AreEqual(1, g.stage, "the match should have beaten the first boss"); Assert.AreEqual(0, Shark(ev, "bite").Count, "nothing carries over"); Assert.AreEqual(1, Shark(ev, "boss").Count); Assert.AreEqual(0, g.hpAmbush);
         }
 
         [Test]
         public void TheSharkFollowsOskaWhenHeroesTradePlaces()
         {
-            var g = OskaIn("heropieces,ambush,swapplaces", null, Still); Wait(g); Assert.IsTrue(Rules.SwapPlaces(g, 1, 2)); Assert.IsTrue(Rules.AmbushWaits(g, 2)); Assert.IsFalse(Rules.AmbushWaits(g, 1));
+            var g = OskaIn("heropieces,swapplaces", null, Still); Wait(g); Assert.IsTrue(Rules.SwapPlaces(g, 1, 2)); Assert.IsTrue(Rules.AmbushWaits(g, 2)); Assert.IsFalse(Rules.AmbushWaits(g, 1));
         }
 
         [Test]
-        public void HookStaysAChoiceAndDiveIsReplaced()
+        public void AmbushIsOskasOwnHookIsTheOtherChoiceAndNoMenuOffersDive()
         {
-            PiecePick[] Pick(string k) => k == null ? null : new[] { new PiecePick { Hero = "Oska Deepfang", Key = k } };
-            foreach (var (lab, pick, want) in new[] { ("", null, "hook"), ("", "dive", "dive"), ("", "hook", "hook"), ("ambush", null, "ambush"), ("ambush", "dive", "ambush"), ("ambush", "hook", "hook"), ("ambush", "ambush", "ambush") })
-                Assert.AreEqual(want, Rules.PowerOf(OskaIn("heropieces," + lab, Pick(pick), Still).team[1]).Key, "'" + lab + "' with " + pick);
-            var s = NewStore(); Assert.AreEqual("hook", AbilityChoices.PieceOf("Oska Deepfang", s).Key); s.SetBool("ambush", true); Assert.AreEqual("ambush", AbilityChoices.PieceOf("Oska Deepfang", s).Key);
-            StringAssert.StartsWith("Ambush: When I am cleared, I bite", AbilityChoices.DescribeOf(HeroesSettings.PieceKey("Oska Deepfang"), HeroesSettings.AbilityDefault, AbilityChoices.KitLab(s)));
-            s.SetString(HeroesSettings.PieceKey("Oska Deepfang"), "hook"); Assert.AreEqual("hook", AbilityChoices.PieceOf("Oska Deepfang", s).Key); s.DeleteSaved();
+            const string who = "Oska Deepfang"; PiecePick[] Pick(string k) => k == null ? null : new[] { new PiecePick { Hero = who, Key = k } };
+            Assert.IsNull(typeof(Lab).GetField("ambush"), "the switch is retired"); Assert.IsNull(HeroesSettings.I.Info("ambush"));
+            foreach (var (pick, want) in new[] { (null, "ambush"), ("ambush", "ambush"), ("hook", "hook"), ("dive", "dive") })   // a log can still name Dive
+                Assert.AreEqual(want, Rules.PowerOf(OskaIn("heropieces", Pick(pick), Still).team[1]).Key, "picked " + pick);
+            var info = HeroesSettings.I.Info(HeroesSettings.PieceKey(who)); CollectionAssert.AreEqual(new[] { "default", "hook" }, info.choices);
+            Assert.AreEqual("Ambush (default)|Hook", string.Join("|", info.choices.Select((c, i) => AbilityChoices.LabelOf(info, i, new Lab()))));
+            var s = NewStore(); Assert.AreEqual("ambush", AbilityChoices.PieceOf(who, s).Key); StringAssert.StartsWith("Ambush: When I am cleared, I bite", AbilityChoices.DescribeOf(info.key, HeroesSettings.AbilityDefault));
+            s.SetString(info.key, "hook"); Assert.AreEqual("hook", AbilityChoices.PieceOf(who, s).Key); Assert.AreEqual("hook", AbilityChoices.Pieces(s).Single(x => x.Hero == who).Key);
+            s.SetString(info.key, HeroesSettings.AbilityDefault); Assert.IsFalse(s.SetString(info.key, "dive"), "nothing can pick Dive"); Assert.AreEqual("ambush", AbilityChoices.PieceOf(who, s).Key); s.DeleteSaved();
+        }
+
+        [Test]
+        public void OldLogsWithOskaReplayAsTheyWerePlayed()
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "heroes-oska-test-" + System.Guid.NewGuid().ToString("N")); System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                var d = PlayReplay.Load(PlayLogTests.RecordBotFight(dir, Lab.Parse("heropieces,hpstart,combo"), 4400, 0, 60000, TeamPick.Picks(1, 2, 0, 1, 1)));
+                string Key() => Rules.PowerOf(Rules.NewGame(PlayReplay.Options(d.Head)).team[1]).Key;
+                Assert.AreEqual("ambush", Key()); Assert.AreEqual(-1, PlayReplay.Run(d).FirstDiff);
+                var o = (Dictionary<string, object>)d.Head["options"]; var def = (Dictionary<string, object>)d.Head["defaults"]; string lab = (string)o["lab"];
+                List<object> One(string key) => new List<object> { new Dictionary<string, object> { ["hero"] = "Oska Deepfang", ["key"] = key } };
+                foreach (var k in new[] { "hook", "dive" }) { def["pieces"] = One(k); Assert.AreEqual(k, Key(), "his default that day"); }
+                def["pieces"] = new List<object>(); foreach (var k in new[] { "hook", "dive" }) { o["pieces"] = One(k); Assert.AreEqual(k, Key(), "picked that day"); }
+                // with the switch on, a picked Dive was already Ambush and a picked Hook was not
+                o["lab"] = lab + ",ambush"; Assert.AreEqual("ambush", Key()); o["pieces"] = One("hook"); Assert.AreEqual("hook", Key()); o["pieces"] = new List<object>(); Assert.AreEqual("ambush", Key());
+            }
+            finally { System.IO.Directory.Delete(dir, true); }
         }
 
         // ---- Tide Pool with both colours ----
@@ -330,13 +351,10 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void TheShippedMenusOfferHookAndEverySwitchReachesTheFight()
+        public void EverySwitchReachesTheFight()
         {
-            string oska = HeroesSettings.PieceKey("Oska Deepfang"); var info = HeroesSettings.I.Info(oska); CollectionAssert.AreEqual(new[] { "default", "dive", "hook" }, info.choices);
-            string Labels(Lab l) => string.Join("|", info.choices.Select((c, i) => AbilityChoices.LabelOf(info, i, l)));
-            Assert.AreEqual("Hook (default)|Dive|Hook", Labels(new Lab())); Assert.AreEqual("Ambush (default)|Dive: now Ambush|Hook", Labels(new Lab { ambush = true }));
             var s = new SettingsStore(HeroesSettings.I, "heroes.kittest."); s.DeleteSaved(); s.Load();
-            foreach (var k in new[] { "twocolour", "ambush", "tideheal", "rallyless" })
+            foreach (var k in new[] { "twocolour", "tideheal", "rallyless" })
             {
                 Assert.IsNotNull(HeroesSettings.I.Info(k), k); var f = typeof(Lab).GetField(k);
                 Assert.IsFalse((bool)f.GetValue(s.BuildOptions(1).Lab), k); s.SetBool(k, true); Assert.IsTrue((bool)f.GetValue(s.BuildOptions(1).Lab), k + " reaches the fight");
@@ -400,10 +418,10 @@ namespace Heroes.Tests.EditMode
         // Colours are free here so that one team can field all four heroes; the other rows field the hero the switch is about.
         static readonly (string name, TeamPick[] team, string[] labs)[] BotRows =
         {
-            ("Pell's team (Vessa, Pell, Moss, Sola, Wren)", TeamPick.Picks(1, 0, 0, 1, 1), new[] { "", "twocolour", "tideheal", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
-            ("Mirel's team (Vessa, Mirel, Moss, Sola, Wren)", TeamPick.Picks(1, 1, 0, 1, 1), new[] { "", "tideheal", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
-            ("Oska's team (Vessa, Oska, Moss, Sola, Wren)", TeamPick.Picks(1, 2, 0, 1, 1), new[] { "", "ambush", "rallyless", "twocolour,tideheal,ambush,rallyless" }),
-            ("All four (Free picks: Vessa, Pell, Mirel, Oska, Moss)", new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(1, 1), TeamPick.Pair(1, 2), TeamPick.Pair(2, 0) }, new[] { "freepick", "freepick,twocolour,tideheal,ambush,rallyless" }),
+            ("Pell's team (Vessa, Pell, Moss, Sola, Wren)", TeamPick.Picks(1, 0, 0, 1, 1), new[] { "", "twocolour", "tideheal", "rallyless", "twocolour,tideheal,rallyless" }),
+            ("Mirel's team (Vessa, Mirel, Moss, Sola, Wren)", TeamPick.Picks(1, 1, 0, 1, 1), new[] { "", "tideheal", "rallyless", "twocolour,tideheal,rallyless" }),
+            ("Oska's team (Vessa, Oska, Moss, Sola, Wren)", TeamPick.Picks(1, 2, 0, 1, 1), new[] { "", "rallyless", "twocolour,tideheal,rallyless" }),
+            ("All four (Free picks: Vessa, Pell, Mirel, Oska, Moss)", new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, 0), TeamPick.Pair(1, 1), TeamPick.Pair(1, 2), TeamPick.Pair(2, 0) }, new[] { "freepick", "freepick,twocolour,tideheal,rallyless" }),
         };
         [Test, Explicit]
         public void KitBotReport()

@@ -28,7 +28,7 @@ namespace Heroes.Presentation
         public static AbilityPick[] Picks(SettingsStore s) => s == null ? new AbilityPick[0] : Picks(h => s.GetString(HeroesSettings.AbilityKey(h)));
 
         /// <summary>The Lab switches that change a hero's kit (KitTrials), as they stand now: what the menus describe a hero with.</summary>
-        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal"), ambush = s.GetBool("ambush"), twocolour = s.GetBool("twocolour") };
+        public static Lab KitLab(SettingsStore s) => s == null ? new Lab() : new Lab { rallyless = s.GetBool("rallyless"), tideheal = s.GetBool("tideheal"), twocolour = s.GetBool("twocolour") };
 
         /// <summary>The hero's entry in the rules data, or null.</summary>
         public static HeroDef DefaultOf(string hero)
@@ -65,7 +65,7 @@ namespace Heroes.Presentation
             string hero = HeroOfKey(key); return IsPiece(key) ? (Data.PiecePowerOf(hero)?.Name ?? "None") + " (default)" : DefaultLabel(hero);
         }
         /// <summary>The name a choice goes by in the ability switch. For a piece it is the power the choice gives under the Lab
-        /// switches: with 'ambush' on, Oska's default and Dive both give Ambush.</summary>
+        /// switches: 'twocolour' gives Pell's Tide Pool other words.</summary>
         public static string LabelOf(SettingInfo info, int i, Lab lab)
         {
             string id = info.choices[i], hero = HeroOfKey(info.key); bool first = id == HeroesSettings.AbilityDefault;

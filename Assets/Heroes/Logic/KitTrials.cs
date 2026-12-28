@@ -18,14 +18,10 @@ namespace Heroes.Logic
         const string NetText = "Hits for #hitx, heals the team #pow% and sinks the Tide gems that can move to the bottom of their columns.";
         const string TideText = "Hits for #hitx, heals standing heroes #pow% and moves the bottom row to the top. Each match that makes right away heals #rest% more. A column with a frozen gem, a shell or a lock stays still.";
 
-        /// <summary>Lab 'ambush': Oska's two bites, in attacks.</summary>
+        /// <summary>Ambush: Oska's two bites, in attacks.</summary>
         public static double AmbushBite = 1, AmbushBig = 3;
         /// <summary>The match size on the player's next swap that brings the second bite.</summary>
         public static int AmbushMatch = 4;
-        public const string AmbushHero = "Oska Deepfang";
-        /// <summary>Oska's piece power under Lab 'ambush'. It takes the place of his default and of Dive; a picked Hook stays Hook.</summary>
-        public static readonly PiecePowerDef Ambush = new PiecePowerDef("ambush", "Ambush", false, "When I am cleared, I bite the boss. If your next swap makes a match of four or more, I bite again, much harder.");
-
         const string Pell = "Pell Shoreling";
         /// <summary>Pell's Tide Pool under Lab 'twocolour': the same power, by its new words.</summary>
         public static readonly PiecePowerDef TwoColour = new PiecePowerDef("tidepool", "Tide Pool", true, "The gem on my right (there is none in the right-hand column) wears a ring of water. It counts as Tide and as its own colour, and can finish a match of each at once.");
@@ -33,8 +29,7 @@ namespace Heroes.Logic
         /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
         /// default). Null when the default stays.</summary>
         public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
-            lab != null && lab.ambush && hero == AmbushHero && (pick == null || pick.Key == "dive") ? Ambush
-            : lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour : pick;
+            lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour : pick;
 
         /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
         public static SpDef Sp(SpDef s, Lab lab)
@@ -83,7 +78,7 @@ namespace Heroes.Logic
         // The cells of a match that no earlier match of the step had, for what counts gems and not matches. seen is the caller's.
         static List<int> Fresh(Game g, List<int> cells, HashSet<int> seen) => seen == null ? cells : cells.FindAll(seen.Add);
 
-        // ---- Lab 'ambush' (Oska). Every clearing of his piece while he stands bites once and leaves one shark waiting; a second
+        // ---- Ambush (Oska). Every clearing of his piece while he stands bites once and leaves one shark waiting; a second
         // clearing bites again and the same shark goes on waiting. The player's next swap decides: a match of four or more in the
         // first step after it brings the big bite, anything else sends the shark away. ----
 
