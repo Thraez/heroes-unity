@@ -8,8 +8,8 @@ namespace Heroes.Presentation
 {
     /// <summary>
     /// Lab 'twocolour': the gem on the right of Pell's gem counts as Tide and as its own colour. A ring of painted water runs round
-    /// the rim of its square with a drop on one corner, and nothing lies over the gem, so both colours can be read at once. Drawn
-    /// from state like the boss's marks: it is there exactly while the rule works. Reduced motion: the water stands still.
+    /// the rim of its square with a small Tide gem on one corner ("also Tide"), and nothing lies over the gem, so its own colour reads
+    /// first. A gem that is Tide itself has the water and no small gem: it is one colour. Drawn from state like the boss's marks: it is there exactly while the rule works. Reduced motion: the water stands still.
     /// </summary>
     public sealed partial class BoardFx
     {
@@ -24,11 +24,12 @@ namespace Heroes.Presentation
 
         FxItem PoolRing(int j)
         {
-            const float Half = 84, Corner = 40, Thick = 30, Badge = 58; const int Steps = 9;
+            const float Half = 84, Corner = 40, Thick = 30, Badge = 62; const int Steps = 9;
             var grp = S.Group(FxLayer.BoardFx, HeroesFx.Cell(j), 99999f, null, 0, true);
             // a dark line under the water keeps it apart from a blue or a pale gem
             var under = ShieldMesh.Make(grp.rt, FxMat.Alpha()); var water = ShieldMesh.Make(grp.rt, FxMat.Alpha(), FxArt.Tex("tide-wash"));
-            var drop = KidImage(grp.rt, FxArt.Pick("tide-drop", 1), new Vector2(70, 68), Vector2.one * Badge, FxMat.Alpha());
+            var back = KidImage(grp.rt, FxTex.Get(FxShape.Dot), new Vector2(68, 66), Vector2.one * (Badge + 14), FxMat.Alpha());
+            var also = KidImage(grp.rt, BoardLook.Gem(1, 0), new Vector2(68, 66), Vector2.one * Badge, FxMat.Alpha());
             float run = 0;
             // the ring's inner edge point and its outward direction, all the way round a square with round corners
             var rim = new List<(Vector2 p, Vector2 d, float len)>(); float sum = 0;
@@ -57,7 +58,8 @@ namespace Heroes.Presentation
                 it.rt.anchoredPosition = HeroesFx.Cell(j) + Offset(j); it.rt.localScale = Vector3.one * (calm ? 1 : Mathf.Lerp(1.25f, 1, Ease.OutCubic(Mathf.Clamp01(t / 0.25f))));
                 run = calm ? 0 : t * 0.12f; if (fx.G != null && fx.G.ice[j] != 0) a *= 0.6f;   // the frost on a frozen gem shows through
                 under.color = new Color(0.02f, 0.09f, 0.22f, 0.8f * a); water.color = new Color(1, 1, 1, a); water.SetVerticesDirty();
-                drop.color = new Color(1, 1, 1, a); drop.rectTransform.localScale = Vector3.one * (calm ? 1 : 1 + 0.05f * Mathf.Sin(t * 3));
+                float b = fx.G != null && fx.G.gems[j] != 1 ? a : 0; back.color = new Color(0.01f, 0.06f, 0.16f, 0.95f * b); also.color = new Color(1, 1, 1, b);
+                also.rectTransform.localScale = Vector3.one * (calm ? 1 : 1 + 0.05f * Mathf.Sin(t * 3));
             };
             return grp;
         }

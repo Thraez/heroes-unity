@@ -194,7 +194,7 @@ namespace Heroes.Presentation
             for (int s = 0; s < 5; s++) { piecePulse[s] += dt; pieceFlare[s] += dt; pieceWaitAge[s] += dt; }
             for (int j = 0; j < 25; j++) pieceDrop[j] += dt;
             bool live = g.hpc != null;
-            PieceAuras(live); if (Director != null) Abilities.AmbushShark.Tick(Director, g);
+            PieceAuras(live); if (Director != null) Abilities.AmbushShark.Tick(Director, g, BossGap());
             PieceLinks(live);
             PieceWaits(live);
         }

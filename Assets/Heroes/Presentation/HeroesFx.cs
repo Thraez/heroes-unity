@@ -913,7 +913,7 @@ namespace Heroes.Presentation
                 var view = Boss.View;
                 waveBend = () => { if (Boss.View == view) view.BendOnHit(d, c, CardTop(slot), BossCentre); };
             }
-            float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend); if (wave <= 0) wave = Abilities.AmbushShark.TakeHit(e);   // Vessa's kiln: its fire has to get there
+            float wave = Abilities.Surge.TakeWave(e, waveBend); if (wave <= 0) wave = Abilities.KilnPressure.TakeHit(e, waveBend); if (wave <= 0) wave = Abilities.AmbushShark.TakeHit(e, waveBend);   // Vessa's kiln: its fire has to get there
             if (wave > 0)
             {
                 HoldBoss(wave);

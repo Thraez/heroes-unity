@@ -65,6 +65,23 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
+        // ---- Pell's water at rest: each colour, a blast and a prism under it, 20 frames each. The same boards with the switch off to compare. ----
+        static readonly (string name, int k, int sg)[] Under = { ("Ember", 0, 0), ("Grove", 2, 0), ("Sun", 3, 0), ("Night", 4, 0), ("Ember blast", 0, 1), ("Grove prism", 2, 2) };
+        static IEnumerator Rest(string clip, bool calm, string lab)
+        {
+            var acts = new List<(int, Action<HeroesGame>)>();
+            for (int i = 0; i < Under.Length; i++)
+            {
+                var u = Under[i];
+                acts.Add((i * 20, hg => { var g = hg.Game; Lay(g, new[] { "23434", "34023", "21304", "43042", "34323" }, (1, 11), (2, 0), (3, 9), (4, 14)); if (u.k == 0) g.gems[7] = 2; g.gems[12] = u.k; g.sg[12] = u.sg; }));
+            }
+            yield return Film(clip, lab, PellTeam, g => { }, Under.Length * 20, false, calm, acts.ToArray());
+        }
+        [UnityTest, Timeout(600000)] public IEnumerator RestOn() { yield return Rest("kit-rest", false, "twocolour"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RestCalm() { yield return Rest("kit-rest-calm", true, "twocolour"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RestOff() { yield return Rest("kit-rest-off", false, "wants"); }
+        [UnityTest, Timeout(600000)] public IEnumerator RestOffCalm() { yield return Rest("kit-rest-off-calm", true, "wants"); }
+
         // ---- Mirel: the wave makes a match ----
         static readonly string[] Turns = { "01234", "34201", "10342", "23410", "01243" };
         static IEnumerator Wave(string clip, bool fast, bool calm) => Film(clip, "tideheal", MirelTeam, g => { Lay(g, Turns, (1, 18)); foreach (var h in g.team) h.Hp = Math.Round(h.Max * 0.4); }, 110, fast, calm, (4, hg => { hg.Game.team[1].Queued = true; hg.Game.queue.Add(1); }));
@@ -81,10 +98,66 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator AmbushFast() { yield return Ambush("kit-ambush-fast", Four, true, false); }
         [UnityTest, Timeout(600000)] public IEnumerator AmbushCalm() { yield return Ambush("kit-ambush-calm", Four, false, true); }
 
+        /// <summary>The big bite on every boss, in a Rush, and on two screen shapes: _run/fx/kit_jaws_*.png, wide open and shut.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator JawsLooks()
+        {
+            foreach (var (name, boss, rush, w, h) in new[] { ("colossus", 0, false, 1080, 2400), ("rime", 1, false, 1080, 2400), ("veil", 2, false, 1080, 2400), ("cinder", 3, false, 1080, 2400), ("rush", 0, true, 1080, 2400), ("small", 0, false, 540, 1200), ("wide", 1, false, 1080, 1920) })
+                yield return KitJaws.Bite(boss, rush, false, w, h, "kit_jaws_" + name);
+        }
+
         // ---- Moss: bars at 85%, 78%, 72% and 60%: a fifth sets off the first only ----
         static IEnumerator Rally(string clip, bool fast, bool calm) => Film(clip, "rallyless", MirelTeam, g => { Lay(g, Turns); double[] at = { 0.85, 0.72, 0, 0.78, 0.6 }; foreach (var h in g.team) h.Charge = h.Need * at[h.Slot]; }, 110, fast, calm, (4, hg => { hg.Game.team[2].Queued = true; hg.Game.queue.Add(2); }));
         [UnityTest, Timeout(600000)] public IEnumerator RallyLess() { yield return Rally("kit-rally", false, false); }
         [UnityTest, Timeout(600000)] public IEnumerator RallyFast() { yield return Rally("kit-rally-fast", true, false); }
         [UnityTest, Timeout(600000)] public IEnumerator RallyCalm() { yield return Rally("kit-rally-calm", false, true); }
+    }
+
+    /// <summary>Oska's big jaws stay over the boss: clear of the name, the health bar, the Daze row, both boxes and the notice strip.</summary>
+    public class KitJaws
+    {
+        [TearDown] public void Reset() { Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; SettingsStore.ClearSavedPlayerSettings(); }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheBigJawsStayOverTheBoss([Values(0, 1, 2, 3)] int boss) { yield return Bite(boss, false, false, 1080, 2400, null); }
+        [UnityTest, Timeout(600000)] public IEnumerator TheBigJawsStayOverTheBossInARush() { yield return Bite(0, true, false, 1080, 2400, null); }
+        [UnityTest, Timeout(600000)] public IEnumerator TheBigJawsStayOverTheBossWithReducedMotion() { yield return Bite(0, false, true, 1080, 2400, null); }
+
+        internal static IEnumerator Bite(int boss, bool rush, bool calm, int w, int h, string shot)
+        {
+            var store = SettingsStore.I; bool was = store.GetBool(HeroesSettings.ReducedMotion); store.SetBool(HeroesSettings.ReducedMotion, calm);
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                yield return FxCapture.Load(seed: 11, boss: boss, lab: "heropieces,hpstart,elements,pieces,fusion,combo,ambush", team: new[] { 1, 2, 0, 1, 1 });
+                Camera.main.targetTexture = rt; var hg = FxCapture.Game; var g = hg.Game; for (int i = 0; i < 600 && !Rules.CanSwap(g); i++) yield return null;
+                g.boss.Timer = 99; g.boss.Hp = g.boss.Max = 1e6; g.boss.BrkMax = 1e9;
+                string[] rows = { "31234", "23401", "40123", "12040", "00301" };
+                for (int j = 0; j < 25; j++) { g.gems[j] = rows[j / 5][j % 5] - '0'; g.sg[j] = 0; g.ice[j] = 0; g.piece[j] = null; g.prime[j] = false; g.hpc[j] = -1; }
+                g.hpq.Clear(); foreach (var x in g.team) { g.hpq.Add(x.Slot); g.hpIn[x.Slot] = 99; }
+                if (rush) { g.boss.Broken = true; g.rush = 8; }
+                g.hpAmbush = 1 << 1; yield return FxCapture.Frames(30); Assert.IsTrue(hg.TrySwap(17, 22), "the swap was refused");
+                int seen = 0; Rect big = default, last = default; bool open = false, shut = false;
+                for (int i = 0; i < 150; i++)
+                {
+                    yield return null; var at = Heroes.Presentation.Abilities.AmbushShark.JawsAt; if (at.width <= 0) { if (seen > 0) break; continue; }
+                    seen++; var room = hg.BossGap(); string say = "boss " + boss + (rush ? " rush" : "") + ": jaws " + at + " in " + room;
+                    Assert.GreaterOrEqual(at.xMin, room.xMin, say); Assert.LessOrEqual(at.xMax, room.xMax, say); Assert.GreaterOrEqual(at.yMin, room.yMin, say); Assert.LessOrEqual(at.yMax, room.yMax, say);
+                    if (at.height > big.height) big = at;
+                    if (shot != null && !open && at.height > 300 && Mathf.Abs(at.height - last.height) < 0.5f) { open = true; Save(rt, shot + "_open"); }
+                    if (shot != null && open && !shut && at.height < 190) { shut = true; yield return null; yield return null; Save(rt, shot + "_shut"); }
+                    last = at;
+                }
+                Assert.Greater(seen, 5, "the jaws never came"); if (!calm) { Assert.Greater(big.height, 280, "a wide gape"); Assert.Greater(big.width, 250); }
+                Debug.Log("[KitJaws] boss " + boss + " rush " + rush + " " + w + "x" + h + ": largest " + big + " in " + hg.BossGap());
+            }
+            finally { store.SetBool(HeroesSettings.ReducedMotion, was); if (Camera.main != null) Camera.main.targetTexture = null; rt.Release(); }
+        }
+
+        static void Save(RenderTexture rt, string name)
+        {
+            Camera.main.Render(); var was = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply(); RenderTexture.active = was;
+            System.IO.File.WriteAllBytes(System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../_run/fx/" + name + ".png")), tex.EncodeToPNG()); UnityEngine.Object.Destroy(tex);
+        }
     }
 }

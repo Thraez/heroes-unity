@@ -221,7 +221,7 @@ A second run of 4000 fights a row gave the same picture: two colours +0.7 points
 - **Moss:** setting off two or more heroes at once drops from 27% of Rallies to 14%. It halves; it does not stop.
 
 Only play can say whether the matches under the water are read right, whether the second bite feels like the point, and whether Hook is more fun.
-The fin and jaws are drawn in code until there is painted art. The report is `KitBotReport` in `KitTrialsTests.cs`, the clips are `KitClips`.
+The water ring carries a small Tide gem on its corner, for "also Tide"; a gem that is Tide itself has the ring only. The big jaws stay in the free space over the boss (between the two boxes, under the Daze row, over the notice strip) on every boss and screen shape, and `KitJaws` checks it. The fin and jaws are drawn in code until there is painted art. The report is `KitBotReport` in `KitTrialsTests.cs`, the clips are `KitClips`.
 
 ### Details agreed with the table
 

@@ -21,8 +21,14 @@ namespace Heroes.Presentation.Abilities
         static readonly Color Deep = new Color(0.05f, 0.13f, 0.24f), Skin = new Color(0.2f, 0.36f, 0.5f), Pale = new Color(0.55f, 0.76f, 0.9f), Edge = new Color(0.72f, 0.95f, 1f), Tooth = new Color(0.97f, 0.98f, 1f);
 
         static FxItem fin; static Game game; static float finFrom, leaveAt = -1, swim; static int leaveWhy;
-        static int biteSlot = -1; static float biteAt, biteWait;
+        static int biteSlot = -1; static float biteAt, biteWait; static System.Action slamBend;   // the boss bends from the hit, in the stop of the slam
 
+        /// <summary>Where the jaws may be, play px: over the boss, between the two boxes, under the Daze row and over the notice strip
+        /// (HeroesGame.BossGap, read every frame since a Rush has a wider box).</summary>
+        public static Rect Room = Rect.MinMaxRect(376, 1822, 704, 2160);
+        /// <summary>The big jaws' outer edge this frame, play px, or an empty rect when there are none (for the tests).</summary>
+        public static Rect JawsAt { get; private set; }
+        const float Clear = 6, OutX = 0.565f, OutY = 0.5f;   // free space kept round the jaws, and their outer edge as shares of their width
         static bool Calm => ElementFx.Calm;
         /// <summary>The fin is on screen (for the tests and clips).</summary>
         public static bool FinShown => fin != null && fin.Alive && leaveAt < 0 && HeroesFx.Now >= finFrom;
@@ -32,8 +38,9 @@ namespace Heroes.Presentation.Abilities
         // ------------------------------------------------------------------ the wait
 
         /// <summary>Every frame, from the board's state.</summary>
-        public static void Tick(HeroesFx fx, Game g)
+        public static void Tick(HeroesFx fx, Game g, Rect room)
         {
+            Room = room;
             if (!ReferenceEquals(g, game)) { game = g; Drop(); finFrom = 0; leaveAt = -1; biteSlot = -1; }
             bool waits = false; if (g != null && !g.over) foreach (var h in g.team) waits |= Rules.AmbushWaits(g, h.Slot);
             if (waits && HeroesFx.Now >= finFrom) { if (leaveAt >= 0) { Drop(); leaveAt = -1; } if (fin == null || !fin.Alive) Rise(fx); }
@@ -95,53 +102,64 @@ namespace Heroes.Presentation.Abilities
             var at = HeroesFx.Cell(j); var boss = fx.BossCentre; bool calm = Calm; float fly = calm ? 0 : SettingsStore.I.GetBool(HeroesSettings.FastFx) ? 0.22f : 0.34f;
             BandShot.Burst(FxLayer.BoardFx, at, "tide-splash", 0, 250, 0.45f);
             BandShot.Dart(FxLayer.Travel, at, boss, 40, 0, Mathf.Max(0.01f, fly), "tide-stream", 0, 190, null);
-            Jaws(fx, boss, 210, fly * 0.55f, fly * 0.45f + 0.06f, false); finFrom = Mathf.Max(finFrom, HeroesFx.Now + fly + 0.25f);
+            Jaws(fx, 170, fly * 0.55f, fly * 0.45f + 0.06f, false); finFrom = Mathf.Max(finFrom, HeroesFx.Now + fly + 0.25f);
         }
 
         /// <summary>An ambush event: "bite" is the big one, anything else sends the fin away.</summary>
         public static void Hear(HeroesFx fx, GameEvent e)
         {
             if (e.Str("what") != "bite") { Leave(0); return; }
-            float wait = Lunge; biteSlot = e.Int("slot"); biteAt = HeroesFx.Now; biteWait = wait; Leave(1); finFrom = HeroesFx.Now + wait + 0.55f;
+            float wait = Lunge; slamBend = null; biteSlot = e.Int("slot"); biteAt = HeroesFx.Now; biteWait = wait; Leave(1); finFrom = HeroesFx.Now + wait + 0.55f;
             var boss = fx.BossCentre; bool calm = Calm, fast = SettingsStore.I.GetBool(HeroesSettings.FastFx); var S = fx.S;
             if (!calm)
             {
                 BandShot.Burst(FxLayer.BoardFx, new Vector2(boss.x, Line + 24), "tide-splash", 0, 420, wait);
-                Jaws(fx, boss, 500, wait * 0.35f, wait * 0.65f, true);
+                Jaws(fx, 0, wait * 0.3f, wait * 0.7f, true);
             }
-            else Jaws(fx, boss, 500, wait - 0.12f, 0.12f, true);
+            else Jaws(fx, 0, wait - 0.12f, 0.12f, true);
             S.After(wait, () =>
             {
                 var c = fx.BossCentre + Vector2.down * 130;   // under the number, which stands at the boss's centre
-                BandShot.Burst(FxLayer.Impact, c, "tide-splash", 3, fast ? 520 : 600, 0.45f);
-                ElementFx.WaterAt(new List<Vector2> { c + Vector2.left * 130, c + Vector2.right * 130 }, 300, null, false);
+                BandShot.Burst(FxLayer.Impact, c, "tide-splash", 3, fast ? 460 : 520, 0.45f);
+                ElementFx.WaterAt(new List<Vector2> { c + Vector2.left * 110, c + Vector2.right * 110 }, 260, null, false);
                 HeroesAudio.Play(SoundId.BossHitHeavy); Haptics.Hit(5); if (calm) return;
-                S.Shake(4, Vector2.down); S.HitStop(2); Fx.Flash(new Color(0.75f, 0.95f, 1f), 0.08f, 0.1f);
+                S.Shake(6, Vector2.down); S.HitStop(4); slamBend?.Invoke(); slamBend = null; Fx.Flash(new Color(0.75f, 0.95f, 1f), 0.08f, 0.1f);
             }, true);
         }
 
         /// <summary>The big bite's own hit: seconds until the slam, when its number shows (HeroesFx.BossHit); 0 for any other hit.</summary>
-        public static float TakeHit(GameEvent e)
+        public static float TakeHit(GameEvent e, System.Action bend)
         {
             if (biteSlot < 0) return 0; int s = biteSlot; if (HeroesFx.Now - biteAt > 0.2f) { biteSlot = -1; return 0; }
-            if (!e.Bool("big") || e.Int("slot") != s) return 0; biteSlot = -1; return biteWait;
+            if (!e.Bool("big") || e.Int("slot") != s) return 0; biteSlot = -1;
+            slamBend = bend; return biteWait;
         }
 
-        /// <summary>Two rows of teeth round a point: they open in <paramref name="open"/> seconds after <paramref name="delay"/>, and are shut at the end of it.</summary>
-        static void Jaws(HeroesFx fx, Vector2 at, float wide, float delay, float open, bool big)
+        /// <summary>Two rows of teeth in the free space over the boss: they open in <paramref name="open"/> seconds after
+        /// <paramref name="delay"/> and are shut at the end of it. wide 0: as large as the space allows. The weight of the big bite is in
+        /// its speed: it gapes, holds, and shuts within a few frames.</summary>
+        static void Jaws(HeroesFx fx, float wide, float delay, float open, bool big)
         {
-            var S = fx.S; float after = big ? 0.42f : 0.22f, life = open + after; bool calm = Calm;
+            var S = fx.S; float after = big ? 0.42f : 0.22f, life = open + after; bool calm = Calm; var room = Room;
+            const float Squash = 1.06f; float most = (room.width - 2 * Clear) / (2 * OutX * Squash); if (room.xMin < 200) most = 262;   // no box on the left: the usual size, moved over
+            if (wide <= 0) wide = Mathf.Min(most, 262); else wide = Mathf.Min(wide, most);
+            // the middle of the space, as near the boss's own middle line as the boxes let it be
+            float half = wide * OutX * Squash + Clear; var at = new Vector2(Mathf.Clamp(540, room.xMin + half, room.xMax - half), big ? room.center.y : room.center.y - 20);
+            float gape = Mathf.Min(wide * 0.3f, room.height * 0.5f - Clear - wide * OutY);
             var grp = S.Group(FxLayer.Impact, at, life, null, delay, true); var up = ShieldMesh.Make(grp.rt, FxMat.Alpha()); var low = ShieldMesh.Make(grp.rt, FxMat.Alpha());
             up.build = vh => Jaw(vh, wide, 1); low.build = vh => Jaw(vh, wide, -1);
             grp.tick = (it, p) =>
             {
-                // wide open for most of the time, then shut in the last fifth: the speed is in the slam
-                float t = it.age, shut = calm ? 1 : Ease.InCubic(Ease.Win(t, open * 0.72f, open)), wideOpen = Ease.OutBack(Ease.Win(t, 0, open * 0.45f), 1.4f);
-                float gap = Mathf.Lerp(wide * 0.3f * wideOpen, -wide * 0.24f, shut), a = Ease.Win(t, 0, calm ? 0.1f : open * 0.2f) * (1 - Ease.Win(t, open + after * 0.45f, life));
+                float t = it.age, shut = calm ? 1 : Ease.InCubic(Ease.Win(t, open * (big ? 0.84f : 0.72f), open)), grow = calm ? 1 : Ease.OutCubic(Ease.Win(t, 0, open * 0.4f));
+                float gap = Mathf.Lerp(gape * grow, -wide * 0.24f, shut), a = Ease.Win(t, 0, calm ? 0.1f : open * 0.15f) * (1 - Ease.Win(t, open + after * 0.45f, life));
+                float hit = t >= open && !calm ? 1 - Ease.Win(t, open, open + 0.16f) : 0;   // the slam: flatter and wider, then back
                 var c = new Color(1, 1, 1, a); up.color = low.color = c;
                 up.rectTransform.anchoredPosition = new Vector2(0, gap); low.rectTransform.anchoredPosition = new Vector2(0, -gap);
-                float bite = t >= open && !calm ? 1 + 0.06f * (1 - Ease.Win(t, open, open + 0.12f)) : 1; it.rt.localScale = Vector3.one * bite * (calm ? 1 : 0.8f + 0.2f * wideOpen);
-                it.rt.anchoredPosition = at + (big && !calm ? Vector2.down * 150 * (1 - wideOpen) : Vector2.zero);
+                float size = 0.35f + 0.65f * grow, sx = size * (1 + (Squash - 1) * hit), sy = size * (1 - 0.14f * hit), tall = (gap + wide * OutY) * sy;
+                it.rt.localScale = new Vector3(sx, sy, 1);
+                // the big jaws come up from the foot of the space
+                var pos = at + (big ? Vector2.down * (gape + wide * OutY) * (1 - size) : Vector2.zero); it.rt.anchoredPosition = pos;
+                if (big) JawsAt = a <= 0 ? default : new Rect(pos.x - wide * OutX * sx, pos.y - tall, 2 * wide * OutX * sx, 2 * tall);
             };
         }
 
