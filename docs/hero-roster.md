@@ -116,6 +116,8 @@ until the art is in, and in the code it is one word in the data.
 | Orrin | Shield Bash, new version | Cover | Move to Epic, build both. |
 | Quill | Reread | Ditto | Make Reread the default. Get him to 6 to 8 casts a run, by a shorter bar first. |
 
+- **Dive is out, 28 December.** The owner, after playing it: "dive is not that awesome actually, it wasnt fun playing with, its very
+  messy". This replaces the earlier "awesome". Its replacement to try is Ambush, under "Kit changes to try".
 - **Countdown**: the boss is marked for 3 moves, then the hardest hit it took lands again, at least 9 and at most 20. Never
   copies a copy. Releases early if it would finish the boss.
   Why: with it running, you save your best chain for the next three moves. It was the owner's "great, this is the kind of gathering I mean".
@@ -143,6 +145,42 @@ until the art is in, and in the code it is one word in the data.
   so note the clash when both are fielded through Free picks.
   Why: the plainest match in the game becomes the best one for three moves.
 - **Seedpod**: leaves a seed. Matching it shields that colour's hero. Why: a target you can see and choose, on any colour.
+
+## Kit changes to try, agreed 28 December
+
+ChatGPT reviewed all 20 heroes and proposed changes; the design session checked them against the rules and the owner's logs. The
+owner: "lets try this if you approve", and "also feel free to swap passives and abilities around on different heroes to match their
+rairty and power level etc". The design session approved the list below. "Try" is the word: each one is its own Lab switch, off, with
+an EditMode test, so the owner can compare it with today's version. Nothing here is a new default yet.
+
+| # | Hero | Change | Undo it if |
+|---|---|---|---|
+| 1 | Pell | Tide Pool adds Tide and the gem keeps its own colour (the owner's idea). Both matches hit and charge, the gem goes once, a blast or prism on it fires once. Its own look stays clear under a blue water ring. | The owner misreads which matches are possible |
+| 2 | Pell, Mirel | Cast Net's extra 3% healing per match moves to High Tide, for the matches the rising row makes. Pell keeps his flat 12%. | Mirel still feels like the lesser Pell, or Pell stops feeling good |
+| 3 | Oska | Ambush replaces Dive: "When I am cleared, I bite the boss. If your next swap makes a match of four or more, I bite again, much harder." 1 attack, then 3. | The second bite is ignored, or Hook is more fun |
+| 4 | Tamsin | Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil does. | Bombs get too rare to matter |
+| 5 | Tamsin | Countdown remembers the best whole swap, chain and combo bonus included, and repeats a third of it. At least 9, at most 20. | Ordinary swaps reach the cap, or you can't tell which swap it kept |
+| 6 | Linnea | Only matches made by the player's own swap use up Full Bloom. | The owner avoids better moves just to spend it |
+| 7 | Moss | Rally fills 20%, not 30%. | Setting off several heroes at once stops happening |
+
+- **Ambush, details.** Only the player's next swap counts, not falling gems. One ambush waits at a time and the shark can be seen waiting. The
+  owner called an older Ambush "clear now, but dull. Drop it unless it becomes more than a double hit", so the second bite must feel like
+  the point. Hook stays in the Lab to compare. In the owner's logs a hero piece is cleared about 8 times a boss, and 37% of swaps
+  already make a match of four or more. That is why the first bite is 1 attack and not the 3 ChatGPT proposed.
+- **Countdown, why a third.** Repeating the whole swap would break it. In the owner's logs (489 windows of three moves, match damage only):
+
+| What it repeats | At the minimum of 9 | At the cap of 20 |
+|---|---|---|
+| Today, the hardest single hit | 55% | 6% |
+| The whole best swap | 33% | 48% |
+| Half of it | 48% | 33% |
+| **A third of it** | 57% | 20% |
+
+  Tamsin was not in those fights and nobody was saving a chain for her, so play decides the final share. Countdown never counts itself.
+- **Next round, after these are played:** Oska's Riptide shown as separate shark bites with a bigger one for a match of four, Pyra's Flashover, Vey's
+  Curse of Five (own swaps only, five moves), Quill storing his strongest ally cast, Ione remembering the team's lowest health.
+- **No main abilities change hands now.** The finished ones have their own cutscenes, and moving them before they are played throws that away.
+- **Rarity, target for later:** Common 100, Rare 105, Epic 110, Legendary 115, measured as the whole contribution to a fight, at the same level and rank.
 
 ## Effects and animation
 
