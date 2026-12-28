@@ -20,9 +20,9 @@ namespace Heroes.Presentation.Abilities
     {
         const string Sheet = "flip-bomb";
         /// <summary>Width of its cell (160 x 192) on the canvas for a hit of 9 and of 20. The ball is two thirds of it.</summary>
-        static readonly Vector2 Wide = new Vector2(212, 330);
-        /// <summary>Where the dial sits on the boss, shares of the boss's size from its middle.</summary>
-        static readonly Vector2 Place = new Vector2(0.02f, -0.17f);
+        static readonly Vector2 Wide = new Vector2(212, 288);
+        /// <summary>Where the dial sits on the boss, shares of the boss's size from its middle. A bigger bomb hangs lower (<see cref="Sink"/>), so its spark stays under the eyes.</summary>
+        static readonly Vector2 Place = new Vector2(0.02f, -0.17f); const float Sink = 0.055f;
         /// <summary>The dial, the neck, and the lit end of a fuse of 0 to 6 parts, in shares of the cell from its lower left (bomb.py prints them).</summary>
         static readonly Vector2 Dial = new Vector2(0.5f, 0.318f);
         static readonly Vector2[] Tips = { new Vector2(0.5f, 0.70f), new Vector2(0.495f, 0.850f), new Vector2(0.619f, 0.906f), new Vector2(0.759f, 0.895f), new Vector2(0.864f, 0.817f), new Vector2(0.894f, 0.702f), new Vector2(0.850f, 0.589f) };
@@ -152,7 +152,7 @@ namespace Heroes.Presentation.Abilities
 
         void Draw(float dt)
         {
-            bool calm = Calm; var home = HexSig.Spot(fx, Place); float t = Share(size), wide = Mathf.Lerp(Wide.x, Wide.y, t) / Wide.x, sx = 1, sy = 1, alpha = 1, turn = -7 + swing, x = 0; var at = home;
+            bool calm = Calm; float t = Share(size); var home = HexSig.Spot(fx, Place - new Vector2(0, Sink * t)); float wide = Mathf.Lerp(Wide.x, Wide.y, t) / Wide.x, sx = 1, sy = 1, alpha = 1, turn = -7 + swing, x = 0; var at = home;
             float q = Mathf.Clamp01(age / flyFor);
             if (!landed && !calm)
             {

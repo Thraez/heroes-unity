@@ -193,9 +193,10 @@ namespace Heroes.Presentation.Abilities
             return HeroesFx.CardHead(slot);
         }
 
-        int Side => slot == 0 ? -1 : 1;   // on the left edge they lean the other way
+        /// <summary>One on each side of his head, like feathers of a fan; more stand further out.</summary>
+        static float Side(int i) => (i % 2 == 0 ? 1 : -1) * (1 + 0.6f * (i / 2));
 
-        Vector2 Place(int i) { var k = Tuning<LongshotTuning>.I; var o = k.waitAt + k.waitStep * i; return HeroesFx.CardHead(slot) + new Vector2(o.x * Side, o.y); }
+        Vector2 Place(int i) { var o = Tuning<LongshotTuning>.I.waitAt; return HeroesFx.CardHead(slot) + new Vector2(o.x * Side(i), o.y); }
 
         void OnDestroy() { if (me == this) me = null; }
 
@@ -224,7 +225,7 @@ namespace Heroes.Presentation.Abilities
                 if (o.it == null) return;
             }
             bool calm = ElementFx.Calm; float up = calm ? 1 : Ease.OutBack(o.shown, 1.4f), breath = calm ? 0 : Mathf.Sin(clock * k.bob.y + i * 1.3f);
-            float turn = 90 + Side * (k.waitLean.x + k.waitLean.y * i); var at = Place(i) + new Vector2(0, k.bob.x * breath - (1 - up) * 60);
+            float turn = 90 - k.waitLean * Side(i); var at = Place(i) + new Vector2(0, k.bob.x * breath - (1 - up) * 60);
             foreach (var x in new[] { o.glow, o.it }) { x.rt.anchoredPosition = at; x.rt.localRotation = Quaternion.Euler(0, 0, turn); x.rt.localScale = new Vector3(up, Mathf.Lerp(0.4f, 1, up), 1); }
             o.glow.img.color = Fx.Hdr(k.sap, k.glow * o.shown * (0.85f + 0.15f * breath));
         }

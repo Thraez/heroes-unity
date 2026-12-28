@@ -37,8 +37,8 @@ namespace Heroes.Presentation.Abilities
             s.S.Shake(1, Vector2.up);
             if (ally == null || s.Calm) { if (ally == null) Throw(s, k); return; }
             // the line he wrote goes over the row and feeds the figure
-            Vector2 a = s.Launch, b = ally.Foot, mid = (a + b) / 2 + new Vector2(0, 130); float t0 = FxClock.RealT, time = s.Real(0.62f, k.beats.y);
-            Ink.Line(FxLayer.Impact, () => Briar.On(a, mid, b, Ease.OutQuad((FxClock.RealT - t0) / time)), edge, k.line.x * 1.5f, 0.24f, time);
+            Vector2 a = s.Launch, b = ally.Foot, mid = (a + b) / 2 + new Vector2(0, 130); float t0 = FxClock.RealT, time = s.Real(0.62f, 0.8f);
+            foreach (var it in Ink.Line(FxLayer.Impact, () => Briar.On(a, mid, b, Ease.OutQuad((FxClock.RealT - t0) / time)), edge, k.line.x, 0.24f, time)) if (it != null) it.rt.SetSiblingIndex(ally.transform.GetSiblingIndex());
         }
 
         /// <summary>He writes: loops of wet ink run from the nib, away from his face.</summary>
@@ -76,8 +76,9 @@ namespace Heroes.Presentation.Abilities
                 float land = s.Calm ? 0 : k.run.x + k.run.y + 0.03f * Mathf.Abs(i - s.slot); var to = HeroesFx.Card(i); var col = edge; var fx = s.fx;
                 if (!s.Calm)
                 {
-                    Vector2 a = from, mid = new Vector2((a.x + to.x) / 2, Mathf.Max(a.y, to.y) + 150); float go = land - k.run.y; float t0 = FxClock.RealT + go, time = k.run.y;
-                    s.S.After(go, () => Ink.Line(FxLayer.Impact, () => Briar.On(a, mid, to, Ease.InOutSine((FxClock.RealT - t0) / time)), col, k.run.z, 0.16f, time), true);
+                    Vector2 a = from, mid = new Vector2(to.x + Mathf.Sign(to.x - a.x) * 60, Mathf.Max(a.y, to.y) + 40);   // out over the row, then down on the hero
+                     float go = land - k.run.y; float t0 = FxClock.RealT + go, time = k.run.y;
+                    s.S.After(go, () => Ink.Line(FxLayer.Impact, () => Briar.On(a, mid, to, Ease.InOutSine((FxClock.RealT - t0) / time)), col, k.run.z, 0.13f, time), true);
                 }
                 s.S.After(land + 0.001f, () => { if (shield) Ink.Shut(fx, h, col); if (heal) Ink.Well(fx, h, col); fx.CardGlow(h, 0.6f); }, true);
             }
@@ -90,7 +91,7 @@ namespace Heroes.Presentation.Abilities
         public const string Burst = "flip-ink-burst", Rise = "flip-ink-rise";
         static RereadTuning K => Tuning<RereadTuning>.I;
 
-        public static Color Edge(int c) => Color.Lerp(HeroesPalette.Glow(Mathf.Clamp(c, 0, 4)), Color.white, K.pale);
+        public static Color Edge(int c) => Color.Lerp(HeroesPalette.Core(c), HeroesPalette.Glow(c), K.pale);
 
         /// <summary>A wet line behind a moving point: the bright edge first, the ink over it.</summary>
         public static FxItem[] Line(FxLayer layer, Func<Vector2> at, Color edge, float width, float stay, float time)
@@ -172,7 +173,7 @@ namespace Heroes.Presentation.Abilities
             t.rt.anchorMin = t.rt.anchorMax = Vector2.zero; t.rt.pivot = new Vector2(0.5f, 0.5f); t.s = s; t.fx = s.fx; t.slot = slot; t.edge = edge; t.slug = HeroArtLibrary.Slug(s.G.team[slot].Name);
             t.home = new Vector2(540 + (s.slot < 2 ? -1 : 1) * k.stand.x, HeroesFx.CardFeet(slot).y + k.stand.y); t.way = (s.Boss - t.home).normalized; t.way = new Vector2(t.way.x * 0.5f, t.way.y).normalized;
             t.rim = t.Part("Edge", FxMat.Silhouette(1.15f)); t.body = t.Part("Ink", FxMat.Silhouette(1f)); t.paint = t.Part("Paint", FxMat.Alpha(1f)); t.Lay();
-            var pool = Fx.Flip(FxLayer.Impact, Ink.Rise, t.home + new Vector2(0, 10), k.well, s.Real(k.beats.x, 0.9f) + k.stay.x + 0.1f, edge, 0, 1.15f, 0, true); if (pool != null) pool.rt.pivot = new Vector2(0.5f, 0.12f);
+            var pool = Fx.Flip(FxLayer.Impact, Ink.Rise, t.home + new Vector2(0, 10), k.well, s.Real(k.beats.x, 0.9f) + k.stay.x + 0.1f, edge, 0, 1.15f, 0, true); if (pool != null) { pool.rt.pivot = new Vector2(0.5f, 0.12f); pool.rt.SetSiblingIndex(t.rt.GetSiblingIndex()); }   // behind the figure: it must be known at a glance
             return t;
         }
 
@@ -207,10 +208,11 @@ namespace Heroes.Presentation.Abilities
             }
             foreach (var f in new[] { rim, body, paint })
             {
-                var r = f.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero;
+                var r = f.rectTransform; var was = f.sprite; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero;
                 if (u > 0) { f.sprite = sp; r.pivot = new Vector2(pk.hips.x / pk.canvas.x, 1 - pk.hips.y / pk.canvas.y); r.sizeDelta = pk.canvas * u; }
                 else if (fig != null) { f.sprite = fig.sprite; r.pivot = new Vector2(0.5f, 0.15f); r.sizeDelta = fig.rectTransform.rect.size; }
                 f.sway = calm ? 0 : 9; f.time = Time.unscaledTime * 3; f.fadeBottom = Mathf.Lerp(0.34f, 1.1f, run);
+                if (f.sprite != was) f.SetMaterialDirty();   // another pose is another texture
             }
             rim.rectTransform.localScale = Vector3.one * k.edge.x;
             rim.color = Fx.Hdr(edge, k.edge.y * a); body.color = Fx.Hdr(k.ink, a); paint.color = Fx.Hdr(Color.Lerp(edge, Color.white, 0.35f), k.paint * a);

@@ -70,7 +70,7 @@ namespace Heroes.Presentation.Abilities
             if (goneAge >= 0 || e.T != "blast" || e.Int("kind") != 1 || e.Int("at") != cell || (goAge < 0 && Burns)) return;
             goneAge = 0; float f = CutsceneDirector.FastMode ? 0.7f : 1; var at = HeroesFx.Cell(cell);
             // small and quick: the gems it takes must stay readable, so the powder stays on its own space
-            Fx.Flip(FxLayer.BoardFx, "flip-powder", at, 330, 0.5f * f, null, 0, 1f, 0, true);
+            Fx.Flip(FxLayer.BoardFx, "flip-powder", at, 320, 0.4f * f, null, 0, 1f, 0, true);
             if (Calm) return;
             var c = new FxBurst { count = ElementFx.Bits(10), lifeMin = 0.35f, lifeMax = 0.65f, speedMin = 240, speedMax = 760, sizeMin = 16, sizeMax = 32, angle = 90, arc = 260, gravity = 1500, real = true }.Cols(Color.white, BombProp.Hot).Art("ember-coal", 1.2f);
             Fx.Emit(FxLayer.BoardFx, at, c);

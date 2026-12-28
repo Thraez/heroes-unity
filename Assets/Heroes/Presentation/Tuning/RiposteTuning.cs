@@ -32,15 +32,17 @@ namespace Heroes.Presentation
         [Tooltip("Story seconds the cracks light up one after the other in the band, and the step between them.")] public Vector2 bandLight = new Vector2(0.2f, 0.07f);
 
         [Header("The ram: his shield on its way to the boss")]
-        [Tooltip("Its width with 0, 1, 2 and 3 blocks in it.")] public float[] ram = { 150, 205, 265, 335 };
+        [Tooltip("Its width with 0, 1, 2 and 3 blocks in it.")] public float[] ram = { 150, 200, 250, 305 };
         [Tooltip("Its size as it leaves his hand, and how much it swells just before the hit.")] public Vector2 grow = new Vector2(0.42f, 1.12f);
-        [Tooltip("Share of the way to the boss's angle it leans.")] [Range(0, 1)] public float lean = 0.75f;
+        [Tooltip("Share of the way to the boss's angle it leans.")] [Range(0, 1)] public float lean = 0.4f;
         [Tooltip("Particles a second behind it, with 0 blocks and more for each.")] public Vector2 wake = new Vector2(110, 60);
         [Tooltip("Light round it: width against the shield's, strength.")] public Vector2 halo = new Vector2(2.5f, 0.5f);
 
         [Header("The hit")]
         [Tooltip("Seconds the shield stands cracked on the boss before it bursts, with 0, 1, 2 and 3 blocks.")] public float[] stand = { 0.04f, 0.07f, 0.09f, 0.12f };
         [Tooltip("Seconds the burst takes, and more for each block.")] public Vector2 burst = new Vector2(0.42f, 0.05f);
+        [Tooltip("Width of the burst's picture against the shield's. The shield is a third of it.")] public float burstWide = 2.7f;
+        [Tooltip("How far the ring of light runs against the shield's width: with 0 blocks, and more for each.")] public Vector2 ring = new Vector2(1, 0.2f);
         [Tooltip("The flash behind the burst with 0, 1, 2 and 3 blocks.")] public float[] flash = { 330, 520, 720, 980 };
         [Tooltip("The sun crack it leaves on the boss: width against the shield's, seconds.")] public Vector2 scar = new Vector2(2.3f, 0.75f);
         [Tooltip("Broken stone thrown off the boss: with 0 blocks, and more for each.")] public Vector2Int chips = new Vector2Int(7, 7);
@@ -50,12 +52,12 @@ namespace Heroes.Presentation
         public Color sun = new Color(1f, 0.74f, 0.28f), pale = new Color(1f, 0.93f, 0.7f), stone = new Color(0.8f, 0.62f, 0.44f);
 
         [Header("Cover: the stone shield in front of the hero over his piece")]
-        [Tooltip("Width of the shield.")] public float cover = 146;
+        [Tooltip("Width of the shield.")] public float cover = 128;
         [Tooltip("Seconds it takes to come up, and how long it stands after the hit, with full and with Fast effects.")] public Vector3 coverTime = new Vector3(0.13f, 0.2f, 0.11f);
         [Tooltip("Seconds it takes to fall to pieces, with full and with Fast effects.")] public Vector2 fall = new Vector2(0.62f, 0.44f);
         [Tooltip("Reduced motion: seconds it stands there.")] public float coverCalm = 0.9f;
         [Tooltip("Seconds the block takes to reach his own shield.")] public float carry = 0.3f;
-        [Tooltip("While Cover is ready its top looks out over the ledge: width, share of its height that shows, seconds it takes to come and go.")] public Vector3 wait = new Vector3(104, 0.3f, 0.28f);
+        [Tooltip("While Cover is ready its top looks out over the ledge: width, share of its height that shows, seconds it takes to come and go.")] public Vector3 wait = new Vector3(104, 0.36f, 0.28f);
         [Tooltip("Its paint while it waits, and the strength of the light that breathes on it.")] public Color waitTint = new Color(0.9f, 0.86f, 0.84f, 1);
         [Range(0, 1)] public float waitGlow = 0.3f;
     }

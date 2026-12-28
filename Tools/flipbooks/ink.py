@@ -54,7 +54,7 @@ class Water:
 def look(d, wear, grain):
     """Ink from its thickness: a crisp edge, bright and thin outside, black inside, with a wet light on its upper left slopes."""
     d = np.maximum(d, 0); e = d * (1 + .25 * grain) - wear; a = smooth(.05, .17, e); gy, gx = np.gradient(soft(d, 1.6)); wet = smooth(.012, .06, (gx * .6 + gy * .8)) * smooth(.12, .3, e)
-    tone = .97 - .88 * smooth(.10, .58, e) + .34 * wet; return np.clip(tone, .07, 1), a
+    tone = .97 - .90 * smooth(.09, .34, e) + .16 * wet; return np.clip(tone, .07, 1), a
 
 
 def sheet(name, cols, w, h, big, shots):

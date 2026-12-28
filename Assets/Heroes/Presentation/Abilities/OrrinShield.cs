@@ -26,13 +26,15 @@ namespace Heroes.Presentation.Abilities
         static readonly Crack[] cracks = new Crack[3];
         static readonly Guard[] guards = new Guard[5];
         static readonly float[] coverAt = { -9, -9, -9, -9, -9 };
-        static int shown, coverFrame = -1; static float due;
+        static int shown, his = -1, coverFrame = -1; static float due;
 
         static RiposteTuning K => Tuning<RiposteTuning>.I;
         static bool Calm => FxStage.I != null && FxStage.I.feel != null && FxStage.I.feel.reducedMotion;
 
         /// <summary>How many cracks his shield shows now (tests).</summary>
         public static int Cracks => shown;
+        /// <summary>He stands in front of his neighbours while his shield has a crack to show; without one the hero on his right hides most of it.</summary>
+        public static bool InFront(int slot) => shown > 0 && slot == his;
         /// <summary>The stone shield waits in front of this hero (tests).</summary>
         public static bool Waiting(int slot) => guards[slot] != null && guards[slot].up > 0.5f;
 
@@ -60,7 +62,7 @@ namespace Heroes.Presentation.Abilities
             Cover(fx, g, dt);
             Hero h = null; foreach (var x in g.team) if (x.Sp != null && x.Sp.Kind == "riposte" && x.Slot < 5) h = x;
             if (h == null || !FxArt.Usable(Dent)) { shown = 0; Hide(); return; }
-            var shot = fx.Cine != null ? fx.Cine.Shot : null; bool mine = shot != null && shot.slot == h.Slot && shot.kind == "riposte";
+            his = h.Slot; var shot = fx.Cine != null ? fx.Cine.Shot : null; bool mine = shot != null && shot.slot == h.Slot && shot.kind == "riposte";
             int want = mine && shot.t >= BandShot.Release && !shot.impacted ? 0 : Mathf.Min(3, h.Blocks);
             if (want < shown) shown = want;
             else if (HeroesFx.Now >= due) while (shown < want) { Make(shown); cracks[shown].age = 0; Struck(fx, h.Slot, shown); shown++; }
@@ -154,7 +156,7 @@ namespace Heroes.Presentation.Abilities
                 {
                     var c = lit[i] ?? (lit[i] = New(i, root.rt)); if (c.rt == null) return;
                     c.rt.gameObject.SetActive(a > 0 && fig != null); if (a <= 0 || fig == null) continue;
-                    c.age = Mathf.Lerp(0.6f, 0.1f, s.Win(u.x, BandShot.Release)) * k.flare.x;   // they grow hot as he coils
+                    c.age = Mathf.Lerp(0.9f, 0.4f, s.Win(u.x, BandShot.Release)) * k.flare.x;   // they grow hot as he coils
                     Lay(s.fx, s.slot, i, out var share, out float wide, out var lie); var rt = fig.rectTransform; var r = rt.rect;
                     c.rt.anchoredPosition = s.ToPlay(rt, new Vector2(r.xMin + share.x * r.width, r.yMax - share.y * r.height));
                     Dress(c, wide * r.width * rt.lossyScale.x / Mathf.Max(1e-5f, root.rt.lossyScale.x), lie, i, 1, a);
@@ -223,14 +225,17 @@ namespace Heroes.Presentation.Abilities
             Stand(S, foot, wide, 0, up, land - up, (it, p) => Rise(it.img, wide, Mathf.LerpUnclamped(from, 1, Ease.OutBack(p, 1.1f))));
             S.After(land - up * 0.7f, () => Dust(foot, fast ? 4 : 7, wide * 0.45f), true);
             // it takes the blow: cracked, pushed down, with the light of it in the seams
+            // (on the screen's own layer, and last there: the boss's impact frame would cover it at the very moment it counts)
             Stand(S, foot, wide, 1, stand, land, (it, p) =>
             {
+                it.rt.SetAsLastSibling();
                 float q = 1 - Ease.OutCubic(p * 2); it.rt.localScale = new Vector3(1 + 0.12f * q, 1 - 0.1f * q, 1); it.rt.anchoredPosition = foot + new Vector2(5 * Mathf.Sin(p * 26) * (1 - p), 0);
-            });
-            var hot = Stand(S, foot, wide, 1, stand + 0.06f, land, (it, p) => it.img.color = Fx.Hdr(Color.Lerp(k.pale, k.sun, p), 0.8f * (1 - Ease.OutQuad(p)))); hot.img.material = FxMat.Silhouette(1.1f, true);
+            }, FxLayer.Screen);
+            var hot = Stand(S, foot, wide, 1, stand + 0.06f, land, (it, p) => { it.rt.SetAsLastSibling(); it.img.color = Fx.Hdr(Color.Lerp(k.pale, k.sun, p), 0.8f * (1 - Ease.OutQuad(p))); }, FxLayer.Screen); hot.img.material = FxMat.Silhouette(1.1f, true);
             S.After(land, () =>
             {
-                ElementFx.Flash(FxLayer.Impact, chest, 330, 0.34f);
+                // behind the shield and short: a big one hid the face of the hero he stands in for
+                Fx.Flip(FxLayer.Impact, "flip-light-flash", chest, wide * 2.4f, fast ? 0.16f : 0.22f, k.sun, 0, 0.8f, 0, true);
                 var b = Sparks(fast ? 8 : 16, 760); b.angle = 90; b.arc = 200; Fx.Emit(FxLayer.Impact, chest, b);
                 S.Shake(2, Vector2.down); S.HitStop(1); fx.Nudge(s, new Vector2(0, -8), 0.18f);
                 HeroesAudio.Play(SoundId.ShieldBlock, 1, 1, HeroesAudio.PanFor(s / 4f));
@@ -242,9 +247,9 @@ namespace Heroes.Presentation.Abilities
         }
 
         /// <summary>A still of the shield on the ledge at <paramref name="foot"/>, over the boss's blow and under every number.</summary>
-        static FxItem Stand(FxStage S, Vector2 foot, float wide, int cell, float life, float delay, System.Action<FxItem, float> tick)
+        static FxItem Stand(FxStage S, Vector2 foot, float wide, int cell, float life, float delay, System.Action<FxItem, float> tick, FxLayer layer = FxLayer.Numbers)
         {
-            var it = S.Group(FxLayer.Numbers, foot, life, null, delay, true); it.img = Pic(it.rt, FxArt.Get(Stone, cell), FxMat.Alpha()); Rise(it.img, wide, 1); it.img.color = Color.white; it.rt.SetAsFirstSibling();
+            var it = S.Group(layer, foot, life, null, delay, true); it.img = Pic(it.rt, FxArt.Get(Stone, cell), FxMat.Alpha()); Rise(it.img, wide, 1); it.img.color = Color.white; it.rt.SetAsFirstSibling();
             it.tick = tick; return it;
         }
 

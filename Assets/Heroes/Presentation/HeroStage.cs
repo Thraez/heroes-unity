@@ -805,7 +805,7 @@ namespace Heroes.Presentation
             by = BubbleAt(v.hush, hushBubble, "Silenced, " + h.Hush + (h.Hush > 1 ? " moves" : " move"), by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.tap, ready, g.lab.tapfire ? "READY, TAP" : "Fires on your next match", by, k, v.front.anchoredPosition.x);
             BubbleAt(v.strike, strike != null, strike, by, k, v.front.anchoredPosition.x);
-            v.raise = strike != null || ready; v.isDown = gone;
+            v.raise = strike != null || ready || Abilities.OrrinShield.InFront(i); v.isDown = gone;
             if (i == N - 1 || i == g.team.Length - 1) OrderHeroes();
             if (ready && !still)
             {

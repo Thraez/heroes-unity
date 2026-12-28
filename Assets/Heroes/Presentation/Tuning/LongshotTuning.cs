@@ -14,13 +14,12 @@ namespace Heroes.Presentation
         [Tooltip("Seconds after the hit when the thorns are shut and burst.")] public float shut = 0.24f;
 
         [Header("The arrows that wait with him")]
-        [Tooltip("Their length.")] public float waitSize = 236;
-        [Tooltip("The first one: aside of his head and up from it; it goes to the other side in the last slot.")] public Vector2 waitAt = new Vector2(-62, 66);
-        [Tooltip("What the second one adds: aside, up.")] public Vector2 waitStep = new Vector2(-44, -18);
-        [Tooltip("Lean of the first one off straight up, and what the second adds, degrees.")] public Vector2 waitLean = new Vector2(14, 13);
+        [Tooltip("Their length.")] public float waitSize = 262;
+        [Tooltip("Aside of his head and up from it: the second one stands on the other side.")] public Vector2 waitAt = new Vector2(76, 128);
+        [Tooltip("Lean off straight up, degrees.")] public float waitLean = 17;
         [Tooltip("How far they bob, and how fast.")] public Vector2 bob = new Vector2(6, 2.4f);
         [Tooltip("Seconds one takes to grow and to go.")] public Vector2 inOut = new Vector2(0.26f, 0.14f);
-        [Tooltip("Strength of the light behind them.")] public float glow = 0.34f;
+        [Tooltip("Strength of the light behind them.")] public float glow = 0.5f;
 
         [Header("A line that grows")]
         [Tooltip("Seconds from him to the first gem of the line, and along the line.")] public Vector2 fly = new Vector2(0.12f, 0.12f);

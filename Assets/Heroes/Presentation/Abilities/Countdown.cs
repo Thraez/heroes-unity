@@ -62,7 +62,7 @@ namespace Heroes.Presentation.Abilities
                     var d = new FxBurst { count = 7, lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 120, speedMax = 330, sizeMin = 60, sizeMax = 110, radius = 50, drag = 0.1f, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.46f, 0.38f, 0.36f, 0.55f), new Color(0.32f, 0.26f, 0.26f, 0.5f));
                     Fx.Emit(FxLayer.Impact, at, s.Ruled(d.Art("fx-dust", 1f)));
                 }
-                BandShot.Burst(FxLayer.Impact, at, "fx-impact", 1, 330, 0.26f, 20, 1f);
+                var clap = Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 380, 0.4f, null, 20, 0.9f, 0, true); if (clap != null) s.fx.BehindFigures(clap);
                 KindsBKit.PushBoss(s, new Vector2(s.Launch.x < at.x ? 1 : -1, 0.5f), 26, 0.35f);
                 s.fx.FigureGlow(s.slot, Hot, 0.5f, p => 0.6f * Ease.Bump(p, 0.2f), 1f, false, true, 1.2f); s.S.Shake(3, Vector2.up); s.S.HitStop(2);
                 HeroesAudio.Play(SoundId.GemLand, 0.55f, 1);
@@ -155,7 +155,7 @@ namespace Heroes.Presentation.Abilities
             fx.FigureGlow(slot, Hot, 0.7f, p => 0.7f * Ease.Bump(p, 0.15f), 1f, false, true, 1.2f);
             if (t > 0.3f && view != null) S.After(u.litDelay, () => NukeSig.BossLit(view.Targets, u));
             if (calm) return;
-            S.PostPulse(0.26f + 0.1f * t); Fx.Flash(Hot, 0.06f + 0.16f * t);
+            S.PostPulse(0.26f + 0.1f * t); Fx.Flash(Hot, 0.04f + 0.07f * t);
             // a flat shock on the ledge and iron that rains down after it
             if (t > 0.2f) { var ring = Fx.Flip(FxLayer.Impact, "flip-ring", bomb + new Vector2(0, -40), 520 + 520 * t, 0, Heat, 0, 1.1f, 0, true); if (ring != null) fx.BehindFigures(ring); S.Punch(at, u.punch * (0.4f + 0.7f * t)); }
             var iron = new FxBurst { count = ElementFx.Bits(6 + Mathf.RoundToInt(16 * t)), lifeMin = 0.6f, lifeMax = 1.1f, speedMin = 420, speedMax = 900 + 700 * t, sizeMin = 26, sizeMax = 46 + 22 * t, angle = 90, arc = 220, gravity = 2100, spin = 540, radius = 40, real = true }.Cols(Color.white, Hot).Art("ember-coal-heavy", 1.1f);
