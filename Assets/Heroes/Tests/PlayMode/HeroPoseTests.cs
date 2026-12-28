@@ -80,7 +80,7 @@ namespace Heroes.Tests.PlayMode
         /// a wide one (_run/fx/poses_look_*.png). The narrow and wide pictures are for looking at: does the edge of a painting show?
         /// </summary>
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheEpicsShowTheirPoses([Values("lio-briarshot", "quill-marrow", "tamsin-slowfuse")] string name, [Values(2400, 2700, 1728)] int tall)
+        public IEnumerator TheEpicsShowTheirPoses([Values("lio-briarshot", "quill-marrow", "tamsin-slowfuse", "halda-fathombell", "linnea-firstbloom")] string name, [Values(2400, 2700, 1728)] int tall)
         {
             int slot = -1, pick = -1; for (int c = 0; c < 5; c++) for (int i = 0; i < Data.Heroes[c].Length; i++) if (HeroArtLibrary.Slug(Data.Heroes[c][i].Name) == name) { slot = c; pick = i; }
             Assert.GreaterOrEqual(slot, 0, name); var rt = new RenderTexture(1080, tall, 24, RenderTextureFormat.ARGB32);

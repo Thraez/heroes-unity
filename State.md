@@ -224,9 +224,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Four Epics are finished, 28 Dec** (`docs/hero-roster.md`, "Epics"): Oska Riptide with Ambush (Hook is the other choice; Dive is out), Lio Longshot with Graft, Quill Reread
   (bar 7) with Ditto, and Orrin, now an Epic, with the new Shield Bash and Cover. Each has effects of its own; Pell's Cast Net has too. All four
   have battle poses, and Oska's shark is painted.
-- **Tamsin Slowfuse (Ember, Epic) is in the menus, 28 Dec**, the 18th hero. Halda Fathombell (Tide, Legendary) and Linnea Firstbloom (Grove,
-  Legendary) are built but hidden: rules, tests, a first pass of effects and their still pictures are in, their poses are being painted. No menu
-  offers a hero until its set is whole (`Data.NoFigureYet`).
+- **All 20 heroes are in the menus, 28 Dec**, four of each colour. The last three are Tamsin Slowfuse (Ember, Epic), Halda Fathombell (Tide,
+  Legendary) and Linnea Firstbloom (Grove, Legendary), with figure and battle poses. Halda's and Linnea's effects are a first pass. No menu
+  offers a hero until its set is whole; a name in `Data.NoFigureYet` hides one, and the list is empty now.
 - **Effect memory, 28 Dec**: 27.1 MB in the worst fight, was 38.9; sheets are packed smaller on a phone (`docs/flipbook-plan.md`).
 - **First chapter, 22 Dec** (`docs/iteration-plan.md`, "Round 3"; Lab switch `chapter`, off): ten short fights that each add one thing, on a path
   reached from the boss page, with stars, one line the first time a new thing appears, and "Easier: boss health -15%" after two losses.
