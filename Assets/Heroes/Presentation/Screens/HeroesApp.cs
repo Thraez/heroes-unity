@@ -88,7 +88,7 @@ namespace Heroes.Presentation
             else OpenHome();
         }
 
-        void OnApplicationQuit() { PlayLog.End("quit"); }
+        void OnApplicationQuit() { WriteDown(); PlayLog.End("quit"); }
 
         void OnDestroy()
         {
@@ -128,6 +128,7 @@ namespace Heroes.Presentation
         void Update()
         {
             if (!inited) return;
+            WriteDown();
             var keys = UnityEngine.InputSystem.Keyboard.current;   // Android sends its back button as Escape
             if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
             if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
@@ -169,6 +170,7 @@ namespace Heroes.Presentation
         {
             if (!inited) return;
             PlayLog.Note("away");
+            WriteDown();
             if (MidFight && !AnyMenuOpen) OpenPause();
             PlayerPrefs.Save();
         }
@@ -661,8 +663,17 @@ namespace Heroes.Presentation
         void OnFightOver(Game g)
         {
             resultsPending = true; resultsAt = Time.unscaledTime;
-            // written down at once, so a game closed during the cheer keeps the win
-            if (InChapterFight) outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults, chapterSide);
+            WriteDown();
+        }
+
+        Game written;   // the journey fight that was written down last
+        // A journey fight is saved as soon as the rules end it, once, so a game closed during the killing cast or the boss's
+        // fall keeps the win. Read from the fight and not from its "over" event, which a fusion's scene can hold back. The results
+        // come later and tell what was new from the outcome kept here.
+        void WriteDown()
+        {
+            if (!InChapterFight) return; var g = Host.Game; if (!g.over || ReferenceEquals(written, g)) return;
+            written = g; outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults, chapterSide);
         }
 
         /// <summary>

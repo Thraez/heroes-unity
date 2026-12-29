@@ -37,8 +37,8 @@ namespace Heroes.Tests.PlayMode
             var g = t.GetComponent<CanvasGroup>(); return !t.gameObject.activeInHierarchy ? "out" : g != null && g.alpha < 0.5f ? "hidden" : "seen";
         }
 
-        /// <summary>Real swaps until the fight ends, with the boss or the team worn down from the second move, then the results page.</summary>
-        internal static IEnumerator PlayOut(HeroesApp app, bool win)
+        /// <summary>Real swaps until the rules end the fight, with the boss or the team worn down from the second move.</summary>
+        internal static IEnumerator PlayToTheEnd(HeroesApp app, bool win)
         {
             var hg = FxCapture.Game; var g = app.Host.Game; var rnd = new System.Random(5);
             for (int f = 0; f < 20000 && !g.over; f++)
@@ -48,6 +48,12 @@ namespace Heroes.Tests.PlayMode
                 Soak.Move(hg, g, rnd);
             }
             Assert.IsTrue(g.over, "the fight did not end"); Assert.AreEqual(win, g.won);
+        }
+
+        /// <summary>The same, then the results page.</summary>
+        internal static IEnumerator PlayOut(HeroesApp app, bool win)
+        {
+            yield return PlayToTheEnd(app, win);
             float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsTrue(app.AnyMenuOpen, "no results"); yield return FxCapture.Frames(3);
         }
@@ -92,6 +98,20 @@ namespace Heroes.Tests.PlayMode
             }
             Assert.IsTrue(app.Coach.LessonShowing); yield return FxCapture.Frames(3); Assert.AreEqual("hidden", Box("TraitBox"));
             for (int f = 0; f < 900 && app.Coach.LessonShowing; f++) yield return null; yield return FxCapture.Frames(3); Assert.AreEqual("seen", Box("TraitBox")); Assert.AreEqual("seen", Box("IntentBox"));
+        }
+
+        static bool Says(HeroesApp app, string words) => app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains(words));
+
+        /// <summary>The win is in the save while the boss still falls, and the results that come later still tell who joined.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator TheWinIsSavedAtTheKillingBlow()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); int stars = app.Progress.Stars; bool told = false; app.Host.FightOver += _ => told = true;
+            app.StartChapterFight(7, false); yield return FxCapture.Frames(5); yield return PlayToTheEnd(app, true); yield return null;
+            Assert.IsFalse(told, "setup: the boss is still falling"); Assert.IsFalse(app.AnyMenuOpen);
+            var saved = new ChapterProgress(); Assert.IsTrue(saved.Of(7).Won, "a game closed now keeps the win"); Assert.Greater(saved.Stars, stars); Assert.IsTrue(saved.Owned.Has("sola-brightstep")); Assert.AreEqual(1, saved.Of(7).Tries);
+            float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null; yield return FxCapture.Frames(3);
+            Assert.IsTrue(told); Assert.AreEqual(1, app.Progress.Of(7).Tries, "written down once"); Assert.IsTrue(Says(app, "Sola"), "the results tell who joined"); FxCapture.Shot("chapter-win-saved-early");
         }
 
         [UnityTest, Category("Menus"), Category("Quick")]
