@@ -213,7 +213,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   10 passed, 0 failed. Worst fight with `fuselink` and `icewall` on: 37.6 MB of 40. Nobody has heard its sounds yet. Questions for the
   owner after playing: did you know what broke the first layer before reading anything; did a match across the ice that didn't crack
   it feel fair; was looking for another swap fun or a chore? The Swarm's fires and the Tyrant's veils wait for those answers.
-- **The five Rares are finished, 22 Dec** (`docs/hero-roster.md`, "Rares"): Vessa Kiln Pressure, Mirel High Tide with Buoy, Thorne Living Wall, Sola
+- **The five Rares are finished, 22 Dec** (`docs/hero-roster.md`, "Rares"): Vessa Kiln Pressure, Mirel High Tide with Buoy, Thorne Living Wall (Gate Slam since 29 Dec), Sola
   Double Step, Wren Eclipse with Afterimage and a bar of 9; Pell casts Cast Net. These are the defaults, the old abilities stay in the Lab. Each has its
   own Blender sheets and cutscene, and falling and standing up, daze, counter, team-up and roots were filmed with them. Bot, 400 fights: 31 moves and
   92.5% won, about as before; Double Step wins in fewer counted moves than Quickstep but with the same number of swaps. The worst fight loads

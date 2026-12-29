@@ -119,6 +119,7 @@ namespace Heroes.Logic.Bots
                 case "blossom": x = s.Hit + 14; break;
                 case "longshot": x = s.Hit + 10; break;
                 case "castnet": x = s.Hit + 10; break;
+                case "gate": x = s.Hit + 2 + 6; break;
                 case "wall": case "hightide": x = s.Hit + 8; break;
                 case "nuke": x = s.Hit; break;
                 default: x = s.Hit + 6; break;   // heals, shields, delays

@@ -128,11 +128,17 @@ namespace Heroes.Tests.EditMode
         // HollowColossus a72766b1631f5d969bd5cabbcc0164f5,
         // RimeWarden 5b54759acca7e15e3447e8ca07f22ef8,
         // VeilTyrant bb4366e3d856f9d16294056a36ab4032.
-        public const string RunOfThree = "d612ea89e94187fe2bad51d6ace206bf";
-        public const string HollowColossus = "358bff308c7b8d5dded08ee2227c6c47";
-        public const string RimeWarden = "122a1c25aff99e6af4f30fb3bb24c877";
-        public const string VeilTyrant = "1835bee2c5413465660d67cfa2f35184";
-        public const string CinderSwarm = "adbf44c8d5473b05fe9b01c5064903b7";
+        // Retired with Gate Slam as Thorne's default, 29 Dec (re-recorded with the harness outside Unity,
+        // which reproduced all five first): RunOfThree d612ea89e94187fe2bad51d6ace206bf,
+        // HollowColossus 358bff308c7b8d5dded08ee2227c6c47,
+        // RimeWarden 122a1c25aff99e6af4f30fb3bb24c877,
+        // VeilTyrant 1835bee2c5413465660d67cfa2f35184,
+        // CinderSwarm adbf44c8d5473b05fe9b01c5064903b7.
+        public const string RunOfThree = "4e2dfadb560b27f306b72019c452db7d";
+        public const string HollowColossus = "507a55ebc0dfd0ef1474a2f53045ad77";
+        public const string RimeWarden = "50c44069789a0db25e5f5f9d9e42159a";
+        public const string VeilTyrant = "34a7ab55a6a34dc0c2d79af3030c6148";
+        public const string CinderSwarm = "f237f44cb7d7323e095fa3af1dd0e865";
     }
 
     public class ParityTests

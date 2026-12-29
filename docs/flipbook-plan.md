@@ -366,7 +366,7 @@ kit loads beside the hero's own hit is in the `cast` table of `FlipLoader`.
 | `kiln-jet` | 168 x 224, 12 frames | 0.43 | The fire from its crown to the boss at the end, once more for each kept blast (`KilnPressure.Pour`) |
 | `tide-surge` | 432 x 144, 12 frames | 0.71 | Mirel, High Tide: the wave that carries the bottom row up (`BoardFx.Tide`), and the water behind the heroes as they heal (`HighTide`) |
 | `tide-crown` | 184 x 108, 12 frames | 0.23 | Mirel's piece Buoy: the splash it sits in (`BuoyWater`) |
-| `bark-plate` | 160, 24 frames | 0.59 | Thorne, Living Wall: a plate grows on frames 0 to 9 and bursts on 10 to 23 (`LivingWall`, `BarkPlates`), and the guard plate of his piece Bark |
+| `bark-plate` | 160, 24 frames | 0.59 | Thorne, Gate Slam and Living Wall: a plate grows on frames 0 to 9 and bursts on 10 to 23 (`LivingWall`, `BarkPlates`), and the guard plate of his piece Bark |
 | `bark-root` | 104 x 200, 16 frames | 0.32 | One board cell of the root that climbs a column to the hero |
 | `sun-step` | 200, 16 frames | 0.61 | Sola, Double Step: the twirl of ribbons on the boss, on both gems of the free swap and under Light Feet (`SolaTwin`) |
 | `sun-orbit` | 200 x 100, a loop of 16 | 0.31 | The ribbon round her copy while the next swap is free |
@@ -406,6 +406,10 @@ Scripts in `Tools/flipbooks/blender/` (the ink in `Tools/flipbooks/ink.py`), raw
 | `spring-twig` | 200 x 56, 8 frames | 0.05 | Linnea, first pass: the twig round the board |
 | `seedpod` | 144 x 96, 8 frames | 0.07 | Linnea's piece Seedpod |
 | `tumble-petal` | 64 px, a loop of 16 | 0.04 | Linnea: single petals |
+| `gate-split` | 208 px, 12 frames | 0.33 | Thorne, Gate Slam: one cell of the split column, bark boards torn open (`GateRift`) |
+
+With it came a still, `thorne-arm.png` (336 x 544, 0.12 MB): his painted forearm, cut from his strike pose by
+`Tools/flipbooks/thorne_arm.py`, which comes down on the column (`GateSlam`).
 
 ## Fusions (Lab `fuselink`, round 1)
 

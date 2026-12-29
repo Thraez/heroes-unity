@@ -571,7 +571,7 @@ Built from `docs/hero-swaps-brief.md`. The current abilities stay the default; t
 | Hero | Where | Name | Kind |
 |---|---|---|---|
 | Pell | main | Cast Net | `castnet` |
-| Thorne | main | Living Wall | `wall` |
+| Thorne | main | Living Wall (Lab since 29 Dec, his default is Gate Slam, `gate`) | `wall` |
 | Vessa | main | Kiln Pressure | `kiln` |
 | Lio | main | Longshot | `longshot` |
 | Quill | main | Reread | `reread` |

@@ -32,7 +32,7 @@ namespace Heroes.Tests.EditMode
         public void TheProvenLabKitsAreTheDefaults()
         {
             var g = Rules.NewGame(Opt(TeamPick.Picks(1, 0, 1, 1, 1), "heropieces"));
-            Assert.AreEqual("kiln", g.team[0].Sp.Kind); Assert.AreEqual("castnet", g.team[1].Sp.Kind); Assert.AreEqual("wall", g.team[2].Sp.Kind);
+            Assert.AreEqual("kiln", g.team[0].Sp.Kind); Assert.AreEqual("castnet", g.team[1].Sp.Kind); Assert.AreEqual("gate", g.team[2].Sp.Kind);
             Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key);
         }
 
@@ -49,7 +49,7 @@ namespace Heroes.Tests.EditMode
                 s.Load();
                 var o = Opt(TeamPick.Picks(1, 0, 1, 1, 1), "heropieces"); o.Abilities = AbilityChoices.Picks(s); o.Pieces = AbilityChoices.Pieces(s);
                 var g = Rules.NewGame(o);
-                CollectionAssert.AreEqual(new[] { "kiln", "castnet", "wall" }, g.team.Take(3).Select(h => h.Sp.Kind)); Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key);
+                CollectionAssert.AreEqual(new[] { "kiln", "castnet", "gate" }, g.team.Take(3).Select(h => h.Sp.Kind)); Assert.AreEqual("afterimage", Rules.PowerOf(g.team[4]).Key);
             }
             finally { s.DeleteSaved(); }
         }
@@ -57,7 +57,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void WhatTheyReplacedStaysInTheLab()
         {
-            foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell"), ("Sola Brightstep", "frenzy") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
+            Assert.AreEqual("wall", AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Kind); foreach (var (hero, id) in new[] { ("Vessa Coalheart", "nuke"), ("Thorne Mossback", "shield"), ("Pell Shoreling", "siphon"), ("Mirel Tidecall", "swell"), ("Sola Brightstep", "frenzy") }) Assert.AreEqual(id, AbilitySets.VariantOf(hero, id).sp.Kind);
             Assert.IsNotNull(Data.PieceOption("Mirel Tidecall", "spring"));
             Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "moth")); Assert.IsNotNull(Data.PieceOption("Wren Gloamweaver", "thread"));
         }
@@ -350,6 +350,45 @@ namespace Heroes.Tests.EditMode
             foreach (var h in g.team) h.Charge = 0; int row = j / 5 * 5, shell = row + (j % 5 == 4 ? 0 : 4); g.piece[shell] = new Piece { K = "shell", N = 3 };
             ev = MoveOn(g); var b = ev.First(e => e.T == "blast" && e.Int("at") == j && e.Int("kind") == 1); var cells = b.Ints("cells");
             Assert.IsEmpty(g.fuses); Assert.IsTrue(cells.All(c => c / 5 == j / 5 || c % 5 == j % 5)); Assert.IsFalse(cells.Contains(shell)); Assert.GreaterOrEqual(cells.Count, 5);
+        }
+
+        // ---- Thorne: Gate Slam ----
+
+        static readonly int[] ThorneTeam = { 1, 1, 1, 1, 1 };
+        static double GateShield(Hero h) => h.ShSrc.Where(x => x.Key == "gate").Sum(x => x.Val);
+
+        [Test]
+        public void GateSlamBreaksTheColumnOfHisGemAndShieldsTheHeroAbove()
+        {
+            const int at = 13, col = 3; var g = With(ThorneTeam, Still, (2, at)); g.sg[23] = 1; var h = g.team[2];
+            var ev = Cast(g, 2); var sp = ev.Single(e => e.T == "special"); Assert.AreEqual(col, sp.Int("col")); Assert.AreEqual(5, sp.Int("n")); Assert.AreEqual(col, sp.Int("to"));
+            Assert.AreEqual(6 * h.Atk, ev.Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1);
+            Assert.AreEqual(75, GateShield(g.team[col]), 1e-6); Assert.AreEqual(75, g.last.Sh[col], 1e-6, "Reread copies it");
+            for (int s = 0; s < 5; s++) if (s != col) Assert.AreEqual(0, GateShield(g.team[s]));
+            ev = Settle(g); var b = ev.First(e => e.T == "blast" && e.Int("kind") == 8); Assert.IsTrue(b.Ints("cells").All(j => j % 5 == col));
+            Assert.IsTrue(ev.Any(e => e.T == "blast" && e.Int("kind") == 1), "the blast in the column went off"); Assert.IsTrue(ev.Any(e => e.T == "hpiece" && e.Str("op") == "clear" && e.Int("slot") == 2), "his own gem breaks too");
+            Set(g, Still, (2, at)); double had = GateShield(g.team[col]);
+            Cast(g, 2); Assert.AreEqual(had + 75, GateShield(g.team[col]), 1e-6, "a second slam adds to what is left");
+        }
+
+        [Test]
+        public void GateSlamUsesTheColumnUnderHisCardWhileHisGemIsAway()
+        {
+            foreach (string lab in new[] { "heropieces", "" })
+            {
+                var g = Rules.NewGame(Opt(TeamPick.Picks(ThorneTeam), lab)); g.boss.Timer = 99; Assert.AreEqual(-1, Rules.HeroCell(g, 2)); Assert.AreEqual(2, Rules.GateColumn(g, 2));
+                var sp = Cast(g, 2).Single(e => e.T == "special"); Assert.AreEqual(2, sp.Int("col")); Assert.AreEqual(-1, sp.Int("own")); Assert.AreEqual(75, GateShield(g.team[2]), 1e-6);
+                Assert.IsTrue(Settle(g).Any(e => e.T == "blast" && e.Int("kind") == 8));
+            }
+        }
+
+        [Test]
+        public void GateSlamBreaksIceAndLocksLeavesShellsAndGivesAFallenHeroNothing()
+        {
+            const int at = 13, col = 3; var g = With(ThorneTeam, Still, (2, at)); g.ice[at] = 2; g.piece[col] = new Piece { K = "shell", N = 3 }; g.piece[20 + col] = new Piece { K = "lock", N = 3 };
+            var sp = Cast(g, 2).Single(e => e.T == "special"); Assert.AreEqual(4, sp.Int("n"), "the shell does not count"); Assert.AreEqual(60, GateShield(g.team[col]), 1e-6);
+            var b = Settle(g).First(e => e.T == "blast" && e.Int("kind") == 8).Ints("cells"); CollectionAssert.DoesNotContain(b, col); CollectionAssert.Contains(b, at); CollectionAssert.Contains(b, 20 + col);
+            g = With(ThorneTeam, Still, (2, at)); g.team[col].Hp = 0; sp = Cast(g, 2).Single(e => e.T == "special"); Assert.AreEqual(-1, sp.Int("to")); Assert.AreEqual(0, GateShield(g.team[col])); Assert.AreEqual(5, sp.Int("n"));
         }
 
         // ---- Halda: Fathom Drop and Fang ----
