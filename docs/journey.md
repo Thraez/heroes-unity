@@ -147,6 +147,7 @@ choose which of two bosses to face. It serves the boss ("each boss asks its own 
 **Giving a boss its own rule later.** One line in `ChapterData.Asks`: the Lab key and the question. Then Heroes, Data, Reset journey to code values
 (batchmode `HeroesDataMenu.ResetChapter`), and one bot run of the steps with that boss: `sh Tools/journeybots/build.sh _run/jb`, then
 `dotnet _run/jb/jb.dll 200 22,25,26,30 commons,best` for the Swarm, `23,24,26,27,29,30` for the Tyrant. If a fork is no longer even, change that side's `dmg`.
+The Swarm's is coming: key `lure`, card sentence "The swarm follows your swaps. Lead it into the water." Until the rules know the key it stays out of `Asks`.
 
 What the bots measured, 29 December, 200 fights a row (100 for step 10). "Dearest" is the rarest hero in each colour on a first run.
 
