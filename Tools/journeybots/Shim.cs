@@ -9,6 +9,7 @@ namespace UnityEngine
     public static class Mathf { public static int Max(int a, int b) => Math.Max(a, b); }
     public static class Random { public static int Range(int a, int b) => a; }
     public class PropertyAttribute : Attribute { }
+    public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } }
     public class RangeAttribute : Attribute { public RangeAttribute(float a, float b) { } }
     public class MinAttribute : Attribute { public MinAttribute(float a) { } }
     public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } }
@@ -17,6 +18,7 @@ namespace UnityEngine
 }
 namespace Heroes.Presentation
 {
+    public abstract class TuningAsset : UnityEngine.ScriptableObject { }
     public enum RuleWords { Pattern }
     public class RuleWordAttribute : Attribute { public RuleWordAttribute(RuleWords w) { } }
     public static class HeroArtLibrary { public static string Slug(string n) => n.Trim().ToLowerInvariant().Replace(' ', '-'); }

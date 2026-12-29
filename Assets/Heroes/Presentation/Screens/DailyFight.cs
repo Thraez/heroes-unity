@@ -7,36 +7,20 @@ using Heroes.Logic;
 
 namespace Heroes.Presentation
 {
-    /// <summary>The daily fight for one date: its label, seed and team (one pick index per colour).</summary>
-    public sealed class DayInfo
-    {
-        public string Ds; public int Seed; public int[] Team;
-    }
-
-    /// <summary>Daily fight, random teams and the result text, ported from heroes.html (dayInfo, randomTeam, randomFree, dailyText).</summary>
+    /// <summary>Today's fight by this phone's clock (the fight itself: Data/DailyRecipe.cs), and random teams.</summary>
     public static class DailyFight
     {
-        /// <summary>Today's fight, from the local date.</summary>
-        public static DayInfo Today() { return For(DateTime.Now); }
+        /// <summary>The clock. A test sets its own and puts null back.</summary>
+        public static Func<DateTime> Clock;
+        public static DateTime Now => Clock != null ? Clock() : DateTime.Now;
 
-        /// <summary>The same date always gives the same seed and team. FNV-1a over the digits of YYYY-MM-DD, then a seeded team roll.</summary>
-        public static DayInfo For(DateTime date)
-        {
-            string ds = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            uint h = 2166136261u;
-            foreach (char ch in ds) if (ch != '-') { h ^= ch; h = unchecked(h * 16777619u); }
-            int seed = (int)(h % 1000000000u) + 1;
-            var r = new Rng(seed ^ 0x5bd1e995);
-            int n = 0; int[] t;
-            do
-            {
-                t = new int[5];
-                for (int i = 0; i < 5; i++) t[i] = (int)(r.Next() * 3);
-            } while ((Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2) && n++ < 1000);
-            return new DayInfo { Ds = ds, Seed = seed, Team = t };
-        }
+        /// <summary>Today's fight, by the local date.</summary>
+        public static DayInfo Today() { return For(Now); }
 
-        public static int Cost(int[] picks) { return Data.TeamCost(TeamPick.Picks(picks)); }
+        /// <summary>The fight of a date, the same on every phone.</summary>
+        public static DayInfo For(DateTime date) => DailyRecipe.For(date, Tuning<DailyTuning>.I);
+
+        public static int Cost(int[] picks) => DailyRecipe.Cost(picks);
 
         /// <summary>A normal team: one pick per colour with team power 10 to 12, or near the most the player can reach with fewer heroes. owns: the heroes to draw from, null for all.</summary>
         public static int[] RandomTeam(Func<int, int, bool> owns = null)
@@ -87,17 +71,18 @@ namespace Heroes.Presentation
             return g.boss.D.Name + " had " + left + "% left after " + g.made + " moves.";
         }
 
-        /// <summary>The line to copy after a daily fight.</summary>
-        public static string DailyText(DayInfo day, Game g, IEnumerable<string> labOn)
+        /// <summary>The text to copy after a daily fight. last: a line of its own at the end, or null.</summary>
+        public static string DailyText(DayInfo day, Game g, IEnumerable<string> labOn, string last = null)
         {
             var sb = new StringBuilder("Heroes daily ").Append(day.Ds).Append(": ");
-            sb.Append(g.won ? "won in " + g.made + " moves" : "fell to boss " + (g.stage + 1) + " after " + g.made + " moves");
+            sb.Append(g.won ? "won in " + g.made + " moves" : "fell to " + (g.single ? g.boss.D.Name : "boss " + (g.stage + 1)) + " after " + g.made + " moves");
             sb.Append(", best hit ").Append(Num(g.bestHit)).Append(", ").Append(StarGlyphs(g.stars));
             var on = new List<string>(labOn ?? new string[0]);
             if (on.Count > 0) sb.Append(" (lab: ").Append(string.Join(", ", on)).Append(')');
             sb.Append('\n');
             string[] sq = { "\U0001F7E5", "\U0001F7E6", "\U0001F7E9", "\U0001F7E8", "\U0001F7EA" };
             foreach (var h in g.team) sb.Append(h.Hp > 0 ? sq[Mathf.Clamp(h.C, 0, 4)] : "\u2B1B");
+            if (!string.IsNullOrEmpty(last)) sb.Append('\n').Append(last);
             return sb.ToString();
         }
 

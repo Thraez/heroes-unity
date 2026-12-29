@@ -9,18 +9,6 @@ namespace Heroes.Tests.EditMode
 {
     public class ScreensTests
     {
-        // Known dates and their daily fight, so everyone gets the same one whatever machine they play on.
-        [TestCase(2026, 12, 13, 170446509, "0,1,2,2,1")]
-        [TestCase(2026, 12, 14, 153668890, "2,0,2,0,0")]
-        [TestCase(2025, 1, 1, 828344863, "2,1,0,1,1")]
-        [TestCase(2027, 7, 4, 576686498, "1,2,1,0,1")]
-        public void DailyFightForKnownDates(int y, int m, int d, int seed, string team)
-        {
-            var day = DailyFight.For(new DateTime(y, m, d));
-            Assert.AreEqual(seed, day.Seed);
-            Assert.AreEqual(team, string.Join(",", day.Team));
-        }
-
         [Test]
         public void ResultsWaitForTheCheerAndATapSkipsIt()
         {
@@ -106,34 +94,13 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(BackTo.CloseBossInfo, BackButton.Next(BackFrom.BossInfo, false, true));
             Assert.AreEqual(BackTo.CloseDiscoveries, BackButton.Next(BackFrom.Discoveries, false, false), "the Discoveries page closes back to boss select");
             Assert.AreEqual(BackTo.CloseDiscoveries, BackButton.Next(BackFrom.Discoveries, false, true));
-            foreach (var mid in new[] { false, true }) { Assert.AreEqual(BackTo.CloseHeroes, BackButton.Next(BackFrom.Heroes, false, mid, true)); Assert.AreEqual(BackTo.CloseHero, BackButton.Next(BackFrom.Hero, false, mid, true)); }
+            foreach (var mid in new[] { false, true }) { Assert.AreEqual(BackTo.CloseHeroes, BackButton.Next(BackFrom.Heroes, false, mid, true)); Assert.AreEqual(BackTo.CloseHero, BackButton.Next(BackFrom.Hero, false, mid, true)); Assert.AreEqual(BackTo.CloseDaily, BackButton.Next(BackFrom.Daily, false, mid, true)); }
             Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.Results, false, false));
             Assert.AreEqual(BackTo.BossSelect, BackButton.Next(BackFrom.TeamPick, false, false));
             Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.TeamPick, false, true));
             Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.BossSelect, false, true));
             Assert.AreEqual(BackTo.AskQuit, BackButton.Next(BackFrom.BossSelect, false, false));
             foreach (BackFrom f in Enum.GetValues(typeof(BackFrom))) Assert.AreEqual(BackTo.CloseSheet, BackButton.Next(f, true, true), "an open sheet closes first, on " + f);
-        }
-
-        [Test]
-        public void DayInfoIsStableForADateAndDiffersAcrossDates()
-        {
-            var a = DailyFight.For(new DateTime(2026, 12, 13, 1, 0, 0));
-            var b = DailyFight.For(new DateTime(2026, 12, 13, 23, 59, 0));
-            Assert.AreEqual(a.Seed, b.Seed); CollectionAssert.AreEqual(a.Team, b.Team);
-            var seeds = new HashSet<int>(); var teams = new HashSet<string>();
-            for (int i = 0; i < 20; i++) { var x = DailyFight.For(new DateTime(2026, 12, 1).AddDays(i)); seeds.Add(x.Seed); teams.Add(string.Join(",", x.Team)); }
-            Assert.AreEqual(20, seeds.Count); Assert.Greater(teams.Count, 5);
-        }
-
-        [Test]
-        public void DailyTeamPowerIsTenToTwelve()
-        {
-            for (int i = 0; i < 40; i++)
-            {
-                var x = DailyFight.For(new DateTime(2026, 1, 1).AddDays(i)); int cost = DailyFight.Cost(x.Team);
-                Assert.That(cost, Is.InRange(Data.Budget - 2, Data.Budget));
-            }
         }
 
         [Test]
@@ -206,6 +173,7 @@ namespace Heroes.Tests.EditMode
             string t = FightText.DailyText(day, g, new[] { "boosts", "wants" });
             StringAssert.StartsWith("Heroes daily 2026-12-13: won in 120 moves, best hit 800, \u2605\u2605\u2606 (lab: boosts, wants)\n", t);
             StringAssert.EndsWith("\U0001F7E5\U0001F7E6\u2B1B\U0001F7E8\U0001F7EA", t);
+            StringAssert.EndsWith("\U0001F7EA\nThe last line", FightText.DailyText(day, g, null, "The last line"));
         }
 
         [Test]

@@ -37,7 +37,7 @@ namespace Heroes.Tests.PlayMode
         {
             public string Name;
             public int Boss = -1;             // 0..3 for a single fight
-            public bool Daily;                // today's daily: the run of three, its own team
+            public bool Daily;                // today's fight: its own boss and team
             public int[][] Free;              // (colour, pick) pairs, with Free picks on
             public int[] Picks;               // one pick per colour, Free picks off
             public bool Win = true, Full, Shrink = true, PauseInfo, OpenPanels, FastSetting;
@@ -56,7 +56,7 @@ namespace Heroes.Tests.PlayMode
         static readonly Spec VeilCFull = new Spec { Name = "Veil_TeamC_Win_FullEffects", Boss = 2, Free = TeamC, Full = true };
         static readonly Spec CinderD = new Spec { Name = "Cinder_TeamD_Win_Fast", Boss = 3, Free = TeamD };
         static readonly Spec ColossusLoss = new Spec { Name = "Colossus_Loss_Fast", Boss = 0, Picks = new[] { 0, 0, 0, 0, 0 }, Win = false };
-        static readonly Spec DailyRun = new Spec { Name = "Daily_RunOfThree_Win_Fast", Daily = true, MaxMoves = 140 };
+        static readonly Spec DailyRun = new Spec { Name = "Daily_Win_Fast", Daily = true, MaxMoves = 140 };
         static readonly Spec LabToggles = new Spec
         {
             Name = "Rime_LabToggles_Win", Boss = 1, Picks = new[] { 1, 0, 1, 2, 2 }, OpenPanels = true, FastSetting = true,
@@ -123,7 +123,7 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Veil_TeamC_Win_FullEffects() { yield return Fight(VeilCFull); }
         [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Cinder_TeamD_Win_Fast() { yield return Fight(CinderD); }
         [UnityTest, Timeout(400000), Category("Quick")] public IEnumerator Fight_Colossus_Loss_Fast() { yield return Fight(ColossusLoss); }
-        [UnityTest, Timeout(400000)] public IEnumerator Fight_Daily_RunOfThree_Win_Fast() { yield return Fight(DailyRun); }
+        [UnityTest, Timeout(400000)] public IEnumerator Fight_Daily_Win_Fast() { yield return Fight(DailyRun); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Rime_LabTogglesAndBoosts_Win() { yield return Fight(LabToggles); }
         [UnityTest, Timeout(400000)] public IEnumerator Fight_Cinder_Natural_NoNudges_Fast() { yield return Fight(NaturalCinder); }
 
@@ -264,7 +264,7 @@ namespace Heroes.Tests.PlayMode
             Assert.AreNotSame(before, g, s.Name + ": the fight did not restart");
             Assert.IsTrue(app.MidFight, s.Name + ": the app does not see a running fight");
             Assert.IsFalse(app.AnyMenuOpen, s.Name + ": a menu is still open over the fight");
-            CheckSetup(s, g);
+            CheckSetup(app, s, g);
 
             // the bot
             var rnd = new System.Random(s.Seed);
@@ -333,9 +333,9 @@ namespace Heroes.Tests.PlayMode
         static int[][] CloneTeam(int[][] t) { var c = new int[t.Length][]; for (int i = 0; i < t.Length; i++) c[i] = (int[])t[i].Clone(); return c; }
 
         /// <summary>The fight the app started is the one the spec asked for.</summary>
-        static void CheckSetup(Spec s, Game g)
+        static void CheckSetup(HeroesApp app, Spec s, Game g)
         {
-            if (s.Daily) { Assert.IsFalse(g.single, s.Name + ": the daily should be the run of three"); return; }
+            if (s.Daily) { Assert.IsTrue(g.single, s.Name + ": today's fight is one boss"); Assert.AreEqual(Data.Bosses[app.DailyOn.Boss].Name, g.boss.D.Name, s.Name + ": wrong boss"); return; }
             Assert.IsTrue(g.single, s.Name + ": expected a single boss fight");
             Assert.AreEqual(Data.Bosses[s.Boss].Name, g.boss.D.Name, s.Name + ": wrong boss");
             if (s.Free != null)

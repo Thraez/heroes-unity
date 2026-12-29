@@ -17,7 +17,7 @@ namespace Heroes.Presentation
     public sealed class ResultsScreen : MenuScreen
     {
         TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
-        UiPill dayPill, bossPill; UiButton copy, primary, easier, other, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; Image bossArt;
+        UiPill dayPill, bossPill; UiButton copy, primary, easier, other, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; DailyOutcome day; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
@@ -191,9 +191,9 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Fill the screen from a finished fight. Records the best and the feats once per fight, unless save is off.</summary>
-        public void Present(Game g, DayInfo daily, bool save = true, ChapterOutcome chapter = null)
+        public void Present(Game g, DailyOutcome day, bool save = true, ChapterOutcome chapter = null)
         {
-            this.chapter = chapter; bool saving = save; if (chapter != null) save = false;   // the chapter keeps its own stars: its bosses are smaller, so they are no bests
+            this.chapter = chapter; this.day = day; bool saving = save; if (chapter != null || day != null) save = false;   // the chapter and today's fight keep their own results: their bosses have other numbers, so they are no bests
             bool fresh = false;
             if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = saving; } Keep(g, save);
             var k = K; var u = update;
@@ -201,7 +201,7 @@ namespace Heroes.Presentation
             verdict.text = g.won ? "VICTORY" : "DEFEAT";
             Color top = g.won ? k.verdictWinTop : k.verdictLossTop, low = g.won ? k.verdictWinBottom : k.verdictLossBottom;
             verdict.colorGradient = new VertexGradient(top, top, low, low);
-            dayPill.SetActive(daily != null); if (daily != null) dayPill.SetText("Daily fight, " + FightText.ShortDate(daily));
+            dayPill.SetActive(day != null); if (day != null) dayPill.SetText(Over ? "The fight of " + FightText.ShortDate(day.Day) : "Today's fight, " + FightText.ShortDate(day.Day));
             bossPill.SetText(g.single ? "vs " + g.boss.D.Name : "Boss run");
 
             var art = HeroArtLibrary.BossArt(g.boss.D.Name);
@@ -219,25 +219,32 @@ namespace Heroes.Presentation
             header.text = FightText.Header(g); summary.text = FightText.Summary(g);
             bossLeft.rt.gameObject.SetActive(!g.won); bossLeft.Set(g.boss.Hp / g.boss.Max);
             FillDamage(g);
-            moves.Set(MenuText.Count(g.made), u.NewMoves ? "new best" : null);
+            moves.Set(MenuText.Count(g.made), u.NewMoves || day != null && day.Saved && day.Won && day.Before.Won && day.Moves < day.Before.Moves ? "new best" : null);
             hit.Set(MenuText.Count(g.bestHit), u.NewHit ? "new best" : null);
             chainTarget = g.maxChain; chainRecord = u.NewChain;
             var bc = HeroesPalette.Boss(g.boss.D.Name); emberA = bc != null ? bc.accent : k.gold; emberB = bc != null ? bc.second : k.gold;
             FillFeats(g);
             best.text = FightText.BestLine(u.Best); launcher.gameObject.SetActive(!saved);
 
-            copy.SetActive(daily != null);
+            copy.SetActive(day != null);
             copy.SetLabel("Copy result");
-            if (daily != null)
-            {
-                var on = new List<string>();
-                foreach (var sw in Data.LabSwitches) if (Store.GetBool(sw.Key)) on.Add(sw.Key);
-                copyText = FightText.DailyText(daily, g, on);
-            }
-            ShowChapter(g);
+            if (day != null) copyText = FightText.DailyText(day.Day, g, null, DailyWords.CopyLine(day));   // no Lab switch counts in it
+            ShowChapter(g); ShowDay();
             starsWon = Mathf.Clamp(chapter != null ? chapter.Stars : g.stars, 0, 3); scoreTarget = g.score;
             if (g.won && fresh && MenuMotion.Plays) { t = 0; ticker.enabled = true; Apply(); }
             else { ticker.enabled = false; t = 1e6f; Apply(); }
+        }
+
+        /// <summary>Midnight passed since this fight of the day began: a new one waits.</summary>
+        bool Over => day != null && day.Day.Ds != DailyFight.Today().Ds;
+
+        // Today's fight: how it compares with the best of the day, and the two ways on. Its moves say it all, so there is no score.
+        void ShowDay()
+        {
+            team.SetLabel(day != null ? "Today's fight" : "Change team"); if (day == null) return; var k = K;
+            scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false); best.gameObject.SetActive(false); nextLine.gameObject.SetActive(true);
+            nextLine.text = "<b>" + UiKit.Tint(DailyWords.Compare(day), k.gold) + "</b>" + (Over ? "\nA new day has begun, with a new fight." : "");
+            primary.SetLabel(Over ? "Today's fight" : "Fight again"); team.SetActive(!Over); launcher.gameObject.SetActive(false);
         }
 
         // a hero the win brought, or a choice of heroes, comes before the way out that was pressed

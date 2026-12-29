@@ -1,6 +1,7 @@
 // The journey's fights with the player bot, on every core and without Unity. The final table comes from ChapterReport in Unity.
 // jb.dll N FIGHTS TEAMS   FIGHTS: all, or places in the journey such as 5,6,9 (a fork plays both its ways, one after the other)   TEAMS: any of commons,best,full,any,easier,random, or a team such as 21013, heroes, first (the fixed first boards), or seeds (boards 1 to N won with three stars)
 // SETS (optional): try other numbers without touching the code, for a one-boss fight or all bosses alike: 5:hp=4000,dmg=2,stars=20;6:dmg=3
+// jb.dll N daily 2026-12-30 60 [SETS]: today's fight (DailyRecipe) of 60 dates, N boards each. SETS by boss: 0:dmg=6,hp=12000;3:dmg=5
 // "best": for each way the Rare choices can go, the dearest team a player has at that fight on a first run (FirstRun stars a fight,
 // the bot's own mean). "full": the same with three stars everywhere before it.
 using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks;
@@ -25,8 +26,25 @@ static class JB
         Console.WriteLine($"{i + 1,2} {f.name}: {100.0 * won.Count(w => w) / n:0}% of {n}");
         for (int c = 0; c < 5; c++) Console.WriteLine("   " + string.Join("  ", Enumerable.Range(0, 4).Where(p => teams.Any(t => t[c] == p)).Select(p => { var w = Enumerable.Range(0, n).Where(s => teams[s][c] == p).ToList(); return Data.Heroes[c][p].Name.Split(' ')[0] + " " + (100.0 * w.Count(s => won[s]) / w.Count).ToString("0") + "%"; })));
     }
+    /// "daily": every date's own boss and team, on N boards of its own (the real fight has one board a day).
+    static void Daily(int n, DateTime from, int days, string sets)
+    {
+        var k = new DailyTuning(); foreach (var one in sets.Split(';', StringSplitOptions.RemoveEmptyEntries)) foreach (var kv in one.Split(':')[1].Split(',')) { var p = kv.Split('='); double v = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); var b = k.bosses[int.Parse(one.Split(':')[0])]; if (p[0] == "hp") b.hp = v; else b.dmg = v; }
+        var rows = Enumerable.Range(0, days).Select(d => DailyRecipe.For(from.AddDays(d), k)).Select(day =>
+        {
+            var res = new BotResult[n];
+            Parallel.For(0, n, s => { var o = DailyRecipe.Options(day, k); int seed = s * 7919 + day.Seed; res[s] = new PlayerBot { Lab = o.Lab, Boss = o.Boss, Tweaks = o.Tweaks }.Run(seed, o.Team); });
+            return (day, res);
+        }).ToList();
+        string Line(IEnumerable<BotResult> all) { var l = all.ToList(); var won = l.Where(r => r.won).ToList(); var mv = won.Select(r => (double)r.made).ToList(); return $"{100.0 * won.Count / l.Count,5:0.0}%  moves {Q(mv, .5)} ({Q(mv, .1)} to {Q(mv, .9)})  three stars {100.0 * won.Count(r => r.stars == 3) / Math.Max(1, won.Count):0}%"; }
+        foreach (var (day, res) in rows) Console.WriteLine($"{day.Ds} {Data.Bosses[day.Boss].Name,-20} power {DailyRecipe.Cost(day.Team),2}  {string.Join(" ", day.Team.Select((p, c) => Data.Heroes[c][p].Name.Split(' ')[0])),-34} {Line(res)}");
+        foreach (var g in rows.GroupBy(r => r.day.Boss).OrderBy(g => g.Key)) Console.WriteLine($"{Data.Bosses[g.Key].Name,-20} {g.Count(),2} days  {Line(g.SelectMany(r => r.res))}  days from {g.Min(r => 100 * r.res.Count(x => x.won) / n)} to {g.Max(r => 100 * r.res.Count(x => x.won) / n)}%");
+        foreach (var g in rows.GroupBy(r => DailyRecipe.Cost(r.day.Team)).OrderBy(g => g.Key)) Console.WriteLine($"power {g.Key} {g.Count(),2} days  {Line(g.SelectMany(r => r.res))}");
+        Console.WriteLine("all  " + Line(rows.SelectMany(r => r.res)));
+    }
     static void Main(string[] a)
     {
+        if (a[1] == "daily") { Daily(int.Parse(a[0]), DateTime.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(a[3]), a.Length > 4 ? a[4] : ""); return; }
         int n = int.Parse(a[0]); var j = JourneyData.CreateWithCodeDefaults(); var kinds = a[2].Split(','); var rares = new[] { "vessa-coalheart", "thorne-mossback", "wren-gloamweaver" };
         if (a.Length > 3) foreach (var one in a[3].Split(';'))
         {

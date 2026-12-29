@@ -21,7 +21,7 @@ namespace Heroes.Presentation
         readonly Tab[] tabs = new Tab[5]; readonly Slot[] slots = new Slot[5];
         TextMeshProUGUI vsName, vsLine, lead, hint, power;
         RectTransform list; ScrollRect scroll; UiChoice modes;
-        UiButton contractsButton, fight, back, restart, daily, change;
+        UiButton contractsButton, fight, back, restart, change;
         MenuSheet rulesSheet, contractsSheet; SettingRowSet contractRows;
         int open, reveal = -1;   // the open element; the hero whose card the next rebuild brings into view (-1: keep the scroll)
 
@@ -70,7 +70,6 @@ namespace Heroes.Presentation
             var foot = UiParts.RowBox(Card, "Teams");
             restart = UiParts.Button(foot, "Restart", UiStyle.Danger, () => app.StartFightNow(), null, true);
             UiParts.Button(foot, "Random team", UiStyle.Secondary, () => app.RandomizeTeam(), null, true);
-            daily = UiParts.Button(foot, "Daily fight", UiStyle.Secondary, () => app.StartDaily(), null, true);
             fight = UiParts.Button(Card, "Fight", UiStyle.Primary, () => app.StartFightNow(), UiIcon.Play);
             back = UiParts.Button(Card, "Back to the fight", UiStyle.Primary, () => app.BackToFight(), UiIcon.Play);
 
@@ -182,8 +181,8 @@ namespace Heroes.Presentation
 
             var chosen = Store.Contracts(); contractRows.Refresh();
             contractsButton.SetLabel(chosen.Length == 0 ? "Contracts: none" : "Contracts: " + chosen.Length + ", score +" + 25 * chosen.Length + "%");
-            // a chapter fight brings its own rules: no contracts, no clock and no daily on its team screen
-            bool chapter = app.ChapterPickFor != null; contractsButton.SetActive(!chapter); daily.SetActive(!chapter); change.SetLabel(chapter ? "Journey" : "Change");
+            // a chapter fight brings its own rules: no contracts and no clock on its team screen
+            bool chapter = app.ChapterPickFor != null; contractsButton.SetActive(!chapter); change.SetLabel(chapter ? "Journey" : "Change");
             modes.rt.gameObject.SetActive(!chapter && Store.GetBool(HeroesSettings.TimedButton)); modes.Set(Store.GetString(HeroesSettings.Mode) == "timed" ? "timed" : "moves");
             restart.SetActive(mid); back.SetActive(mid); fight.SetActive(!mid);
 
@@ -289,7 +288,7 @@ namespace Heroes.Presentation
         {
             var k = K; bool owned = app.Owns(c, i), on = owned && OnTeam(c, i); var e = UiParts.Element(c);
             var card = UiParts.Card(list, "Hero" + i, k.heroCardHeight, owned ? () => app.TapHero(c, i) : (System.Action)null); card.SetSelected(on, e);
-            Bust(card, h.Name, c, on, owned);
+            Bust(card, h.Name, c, on, owned, k.heroBustWidth);
 
             body = UiKit.VBox(card.content, "Body", 6); body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 16, 12);
             UiKit.Stretch(body, k.heroTextLeft, 0, k.heroTextRight, 0);
@@ -326,10 +325,10 @@ namespace Heroes.Presentation
         }
 
         // The hero at the left, cut by the card and fading out at the bottom. It grows with the card.
-        static void Bust(UiCard card, string name, int c, bool on, bool owned)
+        internal static void Bust(UiCard card, string name, int c, bool on, bool owned, float width)
         {
             var k = K; var box = UiKit.Rect(card.content, "Bust"); box.gameObject.AddComponent<RectMask2D>();
-            box.anchorMin = Vector2.zero; box.anchorMax = new Vector2(0, 1); box.pivot = new Vector2(0, 0.5f); box.offsetMin = Vector2.zero; box.offsetMax = new Vector2(k.heroBustWidth, 0);
+            box.anchorMin = Vector2.zero; box.anchorMax = new Vector2(0, 1); box.pivot = new Vector2(0, 0.5f); box.offsetMin = Vector2.zero; box.offsetMax = new Vector2(width, 0);
             var light = UiKit.Img(box, "Light", UiParts.ElementDark(c)); light.sprite = UiParts.FadeRight(); UiKit.Stretch(light.rectTransform);
             var art = HeroArtLibrary.HeroArt(name);
             if (art != null && art.bust != null)
@@ -338,7 +337,7 @@ namespace Heroes.Presentation
                 var r = im.rectTransform; r.anchorMin = new Vector2(0.5f, 0); r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 0); r.anchoredPosition = Vector2.zero; r.sizeDelta = Vector2.zero;
                 var fit = im.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = art.bust.rect.width / Mathf.Max(1, art.bust.rect.height);
             }
-            else UiKit.Stretch(UiParts.Text(box, name.Substring(0, 1), k.heroBustWidth * 0.5f, UiParts.Element(c), true, TextAlignmentOptions.Center, true).rectTransform);
+            else UiKit.Stretch(UiParts.Text(box, name.Substring(0, 1), width * 0.5f, UiParts.Element(c), true, TextAlignmentOptions.Center, true).rectTransform);
             var low = UiKit.Img(box, "Fade", UiParts.CardColour); low.sprite = UiKit.FadeDown(); UiKit.Stretch(low.rectTransform); low.rectTransform.anchorMax = new Vector2(1, 0.28f); low.rectTransform.localScale = new Vector3(1, -1, 1);   // solid at the bottom
         }
     }

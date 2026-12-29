@@ -13,7 +13,7 @@ namespace Heroes.Presentation
     public sealed class BossSelectScreen : MenuScreen
     {
         RectTransform list; int[] picked = new int[0];
-        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink, chapterButton;
+        TMPro.TextMeshProUGUI chosenName, chosenBest; UiButton next, every, discoveriesLink, chapterButton; DailyEntry daily;
         public BossSelectScreen(HeroesApp app) : base(app) { }
 
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -22,6 +22,7 @@ namespace Heroes.Presentation
         {
             var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name);
             MakePage(frame, "BossSelect", "Choose your bosses", "Pick one, or more to fight in a row with one team.", art != null ? art.bg : null);
+            daily = new DailyEntry(app, Card, false);
             list = ScrollList(out _, K.bossCardGap);
             int glow = Mathf.RoundToInt(K.glowSize); list.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, glow, glow);   // room for the light round the chosen card
             var sum = UiParts.RowBox(Card, "Chosen", 20);
@@ -54,9 +55,9 @@ namespace Heroes.Presentation
             Draw();
         }
 
-        protected override void OnShow() { ShowChapter(); LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
+        protected override void OnShow() { ShowChapter(); daily.Refresh(true); LayoutRebuilder.ForceRebuildLayoutImmediate(Card); }
 
-        public void Rebuild() { if (list == null) return; picked = Store.Bosses.Where(app.BossOpen).ToArray(); Draw(); ShowLink(); ShowChapter(); }
+        public void Rebuild() { if (list == null) return; picked = Store.Bosses.Where(app.BossOpen).ToArray(); Draw(); ShowLink(); ShowChapter(); daily.Refresh(true); }
 
         void ShowLink() { if (discoveriesLink != null) discoveriesLink.rt.gameObject.SetActive(Discoveries.On); }
 

@@ -25,7 +25,7 @@ namespace Heroes.Presentation
         static ChapterTuning C => Tuning<ChapterTuning>.I;
         ChapterProgress P => app.Progress;
         JourneyData J => app.Progress.Journey;
-        int chapter; UiTitle head;
+        int chapter; UiTitle head; DailyEntry daily;
 
         /// <summary>The fight the card shows (0 is the first).</summary>
         public int Picked => picked;
@@ -43,9 +43,11 @@ namespace Heroes.Presentation
             total = UiParts.Pill(top0, ""); total.gem.sprite = UiKit.Star(false); total.gem.color = k.gold; total.gem.gameObject.SetActive(true);
             UiParts.IconButton(top0, UiIcon.Gear, () => app.OpenSettings()).rt.name = "ChapterSettings";
             tabs = UiParts.Choice(Card, Enumerable.Range(0, J.chapters.Count).Select(n => n.ToString()).ToArray(), null, "0", v => Turn(int.Parse(v))); for (int i = 0; i < tabs.options.Length; i++) tabs.options[i].rt.name = "ChapterTab" + (i + 1);
-            starRow = UiParts.RowBox(Card, "Stars", 18); starFace = UiParts.RowBox(starRow, "Face", 0); UiKit.Le(starFace.gameObject, flexW: 0, flexH: 0);
+            // the star line and today's fight share a row, so the path keeps its room
+            var news0 = UiParts.RowBox(Card, "News", 24); starRow = UiParts.RowBox(news0, "Stars", 18); UiKit.Le(starRow.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0); starFace = UiParts.RowBox(starRow, "Face", 0); UiKit.Le(starFace.gameObject, flexW: 0, flexH: 0);
             var starWords = UiKit.VBox(starRow, "Words", 8, 0, TextAnchor.MiddleLeft); UiKit.Le(starWords.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
-            starLine = UiParts.Text(starWords, "", k.bodyFont, k.ink, oneLine: true); starBar = UiParts.Bar(starWords, k.gold, 0, c.starBar);
+            starLine = UiParts.Fitted(starWords, "", k.bodyFont, k.ink, false, TextAlignmentOptions.Left); starBar = UiParts.Bar(starWords, k.gold, 0, c.starBar);
+            daily = new DailyEntry(app, news0, true);
             path = UiKit.Rect(Card, "Path"); UiKit.Le(path.gameObject, minH: 900, flexW: 1, flexH: 1);
 
             var box = UiParts.Box(Card, "Fight"); int pad = Mathf.RoundToInt(c.cardPad); UiKit.Vert(box, 14, 0).padding = new RectOffset(pad, pad, pad, pad);
@@ -93,7 +95,7 @@ namespace Heroes.Presentation
 
         void ShowStarLine()
         {
-            var step = P.NextStep; starRow.gameObject.SetActive(step != null); if (step == null) return;
+            var step = P.NextStep; daily.Refresh(step == null); starRow.gameObject.SetActive(step != null); if (step == null) return;
             UiKit.Clear(starFace); Face(starFace, step.hero, C.joinCardFace, false);
             starLine.text = "<b>" + UiKit.Tint(Names(new[] { step.hero }, ""), K.gold) + "</b> joins at " + step.stars + " stars. You have " + P.Stars + "."; starBar.Set(P.Stars / (double)step.stars);
         }

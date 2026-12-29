@@ -1,0 +1,89 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Heroes.Tests.PlayMode
+{
+    /// <summary>Today's fight through its real buttons: the way in, the page, a fight, the results, midnight. Pictures go to _run/fx/daily-*.png; look at them.</summary>
+    public class DailyFlow
+    {
+        [SetUp] public void Own() { HeroesApp.OpenForTests = false; DailyFight.Clock = () => new DateTime(2026, 12, 30, 21, 0, 0); }
+        [TearDown] public void Clean() { DailyFight.Clock = null; PlayerVersion.ForceInTests = null; HeroesApp.OpenForTests = true; SettingsStore.ClearSavedPlayerSettings(); }
+
+        static IEnumerator Three(string name) { FxCapture.Shot(name); yield return ChapterShots.Shape(1080, 2700, name + "-narrow"); yield return ChapterShots.Shape(1500, 2400, name + "-wide"); }
+        static string Words(MenuScreen page) => string.Join("|", page.Root.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text));
+        static string Seen(HeroesApp app) => string.Join("|", app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text));
+        static string On(HeroesApp app, string button) => string.Join("|", app.Frame.GetComponentsInChildren<UnityEngine.UI.Button>().First(b => b.name == button).GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text));
+        static int Marks(HeroesApp app) => app.DailyPage.Root.GetComponentsInChildren<Transform>().Count(t => t.name == "NotYours");
+        static IEnumerator Go(HeroesApp app, string button) { ChapterFlow.Press(app, button); yield return FxCapture.Frames(4); }
+
+        [UnityTest, Timeout(900000), Category("Menus")]
+        public IEnumerator FromTheJourneyThroughAWinAndMidnight()
+        {
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); int first = app.Journey.Fights.FindIndex(f => f.freeTeam); Assert.AreEqual(5, first, "the sixth fight is the first with a team to pick");
+            // a new player does not meet it before that
+            Assert.IsFalse(ChapterFlow.Has(app, "FreeDaily")); ChapterShots.Win(app, first - 1); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.IsFalse(app.DailyOpen); Assert.IsFalse(ChapterFlow.Has(app, "ChapterDaily")); FxCapture.Shot("daily-00-not-yet");
+            ChapterShots.Win(app, first); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.IsTrue(app.DailyOpen); yield return Three("daily-01-journey");
+
+            yield return Go(app, "ChapterDaily"); Assert.IsTrue(app.DailyPage.Visible); yield return Three("daily-02-page-new");
+            var day = app.DailyPage.Day; string page = Words(app.DailyPage); StringAssert.Contains("Wednesday 30 December", page); StringAssert.Contains(Data.Bosses[day.Boss].Name, page); StringAssert.Contains(ChapterData.Asks[day.Boss].ask, page); StringAssert.Contains("Not played yet.", page);
+            for (int c = 0; c < 5; c++) { StringAssert.Contains(Data.Heroes[c][day.Team[c]].Name, page); StringAssert.Contains(Data.Heroes[c][day.Team[c]].Sp.Name, page); }
+            int notMine = Enumerable.Range(0, 5).Count(c => !app.Progress.Owned.Has(c, day.Team[c])); Assert.Greater(notMine, 0); Assert.AreEqual(notMine, Marks(app));
+
+            // a tap opens the hero's page, plain; back goes one step at a time
+            yield return Go(app, HeroesScreen.CardName(1, day.Team[1])); Assert.IsTrue(app.HeroPage.Visible); Assert.IsFalse(ChapterFlow.Has(app, "HeroTeam")); Assert.IsFalse(ChapterFlow.Has(app, "HeroChoices")); FxCapture.Shot("daily-03-hero");
+            app.Back(); yield return FxCapture.Frames(2); Assert.IsFalse(app.HeroPage.Visible); Assert.IsTrue(app.DailyPage.Visible); app.Back(); yield return FxCapture.Frames(2); Assert.IsFalse(app.DailyPage.Visible); Assert.IsTrue(app.ChapterPage.Visible);
+
+            // the fight is the one on the page; the player's own team and the journey stay as they were
+            var mine = (int[])app.PickTeam.Clone(); int stars = app.Progress.Stars, own = app.Progress.Owned.Won.Count; yield return Go(app, "ChapterDaily"); yield return Go(app, "DailyFight");
+            var g = app.Host.Game; Assert.IsTrue(app.MidFight); Assert.IsTrue(g.single); Assert.AreEqual(Data.Bosses[day.Boss].Name, g.boss.D.Name); CollectionAssert.AreEqual(day.Team, g.team.OrderBy(h => h.C).Select(h => h.Pick)); CollectionAssert.AreEqual(mine, app.PickTeam); Assert.AreEqual(day.Seed, app.DailyOn.Seed);
+
+            // from the pause menu to the page and back into the fight
+            app.OpenPause(); yield return FxCapture.Frames(4); FxCapture.Shot("daily-04-pause"); app.OpenTeamPick(); yield return FxCapture.Frames(4); Assert.IsTrue(app.DailyPage.Visible, "its team cannot be changed"); StringAssert.Contains("Back to the fight", On(app, "DailyFight")); app.Back(); yield return FxCapture.Frames(3); Assert.IsFalse(app.AnyMenuOpen); Assert.AreSame(g, app.Host.Game);
+
+            yield return ChapterFlow.PlayOut(app, false); yield return new WaitForSecondsRealtime(1.5f); yield return Three("daily-05-lost"); StringAssert.Contains("Today's fight, 30 Dec", Seen(app)); Assert.AreEqual(1, DailyStore.Of(day.Ds).Tries);
+            yield return Go(app, "ResultsPrimary"); Assert.AreNotSame(g, app.Host.Game); yield return ChapterFlow.PlayOut(app, true); yield return new WaitForSecondsRealtime(2.5f); yield return Three("daily-06-won"); int moves = app.Host.Game.made;
+            StringAssert.Contains("Your first win in this fight.", Seen(app)); Assert.AreEqual(moves, DailyStore.Of(day.Ds).Moves); Assert.AreEqual(stars, app.Progress.Stars, "no journey stars"); Assert.AreEqual(own, app.Progress.Owned.Won.Count, "no heroes");
+            app.Back(); yield return FxCapture.Frames(4); Assert.IsTrue(app.DailyPage.Visible); StringAssert.Contains("Won in " + moves + " moves. Try for fewer.", Words(app.DailyPage)); yield return Three("daily-07-page-won");
+            app.Back(); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChapterPage.Visible); StringAssert.Contains("Won in " + moves + " moves.", On(app, "ChapterDaily")); yield return Three("daily-08-journey-won");
+            app.OpenBossSelect(); yield return FxCapture.Frames(4); StringAssert.Contains("Won in " + moves + " moves. Try for fewer.", On(app, "FreeDaily")); yield return Three("daily-09-free-won");
+
+            // a better win, then midnight passes on the results: they keep their day and lead to the new fight
+            yield return Go(app, "FreeDaily"); yield return Go(app, "DailyFight"); Assert.IsTrue(app.MidFight); DailyFight.Clock = () => new DateTime(2026, 12, 31, 0, 0, 5); yield return FxCapture.Frames(4); Assert.IsTrue(app.MidFight, "the fight goes on");
+            yield return ChapterFlow.PlayOut(app, true); yield return new WaitForSecondsRealtime(2.5f); yield return Three("daily-10-after-midnight"); StringAssert.Contains("The fight of 30 Dec", Seen(app)); Assert.AreEqual(3, DailyStore.Of("2026-12-30").Tries, "it counts for the day it was started on"); Assert.AreEqual(0, DailyStore.Of("2026-12-31").Tries);
+            yield return Go(app, "ResultsPrimary"); Assert.IsTrue(app.DailyPage.Visible); Assert.AreEqual("2026-12-31", app.DailyPage.Day.Ds); StringAssert.Contains("Not played yet.", Words(app.DailyPage)); FxCapture.Shot("daily-11-next-day");
+            // back to the page it was opened from; and midnight while the page is open
+            app.Back(); yield return FxCapture.Frames(3); Assert.IsTrue(app.BossSelect.Visible); StringAssert.DoesNotContain("Won", On(app, "FreeDaily")); yield return Go(app, "FreeDaily");
+            DailyFight.Clock = () => new DateTime(2027, 1, 1, 7, 0, 0); yield return FxCapture.Frames(4); Assert.AreEqual("2027-01-01", app.DailyPage.Day.Ds); StringAssert.Contains("Friday 1 January", Words(app.DailyPage)); app.Back(); yield return FxCapture.Frames(3); StringAssert.Contains(Data.Bosses[1].Name, On(app, "FreeDaily"));
+        }
+
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator EveryBossAndEveryHeroFits()
+        {
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); app.Store.SetBool(HeroesSettings.AllOpen, true); app.OpenBossSelect(); yield return FxCapture.Frames(4); yield return Three("daily-20-free-new");
+            yield return Go(app, "FreeDaily"); Assert.AreEqual(0, Marks(app), "with everything open no hero is still to come");
+            for (int i = 0; i < 8; i++)
+            {
+                var now = new DateTime(2027, 1, 2).AddDays(i); DailyFight.Clock = () => now; yield return FxCapture.Frames(4); FxCapture.Shot("daily-21-day" + i);
+                foreach (var body in app.DailyPage.Root.GetComponentsInChildren<Transform>().Where(t => t.name == "Body")) { var b = new Vector3[4]; ((RectTransform)body).GetWorldCorners(b); float h = 0; foreach (RectTransform r in body) h += r.rect.height; Assert.LessOrEqual(h, ((RectTransform)body.parent).rect.height, "words higher than their card on " + now); }
+                var foot = new Vector3[4]; ((RectTransform)app.DailyPage.Root.GetComponentsInChildren<Transform>().First(t => t.name == "DailyBack")).GetWorldCorners(foot); var frame = new Vector3[4]; app.Frame.GetWorldCorners(frame); Assert.GreaterOrEqual(foot[0].y, frame[0].y, "the page is too long");
+            }
+            for (int i = 0; i < 4; i++) { ChapterShots.Win(app, 20 + i * 5); app.OpenChapter(); yield return FxCapture.Frames(4); if (i == 3) yield return Three("daily-22-journey-late"); else FxCapture.Shot("daily-22-journey-" + i); }
+        }
+
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator InTheVersionForPlayers()
+        {
+            SettingsStore.ClearSavedPlayerSettings(); PlayerVersion.ForceInTests = false; var s = SettingsStore.I; foreach (var i in s.Defaults.All()) if (i.kind == SettingKind.Toggle && i.key != HeroesSettings.Sound) s.SetBool(i.key, !i.defaultOn);   // what a tester left behind
+            PlayerVersion.ForceInTests = true; yield return FxCapture.Load(); HeroesApp app = null; for (int i = 0; i < 60 && app == null; i++) { app = UnityEngine.Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
+            app.Init(); yield return FxCapture.Frames(3); ChapterShots.Win(app, 6); app.OpenHome(); yield return FxCapture.Frames(4); yield return Go(app, "ChapterDaily"); FxCapture.Shot("daily-30-player"); Assert.Greater(Marks(app), 0);
+            yield return Go(app, "DailyFight"); Assert.IsTrue(app.MidFight); var want = DailyRecipe.Options(app.DailyOn, Tuning<DailyTuning>.I).Lab; foreach (var f in typeof(Lab).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)) Assert.AreEqual(f.GetValue(want), f.GetValue(app.Host.Game.lab), f.Name);
+            yield return ChapterFlow.PlayOut(app, true); Assert.IsTrue(DailyStore.Of("2026-12-30").Won);
+        }
+    }
+}

@@ -131,8 +131,8 @@ namespace Heroes.Presentation
         protected override void OnShow() { Rebuild(); }
         protected override void OnHide() { HeroSplash.Set(splash, null); UiKit.Clear(gem); sheet.Close(); }
 
-        // On the journey a hero is as they are in the data; in Free play the Lab's level, rank and choices count, as on its team page.
-        bool Plain => app.ChapterPage.Visible;
+        // On the journey and in today's fight a hero is as they are in the data; in Free play the Lab's level, rank and choices count, as on its team page.
+        bool Plain => app.ChapterPage.Visible || app.DailyPage.Visible;
 
         void Rebuild()
         {

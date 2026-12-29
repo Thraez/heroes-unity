@@ -29,7 +29,7 @@ namespace Heroes.Presentation
             PrefSound = "heroes.sound", PrefVibration = "heroes.vibration", PrefSoundVolume = "heroes.soundvolume", PrefMusic = "heroes.music", PrefMusicVolume = "heroes.musicvolume",
             PrefAbilities = "heroes.abilities", PrefTestButtons = "heroes.testbuttons", PrefPlayLogs = "heroes.playlogs";
         public static readonly string[] AllPrefKeys = { PrefLab, PrefGate, PrefFastFx, PrefBest, PrefFeats, PrefContracts, PrefBoss, PrefTeam, PrefReducedMotion, PrefMode, PrefTimedButton,
-            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs, ChapterProgress.Pref, ChapterProgress.PrefBroken, JourneyStart.SeenPref };
+            PrefSound, PrefVibration, PrefSoundVolume, PrefMusic, PrefMusicVolume, PrefAbilities, PrefTestButtons, PrefPlayLogs, ChapterProgress.Pref, ChapterProgress.PrefBroken, DailyStore.Pref, JourneyStart.SeenPref };
 
         static SettingsStore instance;
         /// <summary>The shared store, loaded on first use.</summary>

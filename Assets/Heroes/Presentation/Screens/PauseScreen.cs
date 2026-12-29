@@ -49,8 +49,8 @@ namespace Heroes.Presentation
             Refresh();
             var g = app.Host != null ? app.Host.Game : null; pills.gameObject.SetActive(g != null);
             if (g == null) return;
-            // a chapter fight with a set team has none to change, and its way out is the path
-            var cf = app.ChapterFightOn; teamRow.rt.gameObject.SetActive(cf == null || cf.freeTeam); chapterRow.rt.gameObject.SetActive(cf != null);
+            // today's fight has its own team: the row leads to its page. A chapter fight with a set team has none to change, and its way out is the path
+            var cf = app.ChapterFightOn; teamRow.rt.gameObject.SetActive(cf == null || cf.freeTeam); teamRow.label.text = app.DailyOn != null ? "Today's fight" : "Change team"; chapterRow.rt.gameObject.SetActive(cf != null);
             bossPill.SetText(g.boss.D.Name); bossPill.SetElement(g.boss.D.El);
             movePill.SetText(Where(g));
         }

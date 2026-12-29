@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         public IFightHost Host { get; set; }
         public RectTransform Frame { get; private set; }
 
-        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage; JoinScreen joinPage; ChoiceScreen choicePage; HeroesScreen heroesPage; HeroScreen heroPage;
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage; JoinScreen joinPage; ChoiceScreen choicePage; HeroesScreen heroesPage; HeroScreen heroPage; DailyScreen dailyPage;
         MenuScreen[] all;
         DiscoveryRibbon ribbon;
         GameObject pauseBtn, bossZone;
@@ -34,7 +34,7 @@ namespace Heroes.Presentation
         public int[][] FreeTeam = { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
         public int FreeCur, FreePend = -1; public string FreeNote = "";
 
-        DayInfo daily; bool saveResults = true, fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
+        DayInfo daily; DailyOutcome dailyOutcome; bool saveResults = true, fightStarted, inited, dirty, savingTeam, infoWasPaused, resultsPending; float resultsAt;
         TutorialCoach coach;
         readonly FightDamage damage = new FightDamage();
         /// <summary>Damage to the boss by each hero over the running or last fight, for the results screen.</summary>
@@ -69,9 +69,9 @@ namespace Heroes.Presentation
 
             bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
             pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this); discoveries = new DiscoveriesScreen(this);
-            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this); joinPage = new JoinScreen(this); choicePage = new ChoiceScreen(this); heroesPage = new HeroesScreen(this); heroPage = new HeroScreen(this);
+            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this); joinPage = new JoinScreen(this); choicePage = new ChoiceScreen(this); heroesPage = new HeroesScreen(this); heroPage = new HeroScreen(this); dailyPage = new DailyScreen(this);
             if (JourneyStart.Runs) JourneyStart.Run(Store);   // before anything marks this device as played
-            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage, heroesPage, heroPage };
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage, heroesPage, heroPage, dailyPage };
             BuildHud();
             foreach (var s in all) if (s != labPanel || !PlayerVersion.On) s.Build(Frame);   // the player version has no Lab: nothing below opens one
             ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
@@ -131,11 +131,12 @@ namespace Heroes.Presentation
             WriteDown();
             var keys = UnityEngine.InputSystem.Keyboard.current;   // Android sends its back button as Escape
             if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
+            NewDay();
             if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
             if (resultsPending && ResultsDue(Time.unscaledTime - resultsAt, Host.CheerTime, Tapped(), Theme))
             {
                 resultsPending = false;
-                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily, saveResults, InChapterFight ? outcome : null); ShowOnly(results); }
+                if (Host.Game != null && Host.Game.over && !AnyMenuOpen) { results.Present(Host.Game, daily != null ? dailyOutcome : null, saveResults, InChapterFight ? outcome : null); ShowOnly(results); }
             }
             bool live = MidFight && !AnyMenuOpen;
             // a Lab preview on the stand-in fight: the pause button gives the way back, and the Lab returns when the preview ends
@@ -282,6 +283,7 @@ namespace Heroes.Presentation
         /// <summary>The team screen: the chapter's own while a chapter fight is on or just over, else the normal one.</summary>
         public void OpenTeamPick()
         {
+            if (DailyOn != null) { OpenDaily(); return; }   // its team is given
             if (!InChapterFight) { OpenPlainTeamPick(); return; }
             if (chapterFight.freeTeam) { Progress.PickSide(chapterAt, chapterSide); OpenChapterTeam(chapterAt, chapterEasy); } else OpenChapter();
         }
@@ -304,7 +306,7 @@ namespace Heroes.Presentation
             MenuScreen top = null;
             foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
             var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
-                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : top == joinPage ? BackFrom.Join : top == choicePage ? BackFrom.Choice : top == heroesPage ? BackFrom.Heroes : top == heroPage ? BackFrom.Hero : BackFrom.BossInfo;
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : top == joinPage ? BackFrom.Join : top == choicePage ? BackFrom.Choice : top == heroesPage ? BackFrom.Heroes : top == heroPage ? BackFrom.Hero : top == dailyPage ? BackFrom.Daily : BackFrom.BossInfo;
             if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
             switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight, ChapterOn))
             {
@@ -315,6 +317,7 @@ namespace Heroes.Presentation
                 case BackTo.CloseDiscoveries: CloseDiscoveries(); break;
                 case BackTo.CloseHeroes: CloseHeroes(); break;
                 case BackTo.CloseHero: CloseHero(); break;
+                case BackTo.CloseDaily: CloseDaily(); break;
                 case BackTo.Fight: BackToFight(); break;
                 case BackTo.Later: joinPage.Later(); break;
                 case BackTo.Stay: break;
@@ -399,9 +402,38 @@ namespace Heroes.Presentation
 
         public void StartFightNow() { if (chapterPick >= 0) StartChapterFight(chapterPick, chapterPickEasy); else Launch(null); }
         public void StartDaily() { Launch(DailyFight.Today()); }
+
+        // ---------------------------------------------------------------- today's fight (Screens/DailyScreen.cs)
+
+        /// <summary>Whether today's fight is offered: from the first fight of the journey that lets the player pick a team, or with everything open.</summary>
+        public bool DailyOpen => AllOpen || Progress.Open(Journey.Fights.FindIndex(f => f.freeTeam));
+        /// <summary>The day whose fight is on, or just over. Null for any other fight.</summary>
+        public DayInfo DailyOn => daily != null && Host != null && Host.Game != null && !Host.StandIn ? daily : null;
+        /// <summary>The page of today's fight.</summary>
+        public DailyScreen DailyPage => dailyPage;
+        bool dailyFromFree;
+        /// <summary>Over the journey page or Free play; in place of the results or the pause menu.</summary>
+        public void OpenDaily()
+        {
+            PlayLog.Note("dailyPage");
+            if (chapterPage.Visible || bossSel.Visible) { dailyFromFree = bossSel.Visible; dailyPage.Show(); return; }
+            LeaveChapterPick(); HoldFight(true); ShowOnly(dailyPage);
+        }
+        /// <summary>Back to where it was opened from: the page under it, the fight that is still on, or the page its fight was started from.</summary>
+        public void CloseDaily() { dailyPage.Hide(); if (AnyMenuOpen) return; if (MidFight) BackToFight(); else if (dailyFromFree) OpenBossSelect(); else OpenHome(); }
+
+        DateTime dayShown;
+        // Midnight, or a phone that comes back the next day: every page that speaks of today is drawn again. A fight that is on goes
+        // on and counts for the day it was started on.
+        void NewDay()
+        {
+            var now = DailyFight.Now.Date; if (now == dayShown) return; bool first = dayShown == default; dayShown = now; if (first) return;
+            dirty = true; if (dailyPage.Visible) dailyPage.Rebuild(); if (chapterPage.Visible) chapterPage.Rebuild();
+            if (results.Visible && DailyOn != null && dailyOutcome != null) results.Present(Host.Game, dailyOutcome, saveResults);
+        }
         // A Fight Launcher fight plays the same launcher fight again, still saving nothing; any other fight is built anew from
-        // the menus (or the day's recipe).
-        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (InChapterFight) { Progress.PickSide(chapterAt, chapterSide); StartChapterFight(chapterAt, chapterEasy && MidFight); } else if (launcher != null) LaunchOptions(launcher, FightKind.Launcher, false); else Launch(daily); }
+        // the menus (or the day's recipe). After midnight the day's fight is another one, so its page comes first.
+        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (InChapterFight) { Progress.PickSide(chapterAt, chapterSide); StartChapterFight(chapterAt, chapterEasy && MidFight); } else if (launcher != null) LaunchOptions(launcher, FightKind.Launcher, false); else if (daily != null && daily.Ds != DailyFight.Today().Ds) OpenDaily(); else Launch(daily); }
         public void FightAgain() { RestartFight(); }
         GameOptions launcher;
         /// <summary>False for a fight whose bests and feats are not saved (a Fight Launcher fight, or one a test button changed).</summary>
@@ -477,23 +509,19 @@ namespace Heroes.Presentation
         void Launch(DayInfo day)
         {
             LeaveChapterPick(); chapterMark = null; Host.HideTrait = false;
-            daily = day; resultsPending = false; saveResults = true; launcher = null;
+            daily = day; dailyOutcome = null; resultsPending = false; saveResults = true; launcher = null;
             if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
-            // the day's team becomes the player's own only when they have all of it
-            if (day == null) SaveTeam(); else if (Array.TrueForAll(new[] { 0, 1, 2, 3, 4 }, c => OwnsFree(c, day.Team[c]))) { PickTeam = (int[])day.Team.Clone(); SaveTeam(); }
+            if (day == null) SaveTeam();   // the day's team is given: the player's own stays as it is
             if (Begin(o, day != null ? FightKind.Daily : FightKind.Free)) ListenTo(Host.Game, true);
         }
 
-        /// <summary>The options of a fight: the live settings with the Lab's ability choices, or the fixed daily recipe (same seed and team for a date, Free picks off, no contracts, level 1, rank 0, the run of three, moves mode, the abilities in the data).</summary>
+        /// <summary>The options of a fight: the live settings with the Lab's ability choices, or the fixed recipe of a day (DailyRecipe), which nothing the player has set can change.</summary>
         public GameOptions BuildOptions(DayInfo day)
         {
-            var seed = day != null ? day.Seed : UnityEngine.Random.Range(1, 1000000000);
-            var o = Store.BuildOptions(seed);
-            if (day == null) { o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); o.Pieces = AbilityChoices.Pieces(Store); return o; }   // the Lab's ability switch; the daily keeps the abilities in the data
-            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
-            o.Team = TeamPick.Picks(day.Team); o.Lab = lab; o.Contracts = new string[0]; o.Boss = null; o.Bosses = null; o.Mode = "moves"; o.Level = 1; o.Rank = 0;
-            return o;
+            if (day != null) return DailyRecipe.Options(day, Tuning<DailyTuning>.I);
+            var o = Store.BuildOptions(UnityEngine.Random.Range(1, 1000000000));
+            o.Team = CurrentTeam(); o.Abilities = AbilityChoices.Picks(Store); o.Pieces = AbilityChoices.Pieces(Store); return o;   // the Lab's ability switch
         }
 
         // ---------------------------------------------------------------- the journey (setting "chapter", Data/JourneyData.cs)
@@ -692,7 +720,8 @@ namespace Heroes.Presentation
         void WriteDown()
         {
             if (!fightStarted || Host.StandIn) return; var g = Host.Game; if (g == null || !g.over || ReferenceEquals(written, g)) return;
-            written = g; if (!InChapterFight) { results.Keep(g, saveResults); return; }
+            written = g; if (daily != null) { dailyOutcome = DailyStore.Record(daily, g, saveResults); return; }
+            if (!InChapterFight) { results.Keep(g, saveResults); return; }
             outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults && !forgotten, chapterSide);
         }
 
