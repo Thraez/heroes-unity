@@ -152,7 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
+            o += AimOffset(j) + PushOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -171,6 +171,7 @@ namespace Heroes.Presentation
         public Vector2 Scale(int j)
         {
             var tk = Tuning<BoardFxTuning>.I;
+            if (slamT[j] < 0) return Vector2.zero;   // a new special waits for its match to burst
             var s = Vector2.one;
             if (fallH[j] > 0)
             {
@@ -220,7 +221,7 @@ namespace Heroes.Presentation
             TickBlastLooks();
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
-            foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
+            foreach (var pb in pendingBorn) { int land = LandedCell(pb.j); if (!BornLater(land, pb.kind, pb.group, pb.j)) Slam(land, pb.kind, pb.group, pb.j); }
             pendingBorn.Clear(); pops.Clear(); lastFall = null;
             // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
             if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
@@ -334,13 +335,15 @@ namespace Heroes.Presentation
             Busy();
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I; fallRate = FallRate(fx.G);
+            float wait = WaitNow; var oldT = new[] { slideA >= 0 ? swapT[slideA] : 99, slideB >= 0 ? swapT[slideB] : 99 };
             for (int j = 0; j < 25 && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
                 float h = fall[j] * tk.fallPerCell;
-                fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
+                fallH[j] = h; fallT[j] = -wait * fallRate; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
                 swapT[j] = 99;   // a gem falling into a swapped cell is not the swapped gem: no slide, overshoot or stretch on it
             }
+            if (wait > 0) CarrySlide(fall, oldT);
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
             if (!NetRound(fall)) TideRound(fall);
@@ -574,8 +577,7 @@ namespace Heroes.Presentation
             Busy();
             blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            if (S != null && OneBrightBlast) MatchLook(e);
-            else Link(() => BoardLook.Match(this, e));
+            Burst(e, cells, () => { if (S != null && OneBrightBlast) MatchLook(e); else Link(() => BoardLook.Match(this, e)); });
         }
         public void Blast(GameEvent e)
         {

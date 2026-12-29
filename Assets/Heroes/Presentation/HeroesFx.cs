@@ -572,13 +572,13 @@ namespace Heroes.Presentation
         /// hero, bigger for a bigger match. It was one flat line with a dot on its end for every gem. Returns the real time it
         /// lands.
         /// </summary>
-        float MatchOrbs(MatchInfo m)
+        float MatchOrbs(MatchInfo m, float wait = 0)
         {
             var tk = Tuning<HeroesFxTuning>.I;
             if (S == null || !tk.orbViaCard || m.pts == null || m.pts.Length == 0 || m.slot < 0 || m.slot >= 5) return -1;
             var col = m.alive ? HeroesPalette.Glow(m.c) : tk.orbDeadColour;
             var to = Card(m.slot) + tk.orbCardOffset; if (m.alive && MatchTip(m.slot, HeroPose.Windup, out var tip)) to = tip;
-            float d0 = tk.orbDelay, fly = tk.orbToCard;
+            float d0 = tk.orbDelay + wait, fly = Mathf.Max(Mathf.Min(tk.orbToCard, Tuning<BoardFxTuning>.I.orbLeast), tk.orbToCard - wait);   // it leaves with the burst and lands when it always did
             HeroShot(m.at, to, m.c, col, m.alive, fly, m.n >= 5 ? tk.shotSize.z : m.n == 4 ? tk.shotSize.y : tk.shotSize.x, Mathf.Clamp(m.n - 1, 2, tk.shotBitsMax), 0, d0, null);
             float land = d0 + fly; int slot = m.slot, n = m.n; bool alive = m.alive;
             S.After(land, () => { if (alive) CardPulse(slot, n, col); else Fx.Glow(FxLayer.Impact, to, col, tk.pulseGlowSize.x, tk.pulseGlowLife, tk.pulseGlowBright); }, true);
@@ -697,10 +697,12 @@ namespace Heroes.Presentation
                         Vector2 at = Vector2.zero; if (cells != null && cells.Count > 0) { foreach (var j in cells) at += Cell(j); at /= cells.Count; }
                         var pts = new Vector2[cells != null ? cells.Count : 0]; for (int i = 0; i < pts.Length; i++) pts[i] = Cell(cells[i]);
                         var mi = new MatchInfo { c = c, n = Mathf.Max(e.Int("n"), pts.Length), slot = e.Int("slot"), at = at, pts = pts, alive = !e.Has("alive") || e.Bool("alive") || e.Bool("wounded"), cardAt = -1 };
-                        mi.cardAt = MatchOrbs(mi);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
+                        float burst = Board.BurstWait(e);   // the first match of a swap waits for the swapped gem to arrive
+                        mi.cardAt = MatchOrbs(mi, burst);   // the gem-to-card leg flies for every match, a downed hero's too (grey)
                         matchesThisFrame.Add(mi); Abilities.BarkPlates.Match(cells);
                         Board.Match(e);
-                        HeroesAudio.Match(mi.n, Mathf.Max(1, e.Int("chain")), HeroesAudio.PanFor((at.x - 140) / 800f)); Haptics.Match(mi.n, Mathf.Max(1, e.Int("chain")));
+                        int link = Mathf.Max(1, e.Int("chain")); float pan = HeroesAudio.PanFor((at.x - 140) / 800f);
+                        S.After(burst, () => { HeroesAudio.Match(mi.n, link, pan); Haptics.Match(mi.n, link); }, true);
                         break;
                     }
                 case "blast": if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;

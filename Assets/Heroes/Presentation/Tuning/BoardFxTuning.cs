@@ -33,6 +33,14 @@ namespace Heroes.Presentation
         [Header("The gem under the finger")]
         [Tooltip("How much a touched or picked gem grows (0.1 = 10%), and seconds to get there.")] public float liftScale = 0.1f, liftTime = 0.045f;
 
+        [Header("The swapped gem arrives, then the match bursts")]
+        [Tooltip("Seconds the burst of a plain swap's match waits for the swapped gem to reach its cell (the slide gets there after about 45% of swapTime). The rules do not wait: the fall must still land inside their 0.33 s step, so it is cut short when it would not fit. 0 = burst at once. Fast effects shorten it.")] public float arrive = 0.07f;
+        [Tooltip("Share of that with Fast effects.")] public float arriveFast = 0.6f;
+        [Tooltip("Spare seconds kept between the last landing and the next rules step.")] public float landSpare = 0.02f;
+        [Tooltip("Shortest flight of a match's light to its hero, seconds. It leaves with the burst and still lands when it always did.")] public float orbLeast = 0.15f;
+        [Tooltip("A match pushes the gems beside it away: canvas pixels for a match of 3, 4, 5 and more. Reduced motion: none.")] public Vector3 push = new Vector3(9, 13, 17);
+        [Tooltip("Seconds of that push, out and back, and the share of it spent going out.")] public Vector2 pushTime = new Vector2(0.18f, 0.25f);
+
         [Header("Idle hint (feel pass): the gems of a legal move shimmer after a pause")]
         [Tooltip("Idle seconds with the board free before the hint shows; 0 turns it off.")] public float hintDelay = 5f;
         [Tooltip("Seconds per shimmer: a soft swell in the first half, a rest in the second.")] public float hintPeriod = 1.3f;
