@@ -78,7 +78,7 @@ namespace Heroes.Presentation
         public int AimDrawn => aimGlow.Count;
 
         /// <summary>The cell whose tile would cover the gem sliding into it (cells draw in order), or -1.</summary>
-        public int AimUnder => aimA < 0 ? -1 : Mathf.Max(aimA, aimB);
+        public int AimUnder => aimA < 0 ? SlideUnder() : Mathf.Max(aimA, aimB);
 
         /// <summary>The finger pulled back or the swap is done: the gems slide home.</summary>
         public void AimEnd() { aimTo = 0; ClearAimGlow(); }

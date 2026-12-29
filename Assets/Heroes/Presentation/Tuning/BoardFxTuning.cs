@@ -30,6 +30,9 @@ namespace Heroes.Presentation
         [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
         [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
 
+        [Header("The gem under the finger")]
+        [Tooltip("How much a touched or picked gem grows (0.1 = 10%), and seconds to get there.")] public float liftScale = 0.1f, liftTime = 0.045f;
+
         [Header("Idle hint (feel pass): the gems of a legal move shimmer after a pause")]
         [Tooltip("Idle seconds with the board free before the hint shows; 0 turns it off.")] public float hintDelay = 5f;
         [Tooltip("Seconds per shimmer: a soft swell in the first half, a rest in the second.")] public float hintPeriod = 1.3f;

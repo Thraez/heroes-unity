@@ -40,7 +40,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
-            ClearHint(); idleT = 0; ResetAim(); ResetReach();
+            ClearHint(); idleT = 0; ResetAim(); ResetReach(); ResetMove();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
             ClearNextLight();
@@ -211,7 +211,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s * NextGemScale(j) * TideScale(j) * NetScale(j);
+            return s * LiftScale(j) * NextGemScale(j) * TideScale(j) * NetScale(j);
         }
 
         public void Tick(float dt)
@@ -236,6 +236,7 @@ namespace Heroes.Presentation
                 if (slamT[j] < 99) slamT[j] += dt;
             }
             LeaveTick();
+            MoveTick(dt);
             AimTick(dt);
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
@@ -418,6 +419,7 @@ namespace Heroes.Presentation
             float left = 1 - TakeAim(a, b);   // a held swap has slid there already: only the rest of the way is left
             swapFrom[a] = (HeroesFx.Cell(b) - HeroesFx.Cell(a)) * left; swapT[a] = 0;
             swapFrom[b] = (HeroesFx.Cell(a) - HeroesFx.Cell(b)) * left; swapT[b] = 0;
+            SlideStart(a, b);
         }
 
         /// <summary>
