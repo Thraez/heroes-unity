@@ -37,7 +37,7 @@ Rules for it:
 ## Chapter 2: the rest of the normal game
 
 Chapter 1 teaches the board, casts, the counter, roots and the ice wall. The normal game has more that nothing explains today. Chapter 2
-brings these in one at a time. Names and health are first guesses for the bots to correct.
+brings these in one at a time. The names and the bots' numbers are at the end.
 
 | Fight | What is new | Boss |
 |---|---|---|
@@ -45,7 +45,7 @@ brings these in one at a time. Names and health are first guesses for the bots t
 | 2 | The daze meter | Swarm |
 | 3 | The Warden's chill (held back in chapter 1) | Warden |
 | 4 | Team-up | Tyrant |
-| 5 | Boss pieces | Swarm |
+| 5 | Boss pieces. From here on every boss leaves its own | Swarm |
 | 6 | A contract: heals do half | Tyrant |
 | 7 | Two bosses in a row, with elements that pull the team two ways | Colossus, Swarm |
 | 8 | A contract: the boss acts sooner. Marked hard | Warden |
@@ -80,15 +80,19 @@ Bots say how often and how long, never whether it is fun.
 
 ## Screens
 
-- **Journey page.** The chapter page we have, with a way to turn to the other chapter (locked until the first is won, and it says so). A
-  small hero face on a fight that brings one: greyed until won. One line for the next star hero: "Brann joins at 28 stars. You have 14."
+- **Journey page.** The chapter page we have, with two tabs to turn between the chapters. Chapter 2 can be looked at while it is locked, and its
+  button says "Locked". A small hero face on a fight that brings one: greyed until won. One line with a bar for the next star hero: "Brann joins at
+  28 stars. You have 14." The card of the picked fight says who joins. With three or four bosses it shows their faces and "4 bosses", not the names.
 - **A hero joins.** After the results of the winning fight: the hero's painted splash, name, rarity, and the ability in one
   sentence. One button, "Add to team"; a quieter one, "Later". Cheer pose and the hero's own colour, on the "high" step of the loudness
   ladder, under 2 seconds before the button answers. A tap skips ahead. Reduced motion shows it still.
-- **Choose a hero.** The three side by side with ability and gem power, tap for more, then confirm.
-- **Results.** The main button stays "Next fight". When the next fight brings a hero, the line under it says who.
+- **Choose a hero.** The three side by side with ability and gem power. A tap shows health, attack and charge beside the hero whose place they
+  would take; only the button decides.
+- **Results.** The main button stays "Next fight". Over it a strip shows the way on: the won fight with a check, the next one lit, and the faces of
+  who can be won there. Under the strip one line says who came, what is next and who it brings. No strip after a loss or the last fight.
 - **Team page in the journey.** Only won heroes can be picked. The rest stand greyed with where they join, so the player has a
-  collection to fill. Text that says "Pick one of three" must match what is offered.
+  collection to fill. "Pick one of two" counts the won ones. "Thorne takes Moss's place." stands on the newcomer's own tab.
+- **Free play.** The same greyed heroes. A boss not beaten yet stays on the page, darkened, and names the fight to win.
 
 Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.
 
@@ -100,6 +104,12 @@ Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and o
 - A hero the player chose is seated at the confirm. Their page has one button, "Pick your team", and no "Later".
 - After fight 5 that is five taps from the results to the next board: Next fight, a hero, the confirm, Pick your team, Fight.
 - Resetting the journey takes the won heroes too, and the button says so. Free play with no boss beaten names the fight to win first.
+
+### The one line in a fight of chapter 2, checked in pictures
+
+Each line shows once, when its thing is there, with a ring round it: the boss's colour, the daze meter, an iced gem, two hero bars, a boss piece, a
+hurt hero, the box of the next attack. Two of them changed after the first look. The daze meter fills from the boss's weak colour too, not only from
+abilities, so the line says both. The ring for the team-up goes round two neighbours, because a ring over three heroes said "two bars".
 
 ## Out of scope
 
@@ -175,4 +185,5 @@ Other changes from the plan:
   longer speaks of charge.
 - Fight 1.5 has a new first board (16), which the bot wins with three stars. The old four still work with the Commons.
 - The names of chapter 2: The Weak Spot, Seeing Stars, First Frost, All Together, Hot Coals, Slow to Heal, Fire and Stone, No Time to Lose, Three in
-  a Row, The Whole Court. Its bosses only strike and sweep, as in chapter 1, because no line explains the other attacks.
+  a Row, The Whole Court. Its bosses only strike and sweep, as in chapter 1, and from fight 5 on leave their
+  board pieces, because no line explains the other attacks.
