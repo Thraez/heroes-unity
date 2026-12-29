@@ -67,6 +67,16 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(made + 1, g.made, "letting go swaps"); Assert.IsNull(hg.Held);
         }
 
+        /// <summary>A fingertip moves a few pixels in any tap. That picks the gem and does not swap it; the next tap beside it swaps.</summary>
+        [UnityTest]
+        public IEnumerator AWobblingTapPicksAndDoesNotSwap([Values(false, true)] bool held)
+        {
+            yield return Begin(); var g = FxCapture.Game.Game; SettingsStore.I.SetBool(HeroesSettings.SwapWorth, held);
+            var (j, d) = Best(g, w => w.Damage); int made = g.made; var wobble = By(d).normalized * 5;
+            var e = Press(j); e.position = e.pressPosition + wobble; Lift(e, j); yield return null; Assert.AreEqual(made, g.made, "a tap is no swipe");
+            e = Press(j + d); e.position = e.pressPosition + wobble; Lift(e, j + d); yield return null; Assert.AreEqual(made + 1, g.made, "tapped one, then the one beside it");
+        }
+
         [UnityTest]
         public IEnumerator AFlickSwapsAtOnce()
         {

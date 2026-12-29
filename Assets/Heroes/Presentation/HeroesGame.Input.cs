@@ -141,8 +141,8 @@ namespace Heroes.Presentation
             selected = i;
         }
 
-        /// <summary>How far a finger drags before the swap goes, screen px: a drag of a pixel is enough, so a swipe swaps at once.</summary>
-        const float SwipePx = 0.45f;
+        /// <summary>How far a finger drags before the swap goes, screen px: as soon as the event system calls it a drag. Less is the wobble of a tap, also when the finger lifts.</summary>
+        static float SwipePx => TouchGuard.Px(10f, Screen.dpi);
 
         /// <summary>The finger is on gem i (-1: on none). The gem lifts at once when it can move now.</summary>
         void ShowFinger(int i)
