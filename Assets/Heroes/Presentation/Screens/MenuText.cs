@@ -53,6 +53,7 @@ namespace Heroes.Presentation
             { "hightide", "Heals standing heroes #pow% and moves the bottom row to the top. A column with a frozen gem, a shell or a lock stays still." },
             { "doublestep", "For your next #moves moves you get an extra swap first. It needs a match and costs no move." },
             { "wall", "For the rest of this move and your next #moves, every gem you match gives the hero above it #pow shield, up to #cap per move." },
+            { "gate", "Breaks the column his gem stands in. The hero above gets #pow shield for each gem." },
             { "kiln", "After #moves{ move| moves}, hits for #hitx plus #restx for each blast that goes off meanwhile, up to #cap blasts. Fires early if that would finish the boss." },
             { "fathom", "Hits for #hitx, plus #restx for each Tide gem in the bottom #pow rows, then breaks those rows." },
             { "blossom", "Hits for #hitx. Your next #pow{ match| matches} of three each leave a blast." },

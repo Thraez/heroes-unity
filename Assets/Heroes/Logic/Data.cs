@@ -81,7 +81,7 @@ namespace Heroes.Logic
         // 15 Dec abilities, first batch (docs/abilities-new.md): Lio feed, Wren shatter, Mirel wash, Garro temper, Brann
         // rekindle, Oska without her heal. The old kinds stay in the rules; their numbers are in Presentation/Data/AbilitySets.cs
         // and Heroes > Data > Abilities switches the hero assets between the two sets.
-        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall, Pell castnet, Mirel hightide; 22 Dec, the Epics: Lio longshot, Quill reread, Orrin riposte. What they had before is in Former below.
+        // 21 Dec, final kits (docs/hero-roster.md): Vessa kiln, Thorne wall (gate since 29 Dec), Pell castnet, Mirel hightide; 22 Dec, the Epics: Lio longshot, Quill reread, Orrin riposte. What they had before is in Former below.
         // 15 Dec ramp round (docs/abilities-new.md "Ramp round"): Oska surge, Pyra stoke, Mirel swell, Lio bloom. The kinds
         // they had before (nukex, burn, wash, feed) stay in the rules and in AbilitySets, and the Lab can pick any of them.
         // 15 Dec, owner's pick: Wren banishes her own colour (Eclipse, kind banish); her shatter is a Lab variant now.
@@ -102,7 +102,7 @@ namespace Heroes.Logic
             },
             new[] {
                 H("Moss Tender", 0, 160, 26, 9, S("Rally", "rally", 5, "Fills every other hero's bar by #pow%. Hits for #hitx.", pow: 0.3)),
-                H("Thorne Mossback", 1, 185, 26, 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
+                H("Thorne Mossback", 1, 185, 26, 10, S("Gate Slam", "gate", 6, "Hits for #hitx and breaks the column his gem stands in. The hero above it gets #pow shield for each gem. While his gem is off the board, it is the column under his card.", pow: 15)),
                 H("Lio Briarshot", 2, 115, 34, 11, S("Longshot", "longshot", 6, "Hits for #hitx. Your next #pow{ line| lines} of three or four made by your swap each grow by one gem, if a plain gem sits at an end.", pow: 2)),
                 H("Linnea Firstbloom", 3, 135, 32, 11, S("Full Bloom", "blossom", 8, "Hits for #hitx. Your next #pow{ match| matches} of three each leave a blast.", pow: 3)),
             },
@@ -402,7 +402,7 @@ namespace Heroes.Logic
         // Elements: ElBeats[a] = the colour a beats. Sun and Dusk beat each other, so both ways are x1.5.
         public static readonly int[] ElBeats = { 2, 0, 1, 4, 3 };
         public static double ElMul(int hc, int bc) => ElBeats[hc] == bc ? 1.5 : ElBeats[bc] == hc ? 0.75 : 1;
-        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "riposte", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall", "hightide" };
+        static readonly HashSet<string> AmtPow = new HashSet<string> { "selfshield", "riposte", "bash", "shield", "burn", "nukex", "lastx", "healx", "siphon", "surge", "stoke", "swell", "castnet", "wall", "gate", "hightide" };
         public static bool IsAmtPow(string kind) => AmtPow.Contains(kind);
         // The new abilities that change the board. With the Lab switch 'boardonly' they skip their own boss hit.
         public static bool IsBoardKind(string kind) => kind == "feed" || kind == "bloom" || kind == "shatter" || kind == "banish" || kind == "wash" || kind == "temper";

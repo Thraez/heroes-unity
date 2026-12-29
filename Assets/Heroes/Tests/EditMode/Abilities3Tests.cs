@@ -123,14 +123,14 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void LivingWallShieldsTheHeroOverEachMatchedGem()
         {
-            var g = New(); Set(g, Still); Cast(g, 2); Settle(g); Set(g, Still);
+            var g = New(); g.team[2].Sp = AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Clone(); Set(g, Still); Cast(g, 2); Settle(g); Set(g, Still);
             double Wall(int s) => g.team[s].ShSrc.Where(x => x.Key == "wall").Sum(x => x.Val);
             Rules.SwapGems(g, PlayA, PlayB); var ev = Step(g);
             CollectionAssert.AreEqual(new[] { 12, 12, 12, 0, 0 }, Enumerable.Range(0, 5).Select(Wall)); CollectionAssert.AreEqual(new[] { 0, 1, 2 }, ev.First(e => e.T == "ramp").Ints("to"));
             ev = Settle(g); for (int s = 0; s < 5; s++) Assert.LessOrEqual(Wall(s), 36, "36 a hero a move");
             Assert.AreEqual(1, g.ramps.Count); PlayAny(g); Settle(g); Assert.AreEqual(0, g.ramps.Count, "two moves");
             // three in one column is the whole 36, and the fallen get none
-            g = New(); Set(g, Still); Cast(g, 2); Settle(g); Set(g, new[] { "01230", "14302", "34020", "10423", "02310" }); Rules.SwapGems(g, 16, 17); Step(g); Assert.AreEqual(36, Wall(1));
+            g = New(); g.team[2].Sp = AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Clone(); Set(g, Still); Cast(g, 2); Settle(g); Set(g, new[] { "01230", "14302", "34020", "10423", "02310" }); Rules.SwapGems(g, 16, 17); Step(g); Assert.AreEqual(36, Wall(1));
         }
 
         [Test]
@@ -264,7 +264,7 @@ namespace Heroes.Tests.EditMode
                         };
                         bot.Run(seed * 7919, new[] { TeamPick.Pair(0, 1), TeamPick.Pair(1, seed == 2 ? 2 : 0), TeamPick.Pair(2, grove), TeamPick.Pair(3, 1), TeamPick.Pair(4, seed == 3 ? 2 : 3) });
                     }
-                    Assert.IsTrue(seen.Contains("kiln"), $"no kiln: lab {lab}, grove {grove}"); Assert.IsTrue(seen.Contains(grove == 1 ? "wall" : "longshot"), $"no grove cast: lab {lab}, grove {grove}");
+                    Assert.IsTrue(seen.Contains("kiln"), $"no kiln: lab {lab}, grove {grove}"); Assert.IsTrue(seen.Contains(grove == 1 ? "gate" : "longshot"), $"no grove cast: lab {lab}, grove {grove}");
                 }
         }
     }

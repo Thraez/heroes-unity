@@ -63,6 +63,12 @@ namespace Heroes.Presentation
         public static readonly Entry[] Former = { F("Vessa Coalheart"), F("Thorne Mossback"), F("Pell Shoreling"), F("Mirel Tidecall"), F("Sola Brightstep"), F("Lio Briarshot"), F("Quill Marrow"), F("Orrin Stonevow") };
         static Entry F(string hero) { var f = Data.FormerOf(hero); return new Entry(hero, f.Need, f.Sp); }
 
+        /// <summary>Defaults that went back to the Lab after 21 Dec. A log written since then carries its defaults itself (PlayRecorder), so Data.Former needs no line for them.</summary>
+        public static readonly Entry[] Later =
+        {
+            new Entry("Thorne Mossback", 10, S("Living Wall", "wall", 6, "Hits for #hitx. For the rest of this move and your next #moves, every gem you match gives #pow shield to the standing hero above it, up to #cap per hero per move.", pow: 12, moves: 2, cap: 36)),
+        };
+
         /// <summary>One ability a hero can be given for a fight in place of its data (the Lab's ability switch).</summary>
         public sealed class Variant
         {
@@ -89,7 +95,8 @@ namespace Heroes.Presentation
             { "Pyra Flint", new[] { new Variant("burn", "A burn that does not grow", In(Old, "Pyra Flint")) } },
             { "Dawn Kestrel", new[] { new Variant("sunspot", "Match the middle to delay the boss", In(Batch2, "Dawn Kestrel")) } },
             { "Pell Shoreling", new[] { new Variant("siphon", "Siphon: heals from the hit", In(Former, "Pell Shoreling")) } },
-            { "Thorne Mossback", new[] { new Variant("shield", "Bark Ward: a shield for everyone", In(Former, "Thorne Mossback")) } },
+            // "livingwall", not "wall": saves from when it was a Lab choice hold "wall", and those now mean the default, Gate Slam
+            { "Thorne Mossback", new[] { new Variant("livingwall", "Living Wall: matches shield", In(Later, "Thorne Mossback")), new Variant("shield", "Bark Ward: a shield for everyone", In(Former, "Thorne Mossback")) } },
             { "Vessa Coalheart", new[] { new Variant("nuke", "Kiln Burst: one hit at once", In(Former, "Vessa Coalheart")) } },
             { "Sola Brightstep", new[] { new Variant("frenzy", "Quickstep: a six second rush", In(Former, "Sola Brightstep")) } },
             { "Quill Marrow", new[] { new Variant("stash", "Stash: keeps a Dusk gem for later", In(Former, "Quill Marrow")) } },
@@ -124,6 +131,7 @@ namespace Heroes.Presentation
             foreach (var e in Batch1) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Batch2) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
             foreach (var e in Former) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
+            foreach (var e in Later) if (seen.Add(e.sp.Kind)) yield return e.sp.Kind;
         }
 
         /// <summary>A hero and an ability for an old-set kind, for the Lab preview. False when no old hero had the kind.</summary>
@@ -133,6 +141,7 @@ namespace Heroes.Presentation
             foreach (var e in Old) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Batch2) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             foreach (var e in Former) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
+            foreach (var e in Later) if (e.sp.Kind == kind) { hero = e.hero; sp = e.sp.Clone(); return true; }
             hero = null; sp = null; return false;
         }
     }

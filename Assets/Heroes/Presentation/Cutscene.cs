@@ -292,7 +292,7 @@ namespace Heroes.Presentation
         // preview queue (HTML CDQ): kinds waiting to play one after another
         readonly Queue<string> queue = new Queue<string>();
         /// <summary>Kinds PreviewAll plays: every hero kind in the HTML's order, the boss-only kinds, then the finisher.</summary>
-        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "riposte", "countdown", "fathom", "blossom", "bash", "sunspot", "castnet", "wall", "kiln", "longshot", "reread", "hightide", "doublestep", "finisher" };
+        public static readonly string[] AllKinds = { "strike", "sweep", "nuke", "nukex", "lastx", "burn", "hex", "stun", "ban", "convert", "open", "piece", "siphon", "shield", "selfshield", "healx", "rally", "revive", "frenzy", "forge", "stash", "feed", "shatter", "wash", "temper", "rekindle", "surge", "stoke", "swell", "bloom", "banish", "riposte", "countdown", "fathom", "blossom", "bash", "sunspot", "castnet", "wall", "gate", "kiln", "longshot", "reread", "hightide", "doublestep", "finisher" };
 
         // ------------------------------------------------------------------ rules hold (HTML cdSync, cdHold, cdTick, cdTime)
 
@@ -1048,7 +1048,7 @@ namespace Heroes.Presentation
             { "surge", "Builds with every Tide gem you match" }, { "stoke", "Burns longer as you match Ember" },
             { "swell", "Heals more with every Tide gem" }, { "bloom", "Turns a colour into an ally's colour" },
             { "banish", "Shatters her own colour and stops it falling" }, { "riposte", "Gives back what he blocked" }, { "countdown", "The hardest hit lands again" }, { "fathom", "Drags the bottom rows into the deep" }, { "blossom", "Matches of three leave blasts" }, { "bash", "Hits with the shield he kept" }, { "sunspot", "Lights the middle gem" },
-            { "castnet", "Sinks the Tide gems and heals" }, { "wall", "Matches shield the hero above" }, { "kiln", "Gathers heat, then one huge hit" },
+            { "castnet", "Sinks the Tide gems and heals" }, { "wall", "Matches shield the hero above" }, { "gate", "Breaks his column, shields the hero above" }, { "kiln", "Gathers heat, then one huge hit" },
             { "longshot", "Your next matches grow by one" }, { "reread", "Repeats an ally's ability" }, { "hightide", "The bottom row comes round to the top" },
             { "doublestep", "An extra swap in each move" },
         };

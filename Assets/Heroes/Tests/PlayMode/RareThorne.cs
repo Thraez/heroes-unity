@@ -39,7 +39,7 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: lab, team: new[] { 1, 1, 1, 1, 1 });
             Time.captureFramerate = Fps; FxStage.I.feel.reducedMotion = calm; CutsceneDirector.FastOverride = fast; UnityEngine.Random.InitState(11);
-            var g = FxCapture.Game.Game; Assert.AreEqual("wall", g.team[Slot].Sp.Kind); yield return Free(g); yield return FxCapture.Frames(20);
+            var g = FxCapture.Game.Game; g.team[Slot].Sp = AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Clone();   // Living Wall, his ability before Gate Slam, still a choice in the Lab yield return Free(g); yield return FxCapture.Frames(20);
         }
 
         int n; string clip;

@@ -862,6 +862,8 @@ namespace Heroes.Logic
             var m = g.sun; if (m == null) return;
             g.sun = null; Ev(g, E("sunspot").Add("op", "end").Add("cell", m.Cell).Add("slot", m.Slot));
         }
+        /// <summary>The column Gate Slam would break now: the one this hero's gem stands in, or the one under its card while the gem is off the board.</summary>
+        public static int GateColumn(Game g, int slot) { int j = HeroCell(g, slot); return j >= 0 ? j % Gemc : slot; }
         static Ramp StartRamp(Game g, Hero h, SpDef s)
         {
             // one ramp per hero and kind: a recast lands the wave already rolling (surge) or replaces the tide (swell)
@@ -918,6 +920,18 @@ namespace Heroes.Logic
                 // Living Wall (Thorne): for his next Moves moves, and what is left of this one, every matched gem gives Pow shield
                 // to the hero over its column, at most Cap per hero per move (WallMatch).
                 var r = StartRamp(g, h, s); info.Add("cap", r.Cap).Add("moves", r.Moves);
+            }
+            else if (s.Kind == "gate")
+            {
+                // Gate Slam (Thorne): the column his own gem stands in breaks in the next resolve step as if a blast took it (fathom): specials
+                // there go off, ice breaks, shells stay. The standing hero above gets Pow shield for each gem in it, on top of what is
+                // left of the last slam. With his gem off the board (before his first cast too) it is the column under his card.
+                int own = HeroCell(g, h.Slot), col = GateColumn(g, h.Slot); var cells = new List<int>();
+                for (int j = col; j < g.gems.Length; j += Gemc) if (!Shelled(g, j) && !g.prime[j]) cells.Add(j);
+                var up = g.team[col]; double sh = up.Hp > 0 ? s.Pow * cells.Count : 0; const string src = "gate";
+                if (sh > 0) { var was = up.ShSrc.Find(e => e.Key == src); AddShield(up, src, (was != null ? was.Val : 0) + sh); log.Sh[col] = sh; }
+                info.Add("col", col).Add("cells", cells).Add("n", cells.Count).Add("own", own).Add("to", sh > 0 ? col : -1).Add("sh", sh);
+                if (cells.Count > 0) AddPop(g, new Pop { At = own >= 0 ? own : (g.GR / 2) * Gemc + col, Kind = 8, K = h.C, N = col });
             }
             else if (s.Kind == "doublestep")
             {
@@ -1548,6 +1562,7 @@ namespace Heroes.Logic
                 {
                     var cells = new List<int>();
                     if (pop.Kind == 6) { for (int r = Math.Max(0, g.GR - pop.N); r < g.GR; r++) for (int c = 0; c < Gemc; c++) cells.Add(r * Gemc + c); }
+                    else if (pop.Kind == 8) { for (int i = pop.N; i < G.Length; i += Gemc) cells.Add(i); }
                     else if (pop.Kind == 1) { for (int i = 0; i < G.Length; i++) if (i / Gemc == pop.At / Gemc || i % Gemc == pop.At % Gemc) cells.Add(i); KilnBlast(g); }
                     else if (pop.Kind == 7) cells.AddRange(pop.Plain ? pop.Cells.Where(i => Breakable(g, i)) : pop.Cells);
                     else { for (int i = 0; i < G.Length; i++) if (G[i] == pop.K) cells.Add(i); }

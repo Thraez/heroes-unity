@@ -132,7 +132,7 @@ namespace Heroes.Presentation
             {
                 case "nuke": case "kiln": return vessa; case "countdown": return tamsin; case "stoke": case "burn": return pyra; case "rekindle": case "revive": return brann;
                 case "swell": case "healx": case "hightide": return mirel; case "fathom": return halda; case "siphon": case "castnet": return pell; case "surge": case "nukex": return oska;
-                case "shield": case "wall": return thorne; case "bloom": case "convert": case "feed": return lio; case "longshot": return lioThorns; case "blossom": return linnea; case "rally": return moss;
+                case "shield": case "wall": case "gate": return thorne; case "bloom": case "convert": case "feed": return lio; case "longshot": return lioThorns; case "blossom": return linnea; case "rally": return moss;
                 case "stun": case "sunspot": return dawn; case "temper": case "forge": return garro; case "selfshield": case "riposte": return orrin; case "frenzy": case "doublestep": return sola;
                 case "banish": return wren; case "lastx": return ione; case "hex": return vey; case "stash": case "reread": return quill;
                 default: return none;
