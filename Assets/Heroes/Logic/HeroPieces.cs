@@ -576,11 +576,12 @@ namespace Heroes.Logic
             if (due >= 0) { g.hpIn[due] = 0; g.hpq.Remove(due); }
             return due;
         }
-        // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it; every other piece waits for an open column.
+        // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it, unless
+        // that colour is banned from falling (the hero stays queued, and still counts as hidden); every other piece waits for an open column.
         static int PieceDueIn(Game g, int col)
         {
             if (!BehindCurtain(g, col)) return PieceDue(g);
-            foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
+            foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0 && !(g.ban != null && g.team[s].C == g.ban.C)) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
             return -1;
         }
     }

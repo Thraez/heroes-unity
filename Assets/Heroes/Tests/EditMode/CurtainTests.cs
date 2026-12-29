@@ -90,6 +90,20 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(ev.Where(e => e.T == "hurt").All(e => System.Math.Abs(e.Num("d") + e.Num("blocked") - 1000 * Data.CurtainHit) < 1)); Assert.AreEqual(0, g.boss.Curtain, "the curtains are gone");
         }
 
+        [Test]
+        public void ABannedHeroDoesNotFallBackInBehindACurtain()
+        {
+            var due = typeof(Rules).GetMethod("PieceDueIn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); int fell = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var g = Charging("curtain", Tyrant, seed); int j = Enumerable.Range(0, 25).First(i => Rules.HeroAt(g, i) >= 0 && Shut(g, i)), s = g.hpc[j];
+                g.hpc[j] = -1; g.hpq.Add(s); g.hpIn[s] = 0; g.ban = new Ban { C = g.team[s].C, Left = 1 };
+                Assert.AreEqual(-1, due.Invoke(null, new object[] { g, j % 5 }), "the ban holds behind the curtain too"); CollectionAssert.Contains(g.hpq, s); Assert.IsTrue(Has(g, s), "still in the dark");
+                g.ban = null; if (s.Equals(due.Invoke(null, new object[] { g, j % 5 }))) fell++; CollectionAssert.DoesNotContain(g.hpq, s, "the first gem after the ban brings the hero back");
+            }
+            Assert.AreEqual(20, fell);
+        }
+
         // A neighbour of a hidden hero who is not hidden himself: (hidden, open).
         static (int, int) Pair(Game g) { for (int s = 0; s < 4; s++) if (Has(g, s) != Has(g, s + 1)) return Has(g, s) ? (s, s + 1) : (s + 1, s); return (-1, -1); }
 
