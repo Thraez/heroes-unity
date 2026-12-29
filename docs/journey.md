@@ -165,6 +165,9 @@ where that still matters. "Any" is a random hero they have in each colour. Run i
 
 The three numbers in a "Dearest" cell are for Vessa, Thorne and Wren as the first choice, in that order.
 
+29 December, `ChapterReport` in Unity, all 20 fights with 200 a row: the Commons rows are the same to the point, and no other row differs by more than
+the luck of 200 fights (the largest gap is "Any" in 1.6, 96% against 93%). It also played the hard fights on Easier: 86% in 1.10, 76% in 2.8 and 2.10.
+
 Where the targets are missed, and why:
 - Fights 1.6 to 1.8 go one or two points over 98% with Wren, and 1.6 one point with Vessa. Harder numbers would take the Commons or Thorne's
   team under the target.
