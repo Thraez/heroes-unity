@@ -200,3 +200,4 @@ part. Its results are kept apart from the play notes, so they do not colour how 
    the same rule under more pressure, not a new one.
 3. How long may the player go without control, counting the chain, the casts and the boss together?
 4. Why fight the same boss again tomorrow? Different teams should play differently enough to be a reason.
+   Tried since 29 December with Today's fight: one boss and five given heroes a day.

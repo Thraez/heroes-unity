@@ -142,10 +142,10 @@ namespace Heroes.Presentation
             UiKit.Clear(stats); UiParts.StatTile(stats, "Health", MenuText.Count(h.Hp)); UiParts.StatTile(stats, "Attack", MenuText.Count(h.Atk)); UiParts.StatTile(stats, "Charge", UiTheme.Fmt(h.Need));
             bool labPick = !Plain && AbilitySets.VariantOf(h.Name, Store.GetString(HeroesSettings.AbilityKey(h.Name))) != null; ability.text = HeroWords.Ability(h, c, labPick);
             UiKit.Clear(gem); var p = Plain ? Data.PiecePowerOf(h.Name) : Store.GetBool("heropieces") ? AbilityChoices.PieceOf(h.Name, Store) : null; gem.gameObject.SetActive(p != null); if (p != null) HeroWords.Gem(gem, h.Name, p, c, k.heroStar * 1.6f, k.bodyFont);
-            choices.SetActive(ChoiceKeys(h.Name).Count > 0);
+            bool given = app.DailyPage.Visible; choices.SetActive(!given && ChoiceKeys(h.Name).Count > 0);   // no choice and no team counts in the fight of the day
             bool any = app.FreePickOn, on = won && (any ? app.IsInFreeTeam(c, i) : app.PickTeam[c] == i);
-            team.SetActive(won && !any); team.Interactable = !on; team.SetLabel(on ? "On your Free play team" : "Put in Free play team");
-            join.gameObject.SetActive(!won || any); join.text = !won ? app.Progress.WhereJoins(HeroArtLibrary.Slug(h.Name)) : on ? "On your Free play team" : "Pick them on the team page";
+            team.SetActive(won && !any && !given); team.Interactable = !on; team.SetLabel(on ? "On your Free play team" : "Put in Free play team");
+            join.gameObject.SetActive(!won || any && !given); join.text = !won ? app.Progress.WhereJoins(HeroArtLibrary.Slug(h.Name)) : on ? "On your Free play team" : "Pick them on the team page";
             LayoutRebuilder.ForceRebuildLayoutImmediate(words); Apply();
         }
 

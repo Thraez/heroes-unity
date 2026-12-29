@@ -509,3 +509,25 @@ filmed and got one of three answers. Films: `SparkClips` (PlayMode category `Spa
 - Numbers are the `...Settle` fields in `BoardLookTuning`, `BoardFxTuning`, `HeroesFxTuning` and `ElementFxTuning`; the casts and bosses keep theirs in the call.
 
 **Drop a part if** the board gets restless in a long chain: raise `fourSettle` and `fiveSettle`, and the sparks stay closer.
+
+## Today's fight (29 December 2026)
+
+The daily was one small button that started a run of three without a word and remembered nothing. Now every date is one boss with his own board
+rule and five given heroes, the same on every phone, and it has a page of its own. It answers "why fight the same boss again tomorrow" with
+another team, and it is the first place to try a hero you have not won.
+
+| Part | What it does |
+|---|---|
+| Page | The date, the boss with his question, the best of today, the five heroes with what they do (a tap opens their page), Fight. A hero to come says "Not yours yet" |
+| Way in | A slim card with the boss's face: beside the star line of the journey, and above the bosses in Free play, from the fight on where the journey lets you pick a team (chapter 1, fight 6) |
+| After the fight | Compared with the best of today, then again or back to the page. No journey stars, no heroes, no Free play bests or feats |
+| Midnight | A fight counts for the day it was started on. Every page turns to the new fight by itself |
+
+- **What decides it:** the date and `DailyTuning`, nothing the player has set (`Data/DailyRecipe.cs`). Two days running share neither the boss nor a hero:
+  every other day rolls freely and the days between avoid both neighbours. Team power is 10 to 14. The board is the same on every try, on purpose.
+- **What is kept:** the best of one day (`heroes.daily`), nothing older. No streak, no reward, no countdown, nothing lost for a day missed.
+- **Phones with different versions** get different fights once a new hero is offered or `DailyTuning` changes.
+- **Bots,** 60 dates from 30 December, 40 boards each: 89% won in 26 moves, 57 of 60 days at 65% or more. The numbers of the bosses for this fight
+  alone are in `DailyTuning.bosses` (`dmg` is the dial). `dotnet jb.dll 40 daily 2026-12-30 60` in `Tools/journeybots` runs it again.
+
+**Drop it if** nobody opens it a second day, or the card on the journey page pulls new players off the path: then keep the one in Free play only.

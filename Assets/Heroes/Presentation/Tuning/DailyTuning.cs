@@ -32,7 +32,7 @@ namespace Heroes.Presentation
         public float gap = 14;
         [Tooltip("Height of the boss card, and the share of its width the painting takes.")] public float bossCard = 470;
         public float bossPicture = 0.66f;
-        [Tooltip("Width of the words on the boss card.")] public float bossWords = 600;
+        [Tooltip("Width of the words on the boss card.")] public float bossWords = 520;
         [Tooltip("Height of a hero's card, and the width of the painting on it.")] public float heroCard = 240;
         public float heroPicture = 240;
 

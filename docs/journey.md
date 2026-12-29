@@ -71,7 +71,8 @@ Bots say how often and how long, never whether it is fun.
 ## Free play and people who already play
 
 - Free play offers the heroes the player has won, and the bosses they have beaten in the journey.
-- The daily fight keeps its fixed team, whoever is in it. That is a way to try a hero you do not own.
+- Today's fight has a given team, whoever is in it. That is a way to try a hero you do not own. It opens with the first fight of the journey
+  that lets the player pick a team (`docs/iteration-plan.md`, "Today's fight").
 - New Lab switch "Everything open" (`allopen`): every hero and boss in Free play. A device that has played before this version gets
   it on, once. A new install has it off. The journey itself always uses only heroes won there.
 - The old saves stay readable: stars from the first chapter count, and heroes for fights already won join at the first start. The choice
