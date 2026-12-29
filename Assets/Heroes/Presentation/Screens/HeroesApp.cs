@@ -559,11 +559,13 @@ namespace Heroes.Presentation
         void OpenChapterTeam(int i, bool easier)
         {
             if (seatedColour >= 0) { InspectHero(seatedColour, Progress.Team[seatedColour]); seatedColour = -1; }   // the newcomer's card is the one in view
-            PlayLog.Note("chapterTeam"); chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
+            PlayLog.Note("chapterTeam"); if (chapterPick < 0) freePlayTeam = PickTeam; chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
         }
 
         // The chapter keeps its own team, so picking one there leaves the player's normal team alone.
-        void LeaveChapterPick() { if (chapterPick < 0) return; chapterPick = -1; LoadTeam(); }
+        // It is put back here, since a saved Free picks team says nothing about the one-hero-per-colour one.
+        int[] freePlayTeam;
+        void LeaveChapterPick() { if (chapterPick < 0) return; chapterPick = -1; PickTeam = freePlayTeam; LoadTeam(); }
 
         /// <summary>Starts a chapter fight now with the team saved for it.</summary>
         public void StartChapterFight(int i, bool easier)
@@ -651,6 +653,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void ResetEverything()
         {
+            LeaveChapterPick();
             Store.ResetAll(); TutorialGate.ResetFirstRun(); forgotten = true;
             PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
             LoadTeam();

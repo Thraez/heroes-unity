@@ -130,6 +130,16 @@ namespace Heroes.Tests.PlayMode
             app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Assert.AreEqual(3, app.Progress.Stars, "one tap keeps the stars"); Press(app, "ResetChapter"); Assert.AreEqual(0, app.Progress.Stars);
         }
 
+        /// <summary>Free picks save a team of pairs. The one-hero-per-colour team beside it is not the journey's.</summary>
+        [UnityTest, Category("Menus"), Category("Quick")]
+        public IEnumerator TheJourneysTeamPageLeavesTheOtherFreePlayTeamAlone()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); app.OpenBossSelect(); app.OpenTeamPick(); app.Store.SetBool("freepick", false); yield return FxCapture.Frames(2);
+            app.PickTeam = new[] { 0, 0, 0, 0, 0 }; app.Store.SetBool("freepick", true); app.TapHero(0, 0); yield return FxCapture.Frames(2); Assert.IsTrue(app.Store.Team[0].IsPair, "setup: pairs are saved"); var was = (int[])app.PickTeam.Clone();
+            app.PlayChapter(7); yield return FxCapture.Frames(3); Assert.IsNotNull(app.ChapterPickFor); app.PickTeam = new[] { 1, 1, 1, 1, 1 }; app.OpenBossSelect(); app.Store.SetBool("freepick", false); yield return FxCapture.Frames(2);
+            CollectionAssert.AreEqual(was, app.CurrentTeam().Select(t => t.Pick).ToArray());
+        }
+
         /// <summary>A fight that was paused while the journey was reset can be won, but gives nothing to the new journey.</summary>
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator AFightFromBeforeAResetWritesNothing()
