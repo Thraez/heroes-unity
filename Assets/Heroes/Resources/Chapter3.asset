@@ -208,8 +208,7 @@ MonoBehaviour:
         - silence
         - drain
         rule: curtain
-      ask: The Veil Tyrant hides your heroes in the dark. Pull them out to stop Void
-        Verdict.
+      ask: The Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.
       twist: Drains every bar
       contract: 
     wayOrder: 0
@@ -317,8 +316,7 @@ MonoBehaviour:
         - drain
         - strike
         rule: curtain
-      ask: The Veil Tyrant hides your heroes in the dark. Pull them out to stop Void
-        Verdict.
+      ask: The Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.
       twist: Acts a move sooner
       contract: sooner
     wayOrder: 0
