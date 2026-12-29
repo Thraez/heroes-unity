@@ -31,7 +31,7 @@ namespace Heroes.Logic.Bots
             o.res = C(g.res); if (o.res != null && g.res.Pops != null) o.res.Pops = g.res.Pops.Select(C).ToList();
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
-            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks);
+            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks); o.boss.Fires = L(g.boss.Fires);
             o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
@@ -159,6 +159,12 @@ namespace Heroes.Logic.Bots
             {
                 v += MegaCare * CounterStop * g.megaFizz; stop = MegaCare * CounterStop;
                 if (bs.Kind == "mega") { v += stop * (bs.Broken ? 1 : bs.Mdmg / bs.MegaNeed) - MegaStop * MegaCare * (bs.Broken ? 1 : Math.Min(1, bs.Mdmg / Math.Max(1, bs.MegaNeed))); if (Rules.WallUp(g) && Rules.LinePlays(g, bs.Wall) > 0) v += stop * 0.15; }
+            }
+            // Lab 'lure': every step nearer the water is worth its share of the stop. Stopped counts as with the wall.
+            if (Rules.LureOn(g.lab, bs.D))
+            {
+                v += MegaCare * CounterStop * g.megaFizz;
+                if (bs.Fires != null) v += MegaCare * (bs.Broken ? CounterStop - MegaStop : CounterStop * 0.8 * (1 - Rules.Steps(bs.Swarm, bs.Well) / (LureSteps + 1.0)));
             }
             v += 25 * Math.Min(4, bs.Timer);
             // Lab 'spread': an ember is worth the share of Wildfire it adds, on the same scale as a marked square (CounterStop for all
