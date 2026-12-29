@@ -86,7 +86,7 @@ namespace Heroes.Tests.PlayMode
             Win(app, 8); app.StartChapterFight(8, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-34-next-is-hard");
             app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, false); app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, false); FxCapture.Shot("chapter-35-hard-easier");
             app.StartChapterFight(9, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-36-last-won");
-            Win(app, 19); app.StartChapterFight(19, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-37-journey-won");
+            int end = app.Journey.Count - 1; Win(app, end); app.StartChapterFight(end, false); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("chapter-37-journey-won");
         }
     }
 }

@@ -55,12 +55,12 @@ namespace Heroes.Tests.EditMode
             }
         }
 
-        static IEnumerable<ChapterFight> Both => JourneyData.I.Fights;
+        static IEnumerable<ChapterFight> Both => JourneyData.I.Playable.Select(p => p.fight);
 
         [Test]
         public void TheSecondChapterAddsOneThingAtATimeToTheFirst()
         {
-            var j = JourneyData.I; Assert.AreEqual(2, j.chapters.Count, "run Heroes, Data, Reset journey to code values"); var c = j.chapters[1]; Assert.AreEqual(10, c.fights.Count);
+            var j = JourneyData.I; Assert.AreEqual(3, j.chapters.Count, "run Heroes, Data, Reset journey to code values"); var c = j.chapters[1]; Assert.AreEqual(10, c.fights.Count);
             string[] on = j.chapters[0].fights[9].on, held = j.chapters[0].fights[9].held; string[] L(string s) => s.Split(',').Where(x => x.Length > 0).ToArray();
             var plan = new (string id, string on, string open, string contract)[] { ("elements", "elements", "", ""), ("daze", "break", "", ""), ("chill", "", "nochill", ""), ("teamup", "teamup", "", ""), ("bosspieces", "pieces", "", ""),
                 ("halfheal", "", "", "halfheal"), ("twocolours", "", "", ""), ("sooner", "", "", "sooner"), ("three", "", "", ""), ("four", "", "", "") };
@@ -76,7 +76,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void NoFightUsesAnAttackTheChapterNeverShows()
         {
-            foreach (var f in Both) foreach (var b in f.bosses) CollectionAssert.IsSubsetOf(b.pattern.Distinct(), new[] { "strike", "sweep" }, f.id);
+            foreach (var f in JourneyData.I.chapters.Take(2).SelectMany(c => c.fights)) foreach (var b in f.bosses) CollectionAssert.IsSubsetOf(b.pattern.Distinct(), new[] { "strike", "sweep" }, f.id);
         }
 
         [Test]

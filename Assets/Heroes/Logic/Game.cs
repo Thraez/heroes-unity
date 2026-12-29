@@ -90,6 +90,8 @@ namespace Heroes.Logic
         // A set of bosses fought one after another in their fixed order. Null or empty: Boss decides. One entry is the same
         // as Boss with that number.
         public int[] Bosses;
+        // Bosses are fought in the order they are given in. Off: always in the order of Data.Bosses.
+        public bool InOrder;
         public int Level = 1, Rank;
         // Per-hero ability variants for this fight (the Lab's ability switch), matched by hero name. Null or empty: every
         // hero uses its data. The rules data is never written; the hero gets its own copy.

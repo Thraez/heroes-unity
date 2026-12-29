@@ -49,9 +49,9 @@ namespace Heroes.Tests.EditMode
             int n = int.TryParse(Environment.GetEnvironmentVariable("CHAPTER_N"), out var x) ? x : 200; var c = Chapter(); var only = Environment.GetEnvironmentVariable("CHAPTER_ONLY");
             var sb = new StringBuilder("| Fight | Boss health | Bot | Wins | Moves, median (10% to 90%) | 1/2/3 stars | Lowest team health | Lost by looping |\n|---|---|---|---|---|---|---|---|\n");
             var lost = new StringBuilder();
-            for (int i = 0; i < c.Count; i++)
+            foreach (var (i, f) in c.Playable)
             {
-                var f = c.Fights[i]; var own = AtTheDoor(c, i); if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
+                var own = AtTheDoor(c, i); if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains((i + 1).ToString())) continue;
                 foreach (var who in f.freeTeam ? new[] { "player", "player, dearest team", "player, any team", "player, easier", "random" } : new[] { "player", "player, easier", "random" })
                 {
                     if (who == "player, easier" && !f.hard) continue;
@@ -69,7 +69,7 @@ namespace Heroes.Tests.EditMode
                     // a loss with the clock running out is a stuck board or a bot that gave up, not a beaten team: worth knowing apart
                     foreach (var (r, s) in res.Select((r, s) => (r, s))) if (!r.won && who != "random") lost.Append(f.id).Append(' ').Append(who).Append(" seed ").Append(s * 7919 + 13).Append(r.outOfTime ? " STUCK" : loop[s] ? " looped" : " beaten").Append(" after ").Append(r.made).Append(" moves, boss ").Append(F(100 * r.left)).Append("% left\n");
                     var won = res.Where(r => r.won).ToList(); var mv = won.Select(r => (double)r.made).ToList();
-                    sb.Append("| ").Append(i + 1).Append(" ").Append(f.name).Append(" | ").Append(string.Join(" + ", f.bosses.Select(b => F(b.hp)))).Append(" | ").Append(who).Append(" | ").Append(F(100.0 * won.Count / n)).Append("% | ")
+                    sb.Append("| ").Append(i + 1).Append(" ").Append(f.name).Append(c.Fights[i].IsFork ? ", " + Data.Bosses[f.bosses[0].boss].Name : "").Append(" | ").Append(string.Join(" + ", f.bosses.Select(b => F(b.hp)))).Append(" | ").Append(who).Append(" | ").Append(F(100.0 * won.Count / n)).Append("% | ")
                       .Append(F(Q(mv, .5))).Append(" (").Append(F(Q(mv, .1))).Append(" to ").Append(F(Q(mv, .9))).Append(") | ")
                       .Append(string.Join("/", new[] { 1, 2, 3 }.Select(k => F(100.0 * won.Count(r => r.stars == k) / Math.Max(1, won.Count))))).Append(" | ").Append(F(Q(low.ToList(), .5))).Append("% | ").Append(F(100.0 * Enumerable.Range(0, n).Count(k => loop[k] && !res[k].won) / n)).Append("% |\n");
                 }
@@ -90,7 +90,7 @@ namespace Heroes.Tests.EditMode
         public void FirstBoards()
         {
             var c = Chapter(); var sb = new StringBuilder();
-            foreach (var f in c.Fights)
+            foreach (var f in c.chapters[0].fights)
             {
                 int size = f.point == "blast" || f.point == "fuse" ? 4 : f.point == "prism" ? 5 : 3; var found = new List<string>();
                 for (int s = 1; s < 60000 && found.Count < 4; s++)

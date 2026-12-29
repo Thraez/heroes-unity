@@ -261,7 +261,7 @@ namespace Heroes.Logic
         /// <summary>The options as JSON, with every ability pick's full numbers, so a later data change cannot change the replay.</summary>
         public static Dictionary<string, object> OptionsJson(GameOptions o, int seed) => new Dictionary<string, object>
         {
-            ["seed"] = seed, ["mode"] = o.Mode ?? "moves", ["boss"] = o.Boss, ["bossList"] = o.Bosses,
+            ["seed"] = seed, ["mode"] = o.Mode ?? "moves", ["boss"] = o.Boss, ["bossList"] = o.Bosses, ["inOrder"] = o.InOrder,
             ["level"] = o.Level, ["rank"] = o.Rank, ["lab"] = string.Join(",", LabOn(o.Lab ?? new Lab())),
             ["contracts"] = o.Contracts ?? new string[0],
             ["team"] = (o.Team ?? new TeamPick[0]).Select(p => (object)new Dictionary<string, object> { ["c"] = p.C, ["pick"] = p.Pick, ["pair"] = p.IsPair }).ToList(),

@@ -508,7 +508,7 @@ namespace Heroes.Presentation
                 // it comes up on a calm board only, and after the boss's own banner for its huge attack
                 lessonCalm = at == null || host.Busy || !host.Settled || host.MessageShowing ? 0 : lessonCalm + dt;
                 if (lessonCalm < (lessonPoint == "marks" || lessonPoint == "wall" ? C.teachWait.y : C.teachWait.x)) return;
-                lessonUp = true; ov.LowerHint(lessonPoint == "next" ? C.teachLower : 0); host.CoverBoxes(ov.HintBox); lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
+                lessonUp = true; ov.LowerHint(lessonPoint == "next" || lessonPoint == "veil" ? C.teachLower : 0); host.CoverBoxes(ov.HintBox); lessonAge = 0; lessonLeft = C.teachSeconds; lessonMoved = false; lessonShown?.Invoke();
             }
             lessonAge += dt;
             bool stay = lessonPoint == "swap" && !lessonMoved;                       // the first swap ever: it waits for the player
@@ -555,6 +555,10 @@ namespace Heroes.Presentation
                 case "weak": return g.lab.elements && g.boss != null ? Part(FightPart.BossElement, 0) : null;
                 case "daze": return g.lab.@break && g.boss != null && g.boss.Brk > 0 ? Part(FightPart.BreakBar, 0) : null;   // once a cast put something in it
                 case "next": return g.boss != null ? Part(FightPart.BossLine, 0) : null;
+                case "veil": return g.boss != null && g.boss.Kind == "veil" ? Part(FightPart.BossLine, 0) : null;   // before it falls, while gems can still be saved
+                case "silenced":
+                    foreach (var h in Rules.Living(g)) if (h.Hush > 0) return HeroPart(h.Slot);
+                    return null;
                 case "iced":
                     for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0) return Part(FightPart.Cell, j);
                     return null;

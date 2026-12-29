@@ -58,7 +58,7 @@ quit loses at most the move in play. A file with no `end` line was cut off.
 
 - `head`: local time and UTC, `kind` (single, run, daily, tutorial, launcher), `version`, `commit` (Editor only),
   `platform`, `screen`, `dt` (the rules step), `options` (seed, team, boss list, lab switches, contracts, level, rank, every
-  Lab ability pick with its full numbers, piece powers: all a replay needs), `bosses` by name, `labOn`, `team` (slot,
+  Lab ability pick with its full numbers, piece powers, `inOrder` when the bosses come in the order given: all a replay needs), `bosses` by name, `labOn`, `team` (slot,
   colour, name, rarity, health, attack, bar size, ability, power), and `settings`, every setting key with its value.
 - `act`: a player action as it reaches the rules. `kind` is swap, places (Swap places), fire (tap to fire), stash, boost or
   cheat (a test button). `step` is the count of rules steps before it, `ok` whether the rules took it. Swaps add

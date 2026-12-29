@@ -87,5 +87,18 @@ namespace Heroes.Tests.EditMode
             var t = back.Tweaks[0]; Assert.AreEqual((1234.0, 3.5, 9), (t.Hp, t.Dmg, t.Par)); CollectionAssert.AreEqual(new[] { "strike", "sweep" }, t.Pat);
             Assert.IsNull(PlayReplay.Options((Dictionary<string, object>)PlayJson.Parse(PlayJson.Line(new Dictionary<string, object> { ["options"] = PlayRecorder.OptionsJson(new GameOptions { Seed = 1, Team = Team }, 1) }))).Tweaks);
         }
+
+        /// <summary>The player's own way decides the order of the last fight of chapter 3. Every other fight keeps the order of the boss list.</summary>
+        [Test]
+        public void BossesComeInTheGivenOrderOnlyWhenAsked()
+        {
+            GameOptions O(bool given) => new GameOptions { Seed = 8, Bosses = new[] { 3, 0, 3, 9, 1 }, InOrder = given, Tweaks = new[] { new BossTweak { Hp = 11 }, new BossTweak { Hp = 22 }, new BossTweak { Hp = 33 } } };
+            CollectionAssert.AreEqual(new[] { 0, 1, 3 }, Rules.NewGame(O(false)).fights); var g = Rules.NewGame(O(true));
+            CollectionAssert.AreEqual(new[] { 3, 0, 1 }, g.fights); Assert.AreEqual(Data.Bosses[3].Name, g.boss.D.Name); Assert.AreEqual(11, g.boss.Max, "a boss's own numbers go by its place in the fight");
+            // through a play log and back; a log from before the field has the fixed order
+            GameOptions Back(Dictionary<string, object> json) => PlayReplay.Options((Dictionary<string, object>)PlayJson.Parse(PlayJson.Line(new Dictionary<string, object> { ["options"] = json })));
+            var log = PlayRecorder.OptionsJson(O(true), 8); Assert.IsTrue(Back(log).InOrder); CollectionAssert.AreEqual(new[] { 3, 0, 1 }, Rules.NewGame(Back(log)).fights);
+            log.Remove("inOrder"); Assert.IsFalse(Back(log).InOrder); CollectionAssert.AreEqual(new[] { 0, 1, 3 }, Rules.NewGame(Back(log)).fights);
+        }
     }
 }

@@ -15,6 +15,7 @@ MonoBehaviour:
   chapters:
   - {fileID: 11400000, guid: 3721ecf9d3e30cb41a7d557c663cd569, type: 2}
   - {fileID: 11400000, guid: d914398ba0230344491c446de73446a1, type: 2}
+  - {fileID: 11400000, guid: 0e948ee2050d599408ff97836d3de12a, type: 2}
   starters:
   - pyra-flint
   - pell-shoreling

@@ -72,8 +72,8 @@ namespace Heroes.Tests.PlayMode
             app.StartChapterFight(0, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual("Next fight", Label(app, "ResultsPrimary"), "nobody new");
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(5); Assert.IsFalse(app.JoinPage.Visible); Assert.AreEqual("blasts", app.ChapterFightOn?.id);
 
-            for (int i = 10; i < 20; i++) { p.Record(i, true, 3, 12, false); ChapterShots.Settle(app); }
-            app.StartChapterFight(19, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual("See the journey", Label(app, "ResultsPrimary")); FxCapture.Shot("journey-09-results-last");
+            int end = app.Journey.Count - 1; for (int i = 10; i < end; i++) { p.Record(i, true, 3, 12, false); ChapterShots.Settle(app); }
+            app.StartChapterFight(end, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual("See the journey", Label(app, "ResultsPrimary")); FxCapture.Shot("journey-09-results-last");
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChapterPage.Visible);
         }
 

@@ -58,6 +58,28 @@ namespace Heroes.Presentation
 
         public List<ChapterFight> Fights { get { var l = new List<ChapterFight>(); foreach (var c in chapters) l.AddRange(c.fights); return l; } }
         public int Count { get { int n = 0; foreach (var c in chapters) n += c.fights.Count; return n; } }
+        /// <summary>
+        /// A wayOrder fight as it is played: its bosses in the order the player first chose them at the forks before it, then those never
+        /// chosen. way gives the side first won at a step, below 0 while there is none.
+        /// </summary>
+        public ChapterFight InWayOrder(int step, Func<int, int> way)
+        {
+            var fights = Fights; var f = fights[step]; if (!f.wayOrder) return f; var met = new List<int>();
+            for (int i = Start(ChapterOf(step)); i < step; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
+            return new ChapterFight { id = f.id, name = f.name, news = f.news, teach = f.teach, point = f.point, bosses = f.bosses.OrderBy(b => met.Contains(b.boss) ? met.IndexOf(b.boss) : met.Count).ToArray(), wayOrder = true,
+                freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard };
+        }
+
+        /// <summary>Every fight that can be started, with its step: both ways of a fork are fights of their own. For the tests and the bots.</summary>
+        public List<(int step, ChapterFight fight)> Playable
+        {
+            get
+            {
+                var l = new List<(int, ChapterFight)>(); var fights = Fights;
+                for (int i = 0; i < fights.Count; i++) if (!fights[i].IsFork) l.Add((i, fights[i])); else for (int s = 0; s < fights[i].sides.Count; s++) l.Add((i, fights[i].Side(s)));
+                return l;
+            }
+        }
         public int IndexOf(string id) => Fights.FindIndex(f => f.id == id);
         /// <summary>The place in the whole journey of a chapter's first fight.</summary>
         public int Start(int chapter) { int n = 0; for (int i = 0; i < chapter && i < chapters.Count; i++) n += chapters[i].fights.Count; return n; }

@@ -247,6 +247,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   The bot and log numbers were measured before the three rules fixes of 28 Dec (Reread's shields, Daze, the bench's revive share) were merged in.
   Tests on `b6093ff`, those fixes included: fxcheck OK, EditMode 497 passed, 3 skipped; PlayMode 283 passed, 152 skipped (they only film or measure
   when asked); Soak 10 of 10; 0 failed.
+- **Journey, chapter 3** (29 Dec, `docs/journey.md`): ten steps, four of them forks where the player chooses which boss to face
+  (`ChapterFight.sides`). Both ways share one set of stars; the way first won is saved and orders the last fight (`GameOptions.InOrder`). Each
+  boss's own rule is a field (`ChapterBoss.rule`); the Swarm's and the Tyrant's go into `ChapterData.Asks` when they are ready.
 
 ## Open
 
