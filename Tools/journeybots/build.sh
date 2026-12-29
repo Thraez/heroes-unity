@@ -6,5 +6,6 @@ U="C:/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Data"; N="$(ls -d "C:/Pro
   for f in "$N"/System*.dll "$N/netstandard.dll"; do case "$f" in *Native*) ;; *) echo "-r:\"$f\"";; esac; done
   for f in "$R/Tools/journeybots/Main.cs" "$R/Tools/journeybots/Shim.cs" "$D/ChapterData.cs" "$D/JourneyData.cs" "$S/Settings/Ownership.cs"; do echo "\"$f\""; done
   find "$L" -name "*.cs" | sed 's/.*/"&"/'; } > "$O/b.rsp"
-dotnet "$U/DotNetSdkRoslyn/csc.dll" @"$O/b.rsp" | grep -v warning || true
+rm -f "$O/jb.dll"   # a failed build must not leave the old bots to answer
+dotnet "$U/DotNetSdkRoslyn/csc.dll" @"$O/b.rsp" | grep -v warning || true; [ -f "$O/jb.dll" ] || exit 1
 echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"},"configProperties":{"System.GC.Server":true}}}' > "$O/jb.runtimeconfig.json"

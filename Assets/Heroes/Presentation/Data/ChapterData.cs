@@ -217,16 +217,16 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The board rule of each boss in chapter 3, by its place in the boss list, and the question it asks. A boss with no rule of its
-        /// own yet has the marked squares of the counter. This is the one place to give a boss its rule: name its Lab key and put
-        /// the question in its words, then run Heroes, Data, Reset journey to code values.
+        /// The board rule of each boss in chapter 3, by its place in the boss list, and what its card says of it. A boss with no rule of its
+        /// own would have the marked squares of the counter. This is the one place to give a boss its rule: name its Lab key and put
+        /// the words of its card beside it, then run Heroes, Data, Reset journey to code values.
         /// </summary>
         public static readonly (string rule, string ask)[] Asks =
         {
             ("roots", "Can you cut its roots before the arm comes down?"),
             ("icewall", "Can you break its wall of ice in time?"),
-            ("", "Can you fight on when it takes your heroes' charge?"),
-            ("", "Can you keep up with fire that never waits?"),
+            ("curtain", "The Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict."),
+            ("lure", "The swarm follows your swaps. Lead it into the water."),
         };
 
         /// <summary>
@@ -249,11 +249,11 @@ namespace Heroes.Presentation
             void Fork(string id, string name, int stars, ForkSide a, ForkSide b) => Add(id, name, stars, "The path forks. Face one of the two.", "", "").sides = new List<ForkSide> { a, b };
 
             Add("slam", "Full Strength", 34, "From here on the bosses use every attack they have.", "iced", "Its slam froze a column. It thaws in two moves.", B(Colossus, 17000, 6, "strike", "slash", "sweep"));
-            Fork("fork1", "Ice or Fire", 34, S("fork1ice", "Freezes many gems", "", B(Warden, 15500, 8, "strike", "frost", "slash", "frost")), S("fork1fire", "Lights more embers", "", B(Swarm, 17000, 4.3, "sweep", "strike", "sweep", "sweep")));
+            Fork("fork1", "Ice or Fire", 34, S("fork1ice", "Freezes many gems", "", B(Warden, 15500, 8, "strike", "frost", "slash", "frost")), S("fork1fire", "Hits the whole team", "", B(Swarm, 17000, 2, "sweep", "strike", "sweep", "sweep")));
             Add("quiet", "The Quiet", 34, "The Tyrant silences a hero and empties their bar.", "silenced", "A silenced hero's bar cannot fill for a while.", B(Tyrant, 17500, 5, "strike", "silence", "sweep", "strike"));
             Fork("fork2", "Stone or Shadow", 34, S("fork2stone", "Freezes columns", "", B(Colossus, 17500, 6.2, "strike", "slash", "sweep", "slash")), S("fork2shadow", "Drains every bar", "", B(Tyrant, 18000, 8.2, "strike", "drain", "silence", "drain")));
             Add("frostflame", "Frost and Flame", 44, "Two bosses in a row, and each brings its own trouble.", "", "", B(Warden, 10500, 7.5, "strike", "frost", "slash", "sweep"), B(Swarm, 10500, 7.5, "strike", "sweep", "strike", "sweep"));
-            Fork("fork3", "Embers or Eyes", 34, S("fork3embers", "Heals do half", "halfheal", B(Swarm, 20000, 4.7, "strike", "sweep", "strike", "sweep")), S("fork3eyes", "Acts a move sooner", "sooner", B(Tyrant, 19000, 4, "strike", "silence", "drain", "strike")));
+            Fork("fork3", "Flame or Dark", 34, S("fork3embers", "Heals do half", "halfheal", B(Swarm, 20000, 3.9, "strike", "sweep", "strike", "sweep")), S("fork3eyes", "Acts a move sooner", "sooner", B(Tyrant, 19000, 4, "strike", "silence", "drain", "strike")));
             Add("veil", "Behind the Veil", 34, "The Tyrant's veil stops one colour from falling.", "veil", "Soon one colour stops falling. Save gems of it now.", B(Tyrant, 21000, 8, "strike", "veil", "drain", "strike", "silence"));
             Fork("fork4", "Root or Frost", 34, S("fork4root", "Hits the whole team", "", B(Colossus, 20000, 6, "strike", "sweep", "slash", "sweep")), S("fork4frost", "Freezes whole columns", "", B(Warden, 17500, 7.2, "strike", "slash", "sweep", "slash")));
             Add("stonesilence", "Stone and Silence", 44, "The Colossus, then the Tyrant, and both hit hard.", "", "", B(Colossus, 12500, 10, "strike", "slash", "sweep"), B(Tyrant, 12500, 10, "strike", "silence", "drain", "strike", "veil")).hard = true;
