@@ -73,6 +73,18 @@ namespace Heroes.Presentation
         /// <summary>A boss counts as beaten once a fight with it is won. Free play offers those.</summary>
         public bool Beaten(int boss) { var f = Journey.Fights; for (int i = 0; i < f.Count; i++) if (Of(i).Won && Array.Exists(f[i].bosses, b => b.boss == boss)) return true; return false; }
 
+        /// <summary>The fewest moves of a journey win against exactly these bosses: 0 when it was won on easier only, below 0 when it was not won. Free play shows it; its own bests are kept apart (SettingsStore).</summary>
+        public int JourneyMoves(params int[] bosses)
+        {
+            int best = -1; var f = Journey.Fights;
+            for (int i = 0; i < f.Count; i++)
+            {
+                var r = Of(i); if (!r.Won || f[i].bosses.Length != bosses.Length || !Array.TrueForAll(f[i].bosses, b => Array.IndexOf(bosses, b.boss) >= 0)) continue;
+                if (best <= 0) best = r.Moves; else if (r.Moves > 0) best = Mathf.Min(best, r.Moves);
+            }
+            return best;
+        }
+
         // ---- the heroes ----
 
         /// <summary>The heroes the player has.</summary>

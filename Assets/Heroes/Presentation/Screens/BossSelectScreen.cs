@@ -86,7 +86,7 @@ namespace Heroes.Presentation
             int n = picked.Length; next.Interactable = n > 0; int all = Open.Length; every.SetActive(all > 1); every.SetLabel(n == all ? "Clear" : all == Data.Bosses.Length ? "All four" : "All " + all);
             chosenName.text = n == 0 ? "No boss picked" : n == 1 ? Data.Bosses[picked[0]].Name : BossSet.Names(picked);
             var best = n > 1 ? Store.BestForSet(picked) : null;
-            chosenBest.text = n == 0 ? all == 0 ? "Win the first fight of the journey, " + app.Journey.Fights[0].name + ", to open its boss here." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? "Not beaten yet." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
+            chosenBest.text = n == 0 ? all == 0 ? "Win the first fight of the journey, " + app.Journey.Fights[0].name + ", to open its boss here." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? JourneyLine(picked, false) + "." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");
         }
 
         void BossCard(int i, bool chosen, bool elements)
@@ -99,7 +99,7 @@ namespace Heroes.Presentation
             var body = Body(card, k.bossCardTextWidth);
             UiParts.ElementPill(UiParts.RowBox(body, "Pills"), d.El, Data.Cols[d.El].Name + " boss", elements ? "weak to " + MenuText.Weak(d) : null);
             Words(body, d.Name, MenuText.BossHard(d));
-            if (app.BossOpen(i)) { BestLine(card, Store.BestForBoss(i)); Mark(card, chosen); return; }
+            if (app.BossOpen(i)) { BestLine(card, Store.BestForBoss(i), JourneyLine(new[] { i }, app.Progress.Beaten(i))); Mark(card, chosen); return; }
             // not beaten in the journey yet: the card stays, darkened, and says where the boss is met
             // (the picture is tinted, not made see-through: its fade to the card would show a hard edge)
             if (scene != null) scene.color = k.lockedPicture; body.gameObject.AddComponent<CanvasGroup>().alpha = k.lockedCard;
@@ -122,11 +122,18 @@ namespace Heroes.Presentation
             UiParts.Text(body, line, K.bodyFont, K.ink);
         }
 
-        static void BestLine(UiCard card, BossBest best)
+        // No best in Free play yet: what the journey knows of these bosses. Its fights have their own health and rules, so the line says where it was.
+        string JourneyLine(int[] set, bool beaten)
+        {
+            int m = app.ChapterOn ? app.Progress.JourneyMoves(set) : -1;
+            return m > 0 ? "Won in the journey in " + MenuText.Count(m) + (m == 1 ? " move" : " moves") : m == 0 || beaten && app.ChapterOn ? "Won in the journey" : "Not beaten yet";
+        }
+
+        static void BestLine(UiCard card, BossBest best, string none)
         {
             var k = K; var row = UiParts.RowBox(card.content, "Best", 14, TextAnchor.MiddleLeft);
             UiParts.Place(row, Vector2.zero, new Vector2(k.bossCardPad, 20)); row.sizeDelta = new Vector2(620, k.miniStar + 4);
-            if (best == null) { UiParts.Text(row, "Not beaten yet", k.bodyFont, k.ink3, oneLine: true); return; }
+            if (best == null) { UiParts.Text(row, none, k.bodyFont, k.ink3, oneLine: true); return; }
             UiParts.Stars(row, best.Stars);
             UiParts.Text(row, "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars"), k.bodyFont, k.gold, true, oneLine: true);
             UiParts.Text(row, "in " + MenuText.Count(best.Moves) + (best.Moves == 1 ? " move" : " moves"), k.smallFont, k.ink2, oneLine: true);

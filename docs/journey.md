@@ -86,13 +86,14 @@ Bots say how often and how long, never whether it is fun.
 - **A hero joins.** After the results of the winning fight: the hero's painted splash, name, rarity, and the ability in one
   sentence. One button, "Add to team"; a quieter one, "Later". Cheer pose and the hero's own colour, on the "high" step of the loudness
   ladder, under 2 seconds before the button answers. A tap skips ahead. Reduced motion shows it still.
-- **Choose a hero.** The three side by side with ability and gem power. A tap shows health, attack and charge beside the hero whose place they
-  would take; only the button decides.
-- **Results.** The main button stays "Next fight". Over it a strip shows the way on: the won fight with a check, the next one lit, and the faces of
-  who can be won there. Under the strip one line says who came, what is next and who it brings. No strip after a loss or the last fight.
+- **Choose a hero.** The three side by side with a tall picture, colour and ability. A tap shows, in the box below, health, attack and charge
+  beside the hero whose place they would take, and what their gem does. Only the button decides.
+- **Results.** The main button says what comes: "Choose a hero", "Meet Mirel", or "Next fight" when nobody new came. Over it a strip shows the way on: the won fight with a check, the next one lit, and the faces of
+  who can be won there. Under the strip the words say who came, what is next and who
+  it brings. The next fight's lesson is told there only when no hero came. No strip after a loss or the last fight.
 - **Team page in the journey.** Only won heroes can be picked. The rest stand greyed with where they join, so the player has a
   collection to fill. "Pick one of two" counts the won ones. "Thorne takes Moss's place." stands on the newcomer's own tab.
-- **Free play.** The same greyed heroes. A boss not beaten yet stays on the page, darkened, and names the fight to win.
+- **Free play.** The same greyed heroes. A boss beaten in the journey but not here says "Won in the journey in 14 moves"; the two records stay apart. A boss not beaten yet stays on the page, darkened, and names the fight to win.
 
 Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.
 
@@ -102,7 +103,7 @@ Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and o
 - One straight line after a win that brings a hero: results, the hero joins (or the choice first), then the team page of the next fight with
   the newcomer seated and a line that says whose place they took. "Later" goes the same way with the old hero seated. The path is not on the way.
 - A hero the player chose is seated at the confirm. Their page has one button, "Pick your team", and no "Later".
-- After fight 5 that is five taps from the results to the next board: Next fight, a hero, the confirm, Pick your team, Fight.
+- After fight 5 that is five taps from the results to the next board: Choose a hero, a hero, the confirm, Pick your team, Fight.
 - Resetting the journey takes the won heroes too, and the button says so. Free play with no boss beaten names the fight to win first.
 
 ### The one line in a fight of chapter 2, checked in pictures

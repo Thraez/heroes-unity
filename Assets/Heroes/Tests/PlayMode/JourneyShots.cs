@@ -15,13 +15,14 @@ namespace Heroes.Tests.PlayMode
         [SetUp] public void Own() { HeroesApp.OpenForTests = false; }
         [TearDown] public void Clean() { HeroesApp.OpenForTests = true; MenuMotion.ForceInTests = false; Time.captureFramerate = 0; CutsceneDirector.FastOverride = null; SettingsStore.ClearSavedPlayerSettings(); }
 
+        static string Label(HeroesApp app, string button) => app.Frame.GetComponentsInChildren<UnityEngine.UI.Button>().First(b => b.name == button).GetComponentInChildren<TMPro.TMP_Text>().text;
         static IEnumerator Three(string name) { FxCapture.Shot(name); yield return ChapterShots.Shape(1080, 2700, name + "-narrow"); yield return ChapterShots.Shape(1500, 2400, name + "-wide"); }
 
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator AHeroIsWonChosenAndPicked()
         {
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; ChapterShots.Win(app, 4);
-            app.StartChapterFight(4, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-01-results-choice"); Assert.AreEqual(4, p.Owned.PendingFight);
+            app.StartChapterFight(4, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-01-results-choice"); Assert.AreEqual(4, p.Owned.PendingFight); Assert.AreEqual("Choose a hero", Label(app, "ResultsPrimary"));
 
             // the way on goes over the choice, and nothing gets past it
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChoicePage.Visible); yield return Three("journey-02-choice");
@@ -45,11 +46,12 @@ namespace Heroes.Tests.PlayMode
             ChapterShots.Win(app, 7); app.OpenChapter(); yield return FxCapture.Frames(4); yield return Three("journey-13-halfway");
 
             // Free play offers what was won so far: the Warden is not beaten yet, and heroes to be won stand greyed on its team page too
-            app.OpenBossSelect(); yield return FxCapture.Frames(4); yield return Three("journey-43-free-play-halfway"); app.ChooseBoss("0"); yield return FxCapture.Frames(4); Assert.IsNull(app.ChapterPickFor); yield return Three("journey-44-free-play-team");
+            app.OpenBossSelect(); yield return FxCapture.Frames(4); yield return Three("journey-43-free-play-halfway");
+            var words = app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text).ToArray(); Assert.AreEqual(3, words.Count(t => t.StartsWith("Won in the journey in ")), "the three beaten bosses say so"); CollectionAssert.DoesNotContain(words, "Not beaten yet"); app.ChooseBoss("0"); yield return FxCapture.Frames(4); Assert.IsNull(app.ChapterPickFor); yield return Three("journey-44-free-play-team");
             app.TapHero(0, 2); Assert.AreNotEqual(2, app.PickTeam[0], "Brann is not won yet"); app.TapHero(0, 1); Assert.AreEqual(1, app.PickTeam[0], "Vessa is");
 
             // the last fight of chapter 1 goes on into chapter 2, over the hero it brings
-            ChapterShots.Win(app, 9); app.StartChapterFight(9, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-14-results-chapter-won");
+            ChapterShots.Win(app, 9); app.StartChapterFight(9, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-14-results-chapter-won"); Assert.AreEqual("Meet Mirel", Label(app, "ResultsPrimary"));
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.AreEqual("mirel-tidecall", app.JoinPage.Hero); yield return Three("journey-15-join-mirel"); ChapterFlow.Press(app, "JoinLater"); yield return FxCapture.Frames(4); Assert.AreEqual(0, p.Team[1], "Later leaves the team alone"); Assert.IsNull(app.Seated);
             Assert.AreEqual("elements", app.ChapterPickFor?.id); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(1, app.ChapterPage.Chapter); yield return Three("journey-16-chapter-2");
             ChapterShots.Win(app, 20); app.OpenChapter(); yield return FxCapture.Frames(4); yield return Three("journey-17-all-won"); app.PickChapterFight(18); yield return FxCapture.Frames(3); FxCapture.Shot("journey-18-three-bosses"); app.PickChapterFight(9); yield return FxCapture.Frames(3); FxCapture.Shot("journey-19-two-bosses-hard");

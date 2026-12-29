@@ -8,13 +8,13 @@ using Heroes.Logic;
 namespace Heroes.Presentation
 {
     /// <summary>
-    /// "Choose a hero": the heroes of a waiting choice side by side, each with ability and gem power. A tap picks one and shows
-    /// their numbers beside the hero they would replace; only the button under it decides. Nothing else leaves this page, and
+    /// "Choose a hero": the heroes of a waiting choice side by side, each with their ability. A tap picks one and shows
+    /// their numbers beside the hero they would replace, and what their gem does; only the button under it decides. Nothing else leaves this page, and
     /// a game closed here opens on it again (HeroesApp.AfterNews).
     /// </summary>
     public sealed class ChoiceScreen : MenuScreen
     {
-        RectTransform row, stats; TextMeshProUGUI about; UiButton choose; readonly List<UiCard> cards = new List<UiCard>(); string[] heroes = new string[0]; int picked = -1; Action then;
+        RectTransform row, stats; TextMeshProUGUI about, gem; UiButton choose; readonly List<UiCard> cards = new List<UiCard>(); string[] heroes = new string[0]; int picked = -1; Action then;
 
         public ChoiceScreen(HeroesApp app) : base(app) { }
         static MenuTuning K => Tuning<MenuTuning>.I;
@@ -27,7 +27,7 @@ namespace Heroes.Presentation
             var art = HeroArtLibrary.BossArt(Data.Bosses[0].Name); MakePage(frame, "Choice", "Choose a hero", " ", art != null ? art.bg : null);
             row = UiKit.Rect(Card, "Heroes"); UiKit.Horz(row, C.choiceGap, 0).childForceExpandHeight = true; UiKit.Le(row.gameObject, minH: 900, flexW: 1, flexH: 1);
             var box = UiParts.Box(Card, "About"); int pad = Mathf.RoundToInt(C.cardPad); UiKit.Vert(box, 16, 0).padding = new RectOffset(pad, pad, pad, pad); UiKit.Le(box.gameObject, minH: C.choiceAbout, flexW: 1, flexH: 0);
-            about = UiParts.Text(box, "", K.bodyFont, K.ink); stats = UiParts.RowBox(box, "Stats", 14);
+            about = UiParts.Text(box, "", K.bodyFont, K.ink); stats = UiParts.RowBox(box, "Stats", 14); gem = UiParts.Text(box, "", K.bodyFont, K.ink2);
             choose = UiParts.Button(Card, "Tap a hero", UiStyle.Primary, Choose); choose.rt.name = "ChoiceConfirm";
         }
 
@@ -43,7 +43,7 @@ namespace Heroes.Presentation
             var k = K; var c = C; UiKit.Clear(row); cards.Clear();
             Heading.SetSubtitle(heroes.Length > 2 ? "One joins you now. You win the others later." : "One joins you now. You win the other one later.");
             for (int i = 0; i < heroes.Length; i++) cards.Add(HeroColumn(i));
-            UiKit.Clear(stats); choose.Interactable = picked >= 0; stats.gameObject.SetActive(picked >= 0);
+            UiKit.Clear(stats); choose.Interactable = picked >= 0; stats.gameObject.SetActive(picked >= 0); gem.gameObject.SetActive(false);
             if (picked < 0) { about.text = "Tap a hero to see more. Nothing is decided until you press the button."; choose.SetLabel("Tap a hero"); }
             else
             {
@@ -52,6 +52,7 @@ namespace Heroes.Presentation
                 UiParts.StatTile(stats, "Health", MenuText.Count(h.Hp)).Set(MenuText.Count(h.Hp), old + " " + MenuText.Count(now.Hp));
                 UiParts.StatTile(stats, "Attack", MenuText.Count(h.Atk)).Set(MenuText.Count(h.Atk), old + " " + MenuText.Count(now.Atk));
                 UiParts.StatTile(stats, "Charge", UiTheme.Fmt(h.Need)).Set(UiTheme.Fmt(h.Need), old + " " + UiTheme.Fmt(now.Need));
+                var power = Data.PiecePowerOf(h.Name); gem.gameObject.SetActive(power != null); if (power != null) gem.text = "<b>" + UiKit.Tint("Gem, " + power.Name + ":", UiParts.Element(col)) + "</b> " + power.Text;
                 choose.SetLabel("Choose " + first);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
@@ -71,7 +72,6 @@ namespace Heroes.Presentation
             var pill = UiParts.RowBox(body, "Pills", 8); UiParts.ElementPill(pill, col, Data.Cols[col].Name);
             UiParts.Fitted(body, UiKit.Tint(h.Sp.Name, e), k.heroAbilityFont, k.white, true, TextAlignmentOptions.Left);
             UiParts.Text(body, MenuText.Ability(h), c.choiceFont, k.ink);
-            var power = Data.PiecePowerOf(h.Name); if (power != null) { UiParts.Fitted(body, UiKit.Tint("Gem: " + power.Name, e), k.heroAbilityFont, k.white, true, TextAlignmentOptions.Left); UiParts.Text(body, power.Text, c.choiceFont, k.ink2); }
             return card;
         }
     }

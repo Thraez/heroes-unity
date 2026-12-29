@@ -65,11 +65,11 @@ namespace Heroes.Presentation
 
         [Header("Choose a hero (Screens/ChoiceScreen.cs)")]
         public float choiceGap = 18;
-        [Tooltip("Height of the picture on a card, and the side edge of the words.")] public float choicePicture = 800;
-        public float choiceFont = 32;
+        [Tooltip("Height of the picture on a card, and the side edge of the words.")] public float choicePicture = 1100;
+        public float choiceFont = 34;
         public float choicePad = 22;
         [Tooltip("Tint of the heroes not picked, once one is.")] public Color choiceDim = new Color(0.45f, 0.45f, 0.5f, 1);
-        [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 250;
+        [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 350;
 
         [Header("The strip on the results of a won fight (Screens/ResultsScreen.cs)")]
         [Tooltip("Size of the won fight, of the next one, and of the hero it brings.")] public Vector3 stripFace = new Vector3(92, 116, 80);

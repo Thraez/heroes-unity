@@ -241,7 +241,9 @@ namespace Heroes.Presentation
             bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last);
             again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
-            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the journey" : "Next fight");
+            // the pages of new heroes come before the way on (HeroesApp.AfterNews), so the button names the first of them
+            var unmet = on ? app.Progress.Unmet : null;
+            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last ? "See the journey" : "Next fight");
             way.gameObject.SetActive(on && o.Won && o.NextOpen); best.gameObject.SetActive(!on); if (!on) return;
             var f = fights[o.Index];
             bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
@@ -251,17 +253,19 @@ namespace Heroes.Presentation
             // the score is the normal game's: here the stars say it, so the row is gone and the page stays short
             scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
             easier.SetLabel(ChapterScreen.EasierLabel(d));
+            string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
+            bool news = came.Length > 0;    // a hero comes: the next fight's lesson is left to the path and the coach, so two lines are enough
             nextLine.text = !o.Won ? f.news
                 : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * fights.Count + " stars." : "That was the last fight.")
                 : !o.NextOpen ? "This fight was not saved."
-                : "Next: " + UiKit.Tint(fights[o.Index + 1].name, fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + fights[o.Index + 1].news;
+                : "Next: " + UiKit.Tint(fights[o.Index + 1].name, fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + (news ? "" : fights[o.Index + 1].news);
             if (o.Won && o.NextOpen)
             {
-                if (o.EndsChapter) nextLine.text = UiKit.Tint("Chapter " + (app.Journey.ChapterOf(o.Index) + 1) + " is won!", k.gold) + " " + nextLine.text;
-                FillStrip(o.Index); string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += "\n" + UiKit.Tint(who, k.gold);
+                string won = o.EndsChapter ? "Chapter " + (app.Journey.ChapterOf(o.Index) + 1) + " is won!" : "";
+                if (won.Length > 0) { if (news) came += " " + won; else nextLine.text = UiKit.Tint(won, k.gold) + " " + nextLine.text; }
+                FillStrip(o.Index); string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += (news ? "" : "\n") + UiKit.Tint(who, k.gold);
             }
-            string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
-            if (came.Length > 0) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
+            if (news) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
         }
 
         // The way on, as the path shows it: the won fight with a check, the next one lit, and who can be won there.

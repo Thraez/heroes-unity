@@ -199,6 +199,16 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        /// <summary>Free play tells of a journey win, by the fewest moves against exactly those bosses, and stores nothing for it.</summary>
+        [Test]
+        public void FreePlayKnowsWhatTheJourneyWon()
+        {
+            var p = P(); Assert.AreEqual(-1, p.JourneyMoves(0)); p.Record(0, false, 0, 9, false); Assert.AreEqual(-1, p.JourneyMoves(0), "a loss is no win");
+            p.Record(0, true, 1, 30, true); Assert.AreEqual(0, p.JourneyMoves(0), "won on easier: no moves to tell"); p.Record(0, true, 2, 14, false); p.Record(0, true, 1, 20, false); Assert.AreEqual(14, p.JourneyMoves(0));
+            p.Record(1, true, 2, 18, false); Assert.AreEqual(18, p.JourneyMoves(1), "the fewest over both fights with this boss"); p.Record(2, true, 2, 12, true); Assert.AreEqual(18, p.JourneyMoves(1)); p.Record(2, true, 2, 12, false); Assert.AreEqual(12, p.JourneyMoves(1));
+            Assert.AreEqual(-1, p.JourneyMoves(0, 1), "these two were never fought in a row");
+        }
+
         // ---------------------------------------------------------------- old and new devices
 
         [Test]

@@ -58,7 +58,7 @@ MonoBehaviour:
   - id: daze
     name: Seeing Stars
     news: Fill the daze meter and the boss stops to reel, open to harder hits.
-    teach: Weak colour and abilities fill this. Full, it dazes the boss.
+    teach: Weak colour and abilities fill this. Full, it is dazed.
     point: daze
     bosses:
     - boss: 3
