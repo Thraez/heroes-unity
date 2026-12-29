@@ -122,11 +122,16 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator AFreePlayBestIsSavedAtTheKillingBlow()
         {
-            HeroesApp app = null; yield return Open(a => app = a, false); app.StartFightNow(); yield return FxCapture.Frames(5); var g = app.Host.Game; Assert.IsFalse(app.InChapterFight); string key = app.Store.BestKeyFor(g);
-            for (int f = 0; f < 6000 && !(app.Host.Settled && Rules.BoardFree(g)); f++) yield return null; Assert.IsTrue(FightCheats.Apply(g, FightCheat.FillCharge)); g.boss.Hp = 1;
-            for (int f = 0; f < 6000 && !g.over; f++) { if (Rules.BoardFree(g)) for (int s = 0; s < 5 && !Rules.FireHero(g, s); s++) { } yield return null; }
+            HeroesApp app = null; yield return Open(a => app = a, false); app.Store.SetBool("tapfire", true); app.StartFightNow(); yield return FxCapture.Frames(5); var g = app.Host.Game; Assert.IsFalse(app.InChapterFight); Assert.IsTrue(g.lab.tapfire);
+            // the abilities bring down every boss of the fight, however many the menus have picked
+            for (int f = 0; f < 20000 && !g.over; f++)
+            {
+                if (g.offer != null) Rules.PickBoost(g, 0);
+                else if (app.Host.Settled && Rules.BoardFree(g)) { if (g.boss.Hp > 1) { FightCheats.Apply(g, FightCheat.FillCharge); g.boss.Hp = 1; } for (int s = 0; s < 5 && !Rules.FireHero(g, s); s++) { } }
+                yield return null;
+            }
             Assert.IsTrue(g.won); yield return null; Assert.IsFalse(app.AnyMenuOpen, "setup: the ability still plays");
-            var best = new SettingsStore(null).GetBest(key); Assert.IsNotNull(best, "a game closed now keeps the best"); Assert.AreEqual(g.stars, best.Stars);
+            var best = new SettingsStore(null).Load().GetBest(app.Store.BestKeyFor(g)); Assert.IsNotNull(best, "a game closed now keeps the best"); Assert.AreEqual(g.stars, best.Stars);
             float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null; yield return FxCapture.Frames(3);
             Assert.IsTrue(Says(app, "New best") || Says(app, "NEW BEST") || Says(app, "new best"), "the results still call it new"); FxCapture.Shot("free-win-saved-early");
         }
