@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 636a3ed86e64cd4499aa3f8c068f6694, type: 3}
+  m_Name: Journey
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.JourneyData
+  chapters:
+  - {fileID: 11400000, guid: 3721ecf9d3e30cb41a7d557c663cd569, type: 2}
+  - {fileID: 11400000, guid: d914398ba0230344491c446de73446a1, type: 2}
+  starters:
+  - pyra-flint
+  - pell-shoreling
+  - moss-tender
+  - dawn-kestrel
+  - vey-duskling
+  starSteps:
+  - stars: 28
+    hero: brann-ashward
+  - stars: 41
+    hero: garro-sunhammer
+  - stars: 47
+    hero: ione-duskward
+  - stars: 52
+    hero: halda-fathombell
+  - stars: 56
+    hero: linnea-firstbloom

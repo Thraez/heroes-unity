@@ -38,20 +38,27 @@ namespace Heroes.Presentation
 
         public static int Cost(int[] picks) { return Data.TeamCost(TeamPick.Picks(picks)); }
 
-        /// <summary>A normal team: one pick per colour with team power 10 to 12.</summary>
-        public static int[] RandomTeam()
+        /// <summary>A normal team: one pick per colour with team power 10 to 12, or near the most the player can reach with fewer heroes. owns: the heroes to draw from, null for all.</summary>
+        public static int[] RandomTeam(Func<int, int, bool> owns = null)
         {
-            int[] t;
-            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = UnityEngine.Random.Range(0, Data.Offered(i)); }
-            while (Cost(t) > Data.Budget || Cost(t) < Data.Budget - 2);
+            var from = new List<int>[5]; int most = 0;
+            for (int c = 0; c < 5; c++)
+            {
+                from[c] = new List<int>(); int top = 0;
+                for (int p = 0; p < Data.Offered(c); p++) if (owns == null || owns(c, p)) { from[c].Add(p); top = Math.Max(top, Data.Rar[Data.Heroes[c][p].R].Cost); }
+                if (from[c].Count == 0) from[c].Add(0); most += top;
+            }
+            int least = Math.Min(Data.Budget, most) - 2; int[] t;
+            do { t = new int[5]; for (int i = 0; i < 5; i++) t[i] = from[i][UnityEngine.Random.Range(0, from[i].Count)]; }
+            while (Cost(t) > Data.Budget || Cost(t) < least);
             return t;
         }
 
-        /// <summary>A free-pick team: five different heroes out of all of them, as (colour, pick) pairs.</summary>
-        public static int[][] RandomFree()
+        /// <summary>A free-pick team: five different heroes out of all of them (or of those the player has), as (colour, pick) pairs.</summary>
+        public static int[][] RandomFree(Func<int, int, bool> owns = null)
         {
             var all = new List<int[]>();
-            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Offered(c); p++) all.Add(new[] { c, p });
+            for (int c = 0; c < Data.Heroes.Length; c++) for (int p = 0; p < Data.Offered(c); p++) if (owns == null || owns(c, p)) all.Add(new[] { c, p });
             for (int i = all.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); var tmp = all[i]; all[i] = all[j]; all[j] = tmp; }
             return all.GetRange(0, 5).ToArray();
         }

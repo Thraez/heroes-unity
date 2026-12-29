@@ -38,10 +38,43 @@ namespace Heroes.Presentation
         public float cardLineFont = 34;
         [Tooltip("The least height of the line that says what is new, so the card does not jump between fights.")] public float cardLineHeight = 88;
 
+        [Header("Heroes on the path")]
+        [Tooltip("Size of the face of a hero a fight brings, and of each of the faces of a choice.")] public Vector2 joinFace = new Vector2(92, 74);
+        [Tooltip("Gap from the fight's picture to that face, and how far the faces of a choice lie apart.")] public Vector2 joinGap = new Vector2(16, 40);
+        [Tooltip("Size of the faces on the card of the picked fight and on the star line.")] public float joinCardFace = 76;
+        [Tooltip("Height of the bar on the star line.")] public float starBar = 18;
+
+        [Tooltip("Tint of the picture of a hero not won yet on the team page, and the least height of that card.")] public Color notWon = new Color(0.26f, 0.27f, 0.34f, 1);
+        public float notWonHeight = 250;
+
+        [Header("A hero joins (Screens/JoinScreen.cs)")]
+        [Tooltip("Seconds until the hero stands, the flash, the words are in, the buttons answer. Keep the last under 2.")] public Vector4 joinTime = new Vector4(0.35f, 0.85f, 1.35f, 1.7f);
+        [Tooltip("The middle of the cheering hero, from the middle of the page's top edge, and their size.")] public Vector2 joinFigure = new Vector2(0, -900);
+        public Vector2 joinFigureSize = new Vector2(1080, 1260);
+        [Tooltip("Height of the splash, and of the fade at its foot.")] public float joinSplash = 1620;
+        public float joinFade = 620;
+        [Tooltip("How much bigger the splash starts.")] public float joinZoom = 1.16f;
+        public int joinRays = 14;
+        public int joinSparks = 26;
+        [Tooltip("Side edge of the words and buttons, and the foot of the words over the bottom edge.")] public float joinSide = 70;
+        public float joinWordsY = 330;
+        public float joinNameFont = 104;
+        public float joinTextFont = 38;
+
+        [Header("Choose a hero (Screens/ChoiceScreen.cs)")]
+        public float choiceGap = 18;
+        [Tooltip("Height of the picture on a card, and the side edge of the words.")] public float choicePicture = 640;
+        public float choicePad = 22;
+        [Tooltip("Tint of the heroes not picked, once one is.")] public Color choiceDim = new Color(0.45f, 0.45f, 0.5f, 1);
+        [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 250;
+
         [Header("The line in the fight")]
         [Tooltip("Seconds the line stays after the thing it is about was done, or was on screen, before it fades.")] public float teachSeconds = 7f;
         [Tooltip("How long the board must be calm with the new thing on it before the line comes up: normally, and for the boss's huge attack, whose banner goes first.")] public Vector2 teachWait = new Vector2(0.25f, 1.6f);
         [Tooltip("The start line (swap) stays until the first swap, and at least this long.")] public float teachLeast = 1.5f;
+        [Tooltip("Share of the charge bar the second fullest hero needs before the line about two bars comes up.")] public float teachBars = 0.45f;
+        [Tooltip("Share of health at or under which a hero counts as hurt for the line about heals.")] public float teachHurt = 0.7f;
+        [Tooltip("How far the line about the boss's next attack sits under its usual place, so it does not cover that box.")] public float teachLower = 64;
         [Tooltip("Gap from the thing to its ring, and the ring's thickness.")] public Vector2 teachRing = new Vector2(12, 7);
     }
 }

@@ -24,10 +24,10 @@ namespace Heroes.Presentation
         [Tooltip("The name on the path and over the results. Keep it to about 16 letters.")] public string name;
         [TextArea(1, 2), Tooltip("The one line on the path that says what is new.")] public string news;
         [TextArea(1, 2), Tooltip("The one line shown in the fight when the new thing first appears. Empty: nothing is shown.")] public string teach;
-        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall. Empty: nothing.")] public string point;
+        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall, weak, daze, iced, bars, bosspiece, hurt, next. Empty: nothing.")] public string point;
         [Tooltip("The bosses, fought in a row. Keep them in the order of the boss list.")] public ChapterBoss[] bosses = { new ChapterBoss() };
         [Tooltip("The player picks the team. Off: the team below is used.")] public bool freeTeam;
-        [Tooltip("Hero pick (0 to 2) per colour when the team is fixed.")] public int[] team = { 1, 1, 1, 1, 1 };
+        [Tooltip("Hero pick (0 to 3) per colour when the team is fixed.")] public int[] team = { 0, 0, 0, 0, 0 };
         [Tooltip("Rules switches that are on (keys of the Lab). Every other switch is off, whatever the player has set.")] public string[] on = new string[0];
         [Tooltip("What is held back because the chapter has not shown it yet: noblasts, noprisms, nocasts, nomega, nochill.")] public string[] held = new string[0];
         [Tooltip("Key of one contract (sooner, halfheal, bench, bosshp), or empty.")] public string contract = "";
@@ -37,11 +37,12 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("The moves the third star allows.")] public int starMoves = 20;
         [Tooltip("Leaves out the box left of the boss that tells its trait, so an early fight shows one new thing at a time. The next-attack box stays.")] public bool hideTrait;
         [Tooltip("Marked hard on the path before you enter.")] public bool hard;
+        [Tooltip("Slugs of the heroes this fight can bring. Of those the player does not have yet, one left joins and several left are a choice of one.")] public string[] joins = new string[0];
     }
 
     /// <summary>
-    /// The first chapter: ten short fights, each with one new thing. Built by Heroes, Data, Build assets from code defaults
-    /// (Resources/Chapter1.asset); change the asset to tune it. HeroesApp runs it only while the setting "chapter" is on.
+    /// A chapter: ten short fights, each with one new thing. Built by Heroes, Data, Build assets from code defaults
+    /// (Resources/Chapter1.asset and Chapter2.asset); change the asset to tune it. JourneyData puts the chapters in order.
     /// </summary>
     [CreateAssetMenu(menuName = "Heroes/Chapter", fileName = "Chapter")]
     public sealed class ChapterData : ScriptableObject
@@ -65,7 +66,7 @@ namespace Heroes.Presentation
             set => cached = value;
         }
         public static void ClearCache() { cached = null; }
-        public static ChapterData CreateWithCodeDefaults() { var c = CreateInstance<ChapterData>(); c.hideFlags = HideFlags.DontSave; c.FillFromCode(); return c; }
+        public static ChapterData CreateWithCodeDefaults(int number = 0) { var c = CreateInstance<ChapterData>(); c.hideFlags = HideFlags.DontSave; c.FillFromCode(number); return c; }
 
         public int IndexOf(string id) => fights.FindIndex(f => f.id == id);
 
@@ -95,7 +96,15 @@ namespace Heroes.Presentation
 
         // ---------------------------------------------------------------- the code defaults
 
-        public void FillFromCode() { fights = CodeFights(); }
+        /// <summary>How many chapters the code has.</summary>
+        public const int CodeChapters = 2;
+
+        /// <param name="number">0 for the first chapter.</param>
+        public void FillFromCode(int number = 0)
+        {
+            title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : SecondFights();
+            subtitle = number == 0 ? "Ten fights. Each one shows you something new." : "Ten harder fights. The bosses have new tricks.";
+        }
 
         /// <summary>
         /// The ten fights. Each entry adds one thing to the one before; nothing is ever taken away again. The health and damage
@@ -113,7 +122,7 @@ namespace Heroes.Presentation
             }
             ChapterBoss B(int boss, double hp, double dmg, params string[] pat) => new ChapterBoss { boss = boss, hp = hp, dmg = dmg, pattern = pat.Length > 0 ? pat : new[] { "strike", "sweep" } };
 
-            Add("matches", "First Light", 18, "Line up three gems of one colour to hit the boss.", "swap", "Swipe a gem to line up three of one colour.", B(Colossus, 1100, 0.8));
+            Add("matches", "First Light", 17, "Line up three gems of one colour to hit the boss.", "swap", "Swipe a gem to line up three of one colour.", B(Colossus, 1100, 0.8));
             held.Remove("noblasts");
             Add("blasts", "Loose Sparks", 18, "Line up four gems to make a blast.", "blast", "A blast! Match it to clear its row and column.", B(Swarm, 2200, 1));
             held.Remove("noprisms");
@@ -121,21 +130,63 @@ namespace Heroes.Presentation
             on.Add("fusion"); on.Add("fuselink");
             Add("fusion", "Better Together", 22, "Swap two special gems together to fuse them.", "fuse", "Two special gems side by side: swap them to fuse.", B(Colossus, 3300, 1.3));
             on.Add("heropieces"); on.Add("hpstart");
-            Add("pieces", "Faces in the Fire", 19, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4800, 1.6));
+            Add("pieces", "Faces in the Fire", 20, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4300, 1.6));
             held.Remove("nocasts"); on.Add("chaintaper");
-            Add("casts", "Your Five", 17, "Pick your team. Matches charge each hero's big attack.", "cast", "A full bar makes its hero attack. Matches fill it.", B(Tyrant, 6400, 3)).freeTeam = true;
+            Add("casts", "Your Five", 16, "Pick your team. Matches charge each hero's big attack.", "cast", "A full bar makes its hero attack. Matches fill it.", B(Tyrant, 6400, 3.5)).freeTeam = true;
             held.Remove("nomega"); on.Add("counter");
-            Add("counter", "Brace", 17, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 4)).freeTeam = true;
+            Add("counter", "Brace", 18, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 4.8)).freeTeam = true;
             on.Add("roots");
-            Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6.5)).freeTeam = true;
+            Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 5.7)).freeTeam = true;
             on.Add("icewall");
-            Add("icewall", "The Long Winter", 20, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 7)).freeTeam = true;
-            var last = Add("last", "Stone and Snow", 25, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3700, 11.5), B(Warden, 4000, 11.5));
+            Add("icewall", "The Long Winter", 19, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 5.7)).freeTeam = true;
+            var last = Add("last", "Stone and Snow", 22, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3200, 12), B(Warden, 3400, 12));
             last.freeTeam = true; last.hard = true;
+            // who joins: one of three Rares, then the two whose colours are still missing one (docs/journey.md)
+            void Joins(string id, params string[] who) => l.Find(f => f.id == id).joins = who;
+            Joins("pieces", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("roots", "sola-brightstep"); Joins("last", "mirel-tidecall");
             // the boss's trait box comes in once the player has met casts
             for (int i = 0; i < 5; i++) l[i].hideTrait = true;
             // the first board of the early fights can make the new thing at once (Tests/EditMode/ChapterReport.cs, FirstBoards)
-            foreach (var (id, seed) in new[] { ("matches", 5), ("blasts", 22), ("prisms", 101), ("fusion", 25), ("pieces", 1) }) l.Find(f => f.id == id).firstSeed = seed;
+            foreach (var (id, seed) in new[] { ("matches", 5), ("blasts", 22), ("prisms", 101), ("fusion", 25), ("pieces", 16) }) l.Find(f => f.id == id).firstSeed = seed;
+            return l;
+        }
+
+        /// <summary>
+        /// Chapter 2: the rest of the normal game, one thing at a time, on top of all that chapter 1 has shown. The player picks
+        /// the team in every fight. Bosses still only strike and sweep, but over four attacks, because a boss piece takes the
+        /// place of one of them. Numbers from the bots (docs/journey.md has the table).
+        /// </summary>
+        public static List<ChapterFight> SecondFights()
+        {
+            const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
+            var on = new List<string> { "combo", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "roots", "icewall" }; var held = new List<string> { "nochill" };
+            var l = new List<ChapterFight>();
+            ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
+            {
+                var f = new ChapterFight { id = id, name = name, news = news, point = point, teach = teach, starMoves = stars, bosses = bosses, on = on.ToArray(), held = held.ToArray(), freeTeam = true };
+                l.Add(f); return f;
+            }
+            ChapterBoss B(int boss, double hp, double dmg) => new ChapterBoss { boss = boss, hp = hp, dmg = dmg, pattern = new[] { "strike", "sweep", "strike", "sweep" } };
+
+            on.Add("elements");
+            Add("elements", "The Weak Spot", 20, "Every boss is weak to one colour. That colour hits it 50% harder.", "weak", "This boss is weak to Ember. Ember hits it 50% harder.", B(Colossus, 8000, 5.8));
+            on.Add("break");
+            Add("daze", "Seeing Stars", 19, "Fill the daze meter and the boss stops to reel, open to harder hits.", "daze", "Abilities fill this meter. Full, it dazes the boss.", B(Swarm, 9000, 6));
+            held.Remove("nochill");
+            Add("chill", "First Frost", 21, "The Warden's chill freezes gems between its attacks.", "iced", "An iced gem cannot be swapped. It thaws in two moves.", B(Warden, 8000, 6.8));
+            on.Add("teamup");
+            Add("teamup", "All Together", 19, "Heroes who attack on the same move hit harder together.", "bars", "Fill two bars on one move: both heroes hit harder.", B(Tyrant, 9500, 6.2));
+            on.Add("pieces");
+            Add("bosspieces", "Hot Coals", 21, "Bosses put their own pieces on the board. Match beside them.", "bosspiece", "The boss left this here. Match beside it to clear it.", B(Swarm, 9500, 8));
+            Add("halfheal", "Slow to Heal", 20, "Heals do half here. Stop the big hits instead of healing them.", "hurt", "Heals only do half here, so stop the big hits.", B(Tyrant, 9500, 6.6)).contract = "halfheal";
+            Add("twocolours", "Fire and Stone", 23, "Two bosses in a row. What hurts one may do little to the other.", "", "", B(Colossus, 6000, 11), B(Swarm, 6000, 11));
+            var hurry = Add("sooner", "No Time to Lose", 18, "The Warden acts one move sooner, every time.", "next", "The boss acts one move sooner here. Plan for it.", B(Warden, 9500, 5.8)); hurry.contract = "sooner"; hurry.hard = true;
+            Add("three", "Three in a Row", 28, "Nothing new. Three bosses, one after another.", "", "", B(Warden, 4500, 10), B(Tyrant, 4500, 10), B(Swarm, 4500, 10));
+            Add("four", "The Whole Court", 36, "All four bosses, one after another. Bring your best five.", "", "", B(Colossus, 5000, 12.5), B(Warden, 5000, 12.5), B(Tyrant, 5000, 12.5), B(Swarm, 5000, 12.5)).hard = true;
+            // the Rares still missing first, then the Epics (docs/journey.md)
+            void Joins(string id, params string[] who) => l.Find(f => f.id == id).joins = who;
+            Joins("elements", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("daze", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver");
+            Joins("chill", "tamsin-slowfuse"); Joins("bosspieces", "oska-deepfang"); Joins("halfheal", "lio-briarshot"); Joins("sooner", "quill-marrow"); Joins("four", "orrin-stonevow");
             return l;
         }
     }
