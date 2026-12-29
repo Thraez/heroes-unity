@@ -90,6 +90,26 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(ev.Where(e => e.T == "hurt").All(e => System.Math.Abs(e.Num("d") + e.Num("blocked") - 1000 * Data.CurtainHit) < 1)); Assert.AreEqual(0, g.boss.Curtain, "the curtains are gone");
         }
 
+        // A neighbour of a hidden hero who is not hidden himself: (hidden, open).
+        static (int, int) Pair(Game g) { for (int s = 0; s < 4; s++) if (Has(g, s) != Has(g, s + 1)) return Has(g, s) ? (s, s + 1) : (s + 1, s); return (-1, -1); }
+
+        [Test]
+        public void TradingPlacesKeepsWhoIsInTheDark()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = Charging("curtain,swapplaces", Tyrant, seed); var (dark, open) = Pair(g); if (dark < 0) continue; var h = g.team[dark]; var free = g.team[open]; foreach (var x in g.team) { x.Max = x.Hp = 1000; x.Shield = 0; } int n = Rules.HeroesBehind(g);
+                g.boss.Timer = 1; Assert.IsTrue(Rules.SwapPlaces(g, dark, open)); Assert.AreEqual(open, h.Slot); Assert.IsTrue(Has(g, open), "seed " + seed); Assert.IsFalse(Has(g, dark)); Assert.AreEqual(n, Rules.HeroesBehind(g));
+                var ev = g.ev.ToList(); ev.AddRange(Run(g, 1)); CollectionAssert.Contains(ev.Where(e => e.T == "hurt").Select(e => e.Int("slot")).ToList(), open); Assert.AreEqual(1000, free.Hp, "he was never in the dark"); Assert.Less(h.Hp, 1000);
+            }
+        }
+
+        [Test]
+        public void TheRewardForComingOutFollowsTheHeroThroughATrade()
+        {
+            var g = Charging("curtain,swapplaces", Tyrant, 5); g.boss.Freed = 1 << 1; Assert.IsTrue(Rules.SwapPlaces(g, 1, 2)); Assert.AreEqual(1 << 2, g.boss.Freed);
+        }
+
         [Test]
         public void TheWordsNameTheCurtainAndNeverDamage()
         {
