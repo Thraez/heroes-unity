@@ -112,6 +112,38 @@ Each line shows once, when its thing is there, with a ring round it: the boss's 
 hurt hero, the box of the next attack. Two of them changed after the first look. The daze meter fills from the boss's weak colour too, not only from
 abilities, so the line says both. The ring for the team-up goes round two neighbours, because a ring over three heroes said "two bars".
 
+## Chapter 3: the path forks
+
+Written 29 December 2026. Chapters 1 and 2 teach. Chapter 3 asks what the player does with it: at four steps the path splits, and they
+choose which of two bosses to face. It serves the boss ("each boss asks its own question") and the heroes (which team answers it).
+
+| Step | Name | Boss | What is different |
+|---|---|---|---|
+| 1 | Full Strength | Colossus | Bosses use every attack from here on: its root slam freezes a column |
+| 2, fork | Ice or Fire | Warden, or Swarm | Freezes many gems, or lights more embers |
+| 3 | The Quiet | Tyrant | Silences a hero |
+| 4, fork | Stone or Shadow | Colossus, or Tyrant | Freezes columns, or drains every bar |
+| 5 | Frost and Flame | Warden, then Swarm | Two in a row |
+| 6, fork | Embers or Eyes | Swarm, or Tyrant | Heals do half, or it acts a move sooner |
+| 7 | Behind the Veil | Tyrant | One colour stops falling for a while |
+| 8, fork | Root or Frost | Colossus, or Warden | Hits the whole team, or freezes whole columns |
+| 9, hard | Stone and Silence | Colossus, then Tyrant | Marked hard |
+| 10 | The Way You Came | The player's own | The forks decide who comes back |
+
+- **A fork is one step.** Both sides have the same star rules and count toward the same three stars: the best result of either side. So a chapter is
+  still 30 stars, a page still shows three stars a step, and nobody has to play both sides to fill it. The other side stays open, keeps
+  its own best moves, and gets a check when it is beaten.
+- **Nothing is picked beforehand.** The button says "Choose a boss" until the player taps one. After a loss the results offer the other boss. Two losses at a
+  fork bring the Easier button, whichever sides they were on. A win on either side opens the next step.
+- **Fair forks.** For the same teams the bot has to win both sides about equally often, and get three stars about equally often. A side that is
+  plainly easier is a mistake.
+- **Each boss brings its own rule** (`ChapterBoss.rule`, a Lab key): `roots` for the Colossus, `icewall` for the Warden. The Swarm and the Tyrant keep the marked
+  squares until their rules are ready. The rule and the question of each boss stand in one table, `ChapterData.Asks`.
+- **Full fights.** One boss here is meant to take 35 to 50 moves, near the health it has in Free play. Chapter 2 was shorter because it taught.
+  That is for length; how hard a fight is comes from its attacks and hits.
+- The side first won at a fork is saved (`ways`). It draws the gold trail and decides the last fight, and playing the other side later does not change it.
+- All 20 heroes can be won before this, so no hero stands on this path. Its stars count toward the Legendaries still missing. The star steps stay.
+
 ## Out of scope
 
 Buying, hero levels, currencies, boosters, lives, daily rewards, new boss rules, and music. The line between free and paid can later sit
