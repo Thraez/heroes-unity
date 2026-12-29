@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,13 +11,14 @@ namespace Heroes.Presentation.Abilities
     /// The seeds of Seedpod, Linnea's piece (flip-seedpod). They are drawn from the rules' state every frame and lie on their
     /// space of the board, at the foot of the tile, so the gems fall past them and still show their colour. Closed while the
     /// move that left it runs; as soon as a swap can open it (g.seeds, or g.newSeeds with the board at rest) it splits, sprouts
-    /// and the tile glows. A match through it ("seed") opens it as a flower, which flies to the hero and stands in front of them
+    /// , the tile glows, a flower opens in its top corner and now and then a petal rises from it, so it is
+    /// found at a glance among any gems. A match through it ("seed") opens it as a flower, which flies to the hero and stands in front of them
     /// as a shield of petals. Fast effects: quicker. Reduced motion: it changes and fades where it lies, and the flower opens at the hero.
     /// </summary>
     public sealed class SeedBed : MonoBehaviour
     {
         const string Sheet = "flip-seedpod"; const int Grown = 7; const float Width = 188;
-        sealed class Seed { public int j; public RectTransform rt; public FlipGraphic pic; public Image light, frame; public float age, up, gone = -1; public bool sprouted; }
+        sealed class Seed { public int j; public RectTransform rt; public FlipGraphic pic, flower; public Image light, frame; public float age, up, gone = -1, lift = 0.6f; public bool sprouted; }
         static SeedBed live; readonly List<Seed> seeds = new List<Seed>(); HeroesFx fx; Game game; float idle;
 
         /// <summary>Seeds on the board now, or only those that have sprouted (tests).</summary>
@@ -44,6 +46,7 @@ namespace Heroes.Presentation.Abilities
         {
             var go = new GameObject("Seed" + j, typeof(RectTransform)); var rt = (RectTransform)go.transform; rt.SetParent(transform, false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.sizeDelta = Vector2.zero; rt.anchoredPosition = HeroesFx.Cell(j);
             var aura = UiArt.Get("piece-aura"); var s = new Seed { j = j, rt = rt, frame = Spring.Light(rt, aura != null ? 204 : 230), light = Spring.Light(rt, 150), pic = Spring.Part(rt, Sheet, Width) };
+            s.flower = Spring.Part(rt, Spring.Flower, 104); s.flower.rectTransform.anchoredPosition = new Vector2(66, 66); s.flower.color = Color.clear;
             if (aura != null) s.frame.sprite = aura; s.light.rectTransform.anchoredPosition = new Vector2(0, -52); seeds.Add(s);
         }
 
@@ -68,7 +71,7 @@ namespace Heroes.Presentation.Abilities
 
         static void Sprout(int j)
         {
-            var at = HeroesFx.Cell(j) + new Vector2(0, -50); Fx.Glow(FxLayer.BoardFx, at, Spring.Green, 280, 0.45f, 0.8f); if (ElementFx.Calm) return;
+            var at = HeroesFx.Cell(j) + new Vector2(0, -50); Fx.Glow(FxLayer.BoardFx, at, Spring.Cream, 280, 0.45f, 0.8f); HeroesAudio.Play(SoundId.BudOpen, 1.25f, 0.6f, HeroesAudio.PanFor(j % 5 / 4f)); if (ElementFx.Calm) return;
             var p = Spring.Petals(ElementFx.Bits(5), 90, 240, 20, 36); p.angle = 90; p.arc = 140; p.real = true; Fx.Emit(FxLayer.BoardFx, at, p);
         }
 
@@ -85,7 +88,11 @@ namespace Heroes.Presentation.Abilities
             }
             if (s.gone >= 0) a *= 1 - Mathf.Clamp01(s.gone / 0.15f);
             s.pic.rectTransform.anchoredPosition = new Vector2(0, y); s.pic.rectTransform.localScale = Vector3.one * size; s.pic.Show(Grown * Ease.OutQuad(s.up)); s.pic.color = new Color(1, 1, 1, a);
-            s.light.color = Fx.Hdr(Color.Lerp(Spring.Pink, Spring.Green, 0.35f * s.up), a * (0.16f + s.up * (0.24f + 0.16f * beat))); s.frame.color = Fx.Hdr(Spring.Pink, a * s.up * (0.42f + 0.33f * beat));
+            s.light.color = Fx.Hdr(Color.Lerp(Spring.Pink, Spring.Cream, 0.5f * s.up), a * (0.16f + s.up * (0.24f + 0.16f * beat))); s.frame.color = Fx.Hdr(Spring.Pink, a * s.up * (0.72f + 0.4f * beat));
+            float o = Mathf.Clamp01(s.up * 1.6f - 0.6f); s.flower.Show(calm ? Spring.Open : Mathf.Lerp(0, Spring.Open - 0.8f + 0.8f * beat, o)); s.flower.color = new Color(1, 1, 1, a * Mathf.Clamp01(o * 5));
+            s.flower.rectTransform.localScale = Vector3.one * (calm ? 1 : Mathf.LerpUnclamped(0.3f, 1, Ease.OutBack(o))); s.flower.rectTransform.localRotation = Quaternion.Euler(0, 0, calm ? 0 : 9 * Mathf.Sin(s.age * 1.6f));
+            if (calm || s.up < 1 || s.gone >= 0 || (s.lift -= dt) > 0) return;
+            s.lift = 1.3f; var p = Spring.Petals(1, 60, 120, 26, 36); p.angle = 70; p.arc = 50; p.gravity = -30; p.real = true; Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(s.j) + new Vector2(60, 70), p);
         }
 
         // ------------------------------------------------------------------ a match went through it
@@ -121,7 +128,7 @@ namespace Heroes.Presentation.Abilities
             });
             S.After(land, () =>
             {
-                if (who == null) return; who.CardGlow(slot, 0.6f); who.FigureGlow(slot, Spring.Pink, 0.7f, p => 0.8f * Ease.Bump(p, 0.2f), 1.035f, true, true, 1.2f);
+                if (who == null) return; who.CardGlow(slot, 0.6f); HeroesAudio.Play(SoundId.PetalShield, 1, 1, HeroesAudio.PanFor(slot / 4f)); who.FigureGlow(slot, Spring.Pink, 0.7f, p => 0.8f * Ease.Bump(p, 0.2f), 1.035f, true, true, 1.2f);
                 if (ElementFx.Calm) return; who.Nudge(slot, new Vector2(0, -7), 0.18f); var p1 = Spring.Petals(ElementFx.Bits(10), 160, 420, 28, 50); p1.real = true; Fx.Emit(FxLayer.Impact, to, p1);
             }, true);
         }

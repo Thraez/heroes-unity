@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,8 @@ namespace Heroes.Presentation.Abilities
     /// the flower leaves for the boss in a stream of petals, and spring runs over the board: a flower opens at every
     /// crossing between the gems, one ring after the other from her column, and a flowering twig grows down both sides of the
     /// board and meets under it. At the hit the petals are drawn into a knot on the boss and burst (flip-spring-burst), and then
-    /// three buds open on the twig, one beat each: the matches of three that will still bloom (<see cref="SpringGarland"/>).
+    /// three flowers open side by side in the middle of the twig under the board, one beat each: the matches of three that will still
+    /// bloom (<see cref="SpringGarland"/>).
     /// Fast effects: all of it shorter, fewer petals. Reduced motion: a line to the boss, the twig and its buds fade in where
     /// they stand. Without the sheets: the painted white flower flies and the element's hit lands.
     /// </summary>
@@ -64,6 +66,7 @@ namespace Heroes.Presentation.Abilities
             Fx.Glow(FxLayer.Impact, at, Spring.Pink, 620, s.Fast ? 0.35f : 0.55f, 0.8f, burst * 0.5f); S.Shake(2, Vector2.up);
             S.After(burst, () =>
             {
+                HeroesAudio.Play(SoundId.BloomBurst, 1, ElementFx.Calm ? 0.7f : 1);
                 S.Shake(3, Vector2.up); S.PostPulse(0.5f); if (ElementFx.Calm) return;
                 var near = Spring.Petals(ElementFx.Bits(30), 260, 900, 40, 84); near.gravity = 260; near.noise = 60; near.lifeMin = 0.8f; near.lifeMax = 1.5f; near.radius = 60; near.real = true;
                 Fx.Emit(FxLayer.Impact, at, near);
@@ -93,7 +96,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The bud opens on frames 0 to <see cref="Open"/>, and its petals let go on the next one to <see cref="Last"/>.</summary>
         public const string Flower = "flip-spring-bloom", Leaf = "flip-tumble-petal";
         public const int Open = 9, Last = 19;
-        public static readonly Color Pink = new Color(1f, 0.62f, 0.78f), Green = new Color(0.5f, 0.95f, 0.5f);
+        public static readonly Color Pink = new Color(1f, 0.62f, 0.78f), Cream = new Color(1f, 0.9f, 0.72f);
         public static bool Usable => FxArt.Usable(Flower);
 
         /// <summary>Petals that turn over in the air as they go. The drag grows with the square of the speed: more than this and they stop where they start.</summary>
@@ -154,7 +157,7 @@ namespace Heroes.Presentation.Abilities
             }
             S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), from, new Vector2(1500, 360), Color.clear, FxMat.Add(1f), time * 1.15f, (it, p) =>
             {
-                it.rt.anchoredPosition = new Vector2(540, from.y - 1050 * p); it.img.color = Fx.Hdr(Color.Lerp(Green, Pink, p), 0.30f * Ease.Bump(p, 0.3f));
+                it.rt.anchoredPosition = new Vector2(540, from.y - 1050 * p); it.img.color = Fx.Hdr(Color.Lerp(Cream, Pink, p), 0.34f * Ease.Bump(p, 0.3f));
             }, 0, true);
         }
 
@@ -175,20 +178,20 @@ namespace Heroes.Presentation.Abilities
     }
 
     /// <summary>
-    /// The flowering twig round the board (flip-spring-twig) with one bud for each match of three that will still bloom, drawn from
-    /// the rules' state every frame (Hero.Blooms). When a match blooms ("bloomed") its bud lets go and its petals fly to that
+    /// The flowering twig round the board (flip-spring-twig) with three flowers in a row at the middle of its foot: an open one, lit, for
+    /// each match of three that will still bloom, a small dark bud for each one used, drawn from the rules' state every frame (Hero.Blooms). When a match blooms ("bloomed") its bud lets go and its petals fly to that
     /// match, where one large flower opens with the new blast in its heart and a small one on each of the other gems. With the
     /// last one the twig draws back up the sides. It goes too when she falls. It hears the rules' events itself.
     /// </summary>
     public sealed class SpringGarland : MonoBehaviour
     {
         const string Twig = "flip-spring-twig"; const int Arm = 5, Buds = 3;
-        const float Step = 200, BudWidth = 236, In = 35;
+        const float Step = 200, BudWidth = 186, Apart = 168, In = 35;
         /// <summary>How far the twig grows along one side, canvas pixels: down the board, half way under it, and time for the last flowers to open.</summary>
         const float Full = Step * (Arm + 2.5f + 0.6f);
         static SpringGarland live;
 
-        sealed class Shoot { public FlipGraphic pic; public Image light; public Vector2 at; public float age = -1, wait, gone = -1; public bool shed; }
+        sealed class Shoot { public FlipGraphic pic, spent; public Image light; public Vector2 at; public float age = -1, wait, gone = -1; public bool shed; }
         sealed class Link { public FlipGraphic pic; public float from; }
         HeroesFx fx; Hero hero; int slot; readonly List<Link> links = new List<Link>(); readonly Shoot[] buds = new Shoot[Buds]; readonly FlipGraphic[] corners = new FlipGraphic[2];
         float reach, speed, heldTo, age; bool budding, leaving, show;
@@ -225,11 +228,12 @@ namespace Heroes.Presentation.Abilities
                 for (int k = 0; k < 3 - side; k++) Add(new Vector2(540 - m * (500 - Step * (k + 0.5f)), low), 0, new Vector3(m, 1, 1), (Arm + k) * Step);
                 var c = corners[side] = Spring.Part(rt, Spring.Flower, 92); c.rectTransform.anchoredPosition = new Vector2(x + 4 * m, low + 4); c.rectTransform.localRotation = Quaternion.Euler(0, 0, 30 - 70 * side); c.color = Color.clear;
             }
-            var at = new[] { new Vector2(50, top - 400), new Vector2(540, low + 14), new Vector2(1030, top - 400) };   // the last one to go is on the left
+            // side by side, so they are counted in one look; they go from the right, so what is left is a row from the left
+            var at = new[] { new Vector2(540 - Apart, low - 4), new Vector2(540, low - 10), new Vector2(540 + Apart, low - 4) };
             for (int i = 0; i < Buds; i++)
             {
-                var b = buds[i] = new Shoot { at = at[i], light = Spring.Light(rt, 230), pic = Spring.Part(rt, Spring.Flower, BudWidth) };
-                b.light.rectTransform.anchoredPosition = b.pic.rectTransform.anchoredPosition = at[i]; b.pic.color = Color.clear;
+                var b = buds[i] = new Shoot { at = at[i], light = Spring.Light(rt, 250), spent = Spring.Part(rt, Spring.Flower, 104), pic = Spring.Part(rt, Spring.Flower, BudWidth) };
+                b.light.rectTransform.anchoredPosition = b.pic.rectTransform.anchoredPosition = b.spent.rectTransform.anchoredPosition = at[i]; b.spent.color = b.pic.color = Color.clear;
             }
             if (fx.game != null) fx.game.Seen += Saw;
         }
@@ -283,6 +287,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>A bud comes out: a puff of petals and a little light.</summary>
         static void Out(Shoot b)
         {
+            HeroesAudio.Play(SoundId.BudOpen, 1 + 0.12f * (b.at.x - 540) / -Apart, 0.8f);
             Fx.Glow(FxLayer.BoardFx, b.at, Spring.Pink, 300, 0.35f, 0.9f); if (ElementFx.Calm) return;
             var p = Spring.Petals(ElementFx.Bits(7), 120, 330, 24, 44); p.real = true; Fx.Emit(FxLayer.BoardFx, b.at, p);
         }
@@ -295,6 +300,7 @@ namespace Heroes.Presentation.Abilities
             // the board's own burst of light goes off as the blast slams in: the flower comes over it, and the blast lies on top of both
             bool up = false;
             Spring.Blossom(FxLayer.BoardFx, to, 400, land + 0.08f, fast ? 0.14f : 0.34f, fast ? 0.34f : 0.55f, 0, 2, 20 * bud - 20, it => { if (up || it.age < land + 0.02f) return; up = true; it.rt.SetAsLastSibling(); });
+            FxStage.I.After(land, () => HeroesAudio.Play(SoundId.BudOpen, 1.12f - 0.12f * bud, 1, HeroesAudio.PanFor(cell % 5 / 4f)), true);
             Fx.Glow(FxLayer.BoardFx, to, Spring.Pink, 420, 0.4f, 0.6f, land); if (ElementFx.Calm) return;
             FxStage.I.After(land, () => { var p = Spring.Petals(ElementFx.Bits(12), 200, 560, 30, 58); p.real = true; p.gravity = 260; p.radius = 40; Fx.Emit(FxLayer.BoardFx, to, p); }, true);
         }
@@ -317,10 +323,10 @@ namespace Heroes.Presentation.Abilities
                 var b = buds[i]; float a = 0, f = 2, size = 1, lit = 0, turn = 0;
                 if (b.age >= 0 && b.gone < 0)
                 {
-                    // it swells out of the twig, and then breathes: ready to open
+                    // it opens out of the twig, and then breathes: ready to go
                     float q = Mathf.Clamp01(b.age / 0.28f), beat = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(age * 2.6f - i * 1.4f);
                     a = calm ? q : Mathf.Clamp01(b.age / 0.05f); size = calm ? 1 : Mathf.LerpUnclamped(0.25f, 1, Ease.OutBack(q)) * (1 + 0.035f * beat);
-                    f = calm ? 2 : Mathf.Lerp(0, 1.7f + 0.9f * beat, q); lit = q * (0.26f + 0.16f * beat); turn = calm ? 0 : 5 * Mathf.Sin(age * 1.5f + i * 2);
+                    f = calm ? Spring.Open : Mathf.Lerp(0, Spring.Open - 0.6f + 0.6f * beat, q); lit = q * (0.42f + 0.2f * beat); turn = calm ? 0 : 5 * Mathf.Sin(age * 1.5f + i * 2);
                 }
                 else if (b.gone >= 0)
                 {
@@ -328,6 +334,9 @@ namespace Heroes.Presentation.Abilities
                     if (calm || !b.shed) { a = 1 - q; f = 1; if (!calm) size = 1 - 0.4f * q; }   // she fell, or the fight ended: it shuts and fades
                     else { f = q < 0.25f ? Mathf.Lerp(3, Spring.Open, q / 0.25f) : Mathf.Lerp(Spring.Open + 1, Spring.Last, (q - 0.25f) / 0.75f); a = 1 - Ease.Win(q, 0.85f, 1); lit = 0.5f * (1 - q); size = 0.85f; }
                 }
+                // the place of one that is used: a small shut bud in shadow
+                bool used = budding && !leaving && b.age < 0 && b.wait <= 0 || b.gone > 0.3f && !leaving; float was = Mathf.MoveTowards(b.spent.color.a, used ? 0.85f : 0, dt / 0.2f);
+                b.spent.Show(0); b.spent.color = new Color(0.5f, 0.42f, 0.5f, was);
                 b.pic.Show(f); b.pic.color = new Color(1, 1, 1, a); b.pic.rectTransform.localScale = Vector3.one * size; b.pic.rectTransform.localRotation = Quaternion.Euler(0, 0, turn); b.light.color = Fx.Hdr(Spring.Pink, lit);
             }
         }

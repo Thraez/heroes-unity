@@ -13,6 +13,7 @@ namespace Heroes.Presentation.Audio
         Win, Loss, UiClick, UiBack, ScreenOpen, Star,
         WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
         FathomBreak, FathomRise, FangBite,             // Halda: the floor slams into the deep, the deep comes up, her eel bites
+        BloomBurst, BudOpen, PetalShield,              // Linnea: the knot of petals bursts on the boss, one flower opens, one stands as a shield
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -76,7 +77,8 @@ namespace Heroes.Presentation.Audio
                 case SoundId.GemSwap: case SoundId.SwapFail: case SoundId.GemLand: case SoundId.SpecialBorn: case SoundId.Blast:
                 case SoundId.Prism: case SoundId.BoardClear: case SoundId.OrbArrive: return SoundGroup.Board;
                 case SoundId.AbilityReady: case SoundId.CastEmber: case SoundId.CastTide: case SoundId.CastGrove: case SoundId.CastSun:
-                case SoundId.CastDusk: case SoundId.FathomBreak: case SoundId.FathomRise: case SoundId.FangBite: return SoundGroup.Ability;
+                case SoundId.CastDusk: case SoundId.FathomBreak: case SoundId.FathomRise: case SoundId.FangBite:
+                case SoundId.BloomBurst: case SoundId.BudOpen: case SoundId.PetalShield: return SoundGroup.Ability;
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
                 case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
                 case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: return SoundGroup.Boss;
@@ -135,6 +137,9 @@ namespace Heroes.Presentation.Audio
                 case SoundId.FathomBreak: return FathomBreak(seed);
                 case SoundId.FathomRise: return FathomRise(seed);
                 case SoundId.FangBite: return FangBite(seed);
+                case SoundId.BloomBurst: return BloomBurst(seed);
+                case SoundId.BudOpen: return BudOpen(seed);
+                case SoundId.PetalShield: return PetalShield(seed);
             }
             return S.Finish(S.Buffer(0.05), 0.1);
         }
@@ -529,6 +534,42 @@ namespace Heroes.Presentation.Audio
             S.Noise(b, 0.04, 0.24, 0.22, S.Env.Ad(0.01, 0.06), seed + 2, 1800, 500, 150);
             S.LowPass(b, 5000);
             return S.Finish(b, 0.5, 0.001, 0.05);
+        }
+
+        /// <summary>Linnea: a soft heavy push of air, a warm chord opening over it, and petals raining down.</summary>
+        static float[] BloomBurst(int seed)
+        {
+            var b = S.Buffer(1.3); var r = new Random(seed);
+            S.Sine(b, 0, 0.5, 140, 58, 0.7, S.Env.Ad(0.004, 0.14));
+            S.Noise(b, 0, 0.5, 0.5, S.Env.Ad(0.006, 0.11), seed, 3000, 700, 200);
+            double[] chord = { G4, B4, 587.33, G5 };
+            for (int i = 0; i < chord.Length; i++) { S.Tri(b, 0.01 + i * 0.03, 0.9, chord[i], chord[i], 0.16, S.Env.Ad(0.012, 0.26)); S.Bell(b, 0.01 + i * 0.03, 0.9, chord[i] * 2, 0.09, 0.25); }
+            for (int i = 0; i < 22; i++) S.Noise(b, 0.12 + r.NextDouble() * 0.9, 0.05 + r.NextDouble() * 0.05, 0.09, S.Env.Swell(0.07), seed + 20 + i, 4500, 7000, 2200);
+            S.LowPass(b, 6000);
+            var o = S.Reverb(b, 0.9, 0.3, 4000);
+            return S.Finish(o, 0.72, 0.002, 0.25);
+        }
+
+        /// <summary>One flower opens: a small wooden pop and two soft notes going up.</summary>
+        static float[] BudOpen(int seed)
+        {
+            var b = S.Buffer(0.45);
+            S.Sine(b, 0, 0.06, 420, 760, 0.35, S.Env.Ad(0.002, 0.02));
+            S.Tri(b, 0.02, 0.35, B4, B4, 0.3, S.Env.Ad(0.006, 0.08)); S.Bell(b, 0.07, 0.36, G5, 0.3, 0.12);
+            S.Noise(b, 0.02, 0.2, 0.1, S.Env.Swell(0.2), seed, 5000, 7000, 2000);
+            S.LowPass(b, 5500);
+            return S.Finish(b, 0.42, 0.002, 0.08);
+        }
+
+        /// <summary>A flower stands in front of a hero: petals close with a soft thump and a low, safe fifth.</summary>
+        static float[] PetalShield(int seed)
+        {
+            var b = S.Buffer(0.7);
+            S.Sine(b, 0, 0.3, 190, 110, 0.55, S.Env.Ad(0.004, 0.07));
+            S.Tri(b, 0.01, 0.6, G4, G4, 0.26, S.Env.Ad(0.01, 0.17)); S.Tri(b, 0.04, 0.6, 587.33, 587.33, 0.2, S.Env.Ad(0.01, 0.17));
+            S.Noise(b, 0, 0.35, 0.22, S.Env.Swell(0.35), seed, 3500, 5500, 1200);
+            var o = S.Reverb(b, 0.5, 0.22, 3500);
+            return S.Finish(o, 0.52, 0.002, 0.12);
         }
 
         static void Splinter(float[] b, double at, double f, double amp, double decay) { S.Fm(b, at, decay * 5, f, 2.76, 1.6, decay * 0.5, amp, S.Env.Ad(0.0008, decay)); }
