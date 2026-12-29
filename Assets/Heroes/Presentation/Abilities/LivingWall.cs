@@ -63,8 +63,8 @@ namespace Heroes.Presentation.Abilities
     }
 
     /// <summary>
-    /// The bark plates that stand in front of a hero while it has shield from Living Wall, drawn from the rules' state each
-    /// frame (the "wall" source in Hero.ShSrc), so a spent, lost or cleared shield can never leave one behind. One plate is one
+    /// The bark plates that stand in front of a hero while it has shield from Gate Slam or Living Wall, drawn from the rules' state each
+    /// frame (the "gate" and "wall" sources in Hero.ShSrc), so a spent, lost or cleared shield can never leave one behind. One plate is one
     /// matched gem's shield; when more is stored than three gems gave, the three plates share it. A plate that lost some shows
     /// its cracks, one with little left has holes, and one that is used up bursts. They stand low, from the ledge to the chest,
     /// under every face. A hit takes them when it lands on screen, not when the rules counted it.
@@ -119,7 +119,7 @@ namespace Heroes.Presentation.Abilities
             Vine(fx, live, dt);
             for (int s = 0; s < 5 && s < g.team.Length; s++)
             {
-                double val = 0; if (g.team[s].Hp > 0) foreach (var src in g.team[s].ShSrc) if (src.Key == "wall") val = src.Val;
+                double val = 0; if (g.team[s].Hp > 0) foreach (var src in g.team[s].ShSrc) if (src.Key == "wall" || src.Key == "gate") val += src.Val;
                 var w = walls[s]; if (w == null) { if (val <= 0) continue; w = walls[s] = new Wall(); }
                 if (val > w.val + 0.01 && HeroesFx.Now >= w.due)
                 {

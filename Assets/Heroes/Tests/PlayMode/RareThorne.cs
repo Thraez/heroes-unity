@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Heroes.Tests.PlayMode
 {
     /// <summary>
-    /// Clips of Thorne Mossback (rare-thorne-* in _run/clips): the Living Wall cast in full, with Fast effects and with Reduced
+    /// Clips of Thorne Mossback (rare-thorne-* in _run/clips): Gate Slam (rare-thorne-gate*), his ability; from the Lab the Living Wall cast in full, with Fast effects and with Reduced
     /// motion; the plates it gives on a flat and on a tall match, cracked and broken by the boss; and his piece Bark.
     /// </summary>
     [Explicit("writes pictures; run with -testCategory Clips"), Category("Clips")]
@@ -39,7 +39,8 @@ namespace Heroes.Tests.PlayMode
         {
             yield return FxCapture.Load(seed: 11, boss: 0, lab: lab, team: new[] { 1, 1, 1, 1, 1 });
             Time.captureFramerate = Fps; FxStage.I.feel.reducedMotion = calm; CutsceneDirector.FastOverride = fast; UnityEngine.Random.InitState(11);
-            var g = FxCapture.Game.Game; g.team[Slot].Sp = AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Clone();   // Living Wall, his ability before Gate Slam, still a choice in the Lab yield return Free(g); yield return FxCapture.Frames(20);
+            var g = FxCapture.Game.Game; g.team[Slot].Sp = AbilitySets.VariantOf("Thorne Mossback", "livingwall").sp.Clone();   // his ability before Gate Slam, still a choice in the Lab
+            yield return Free(g); yield return FxCapture.Frames(20);
         }
 
         int n; string clip;
@@ -82,6 +83,34 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000)] public IEnumerator WallPlates() { yield return Plates("rare-thorne-plates", false, false); }
         [UnityTest, Timeout(600000)] public IEnumerator WallPlatesFast() { yield return Plates("rare-thorne-fast", true, false); }
         [UnityTest, Timeout(600000)] public IEnumerator WallPlatesCalm() { yield return Plates("rare-thorne-calm", true, true); }
+
+        // His gem at 13: column 3. A blast gem lies under it, so the open gate shows one that waits for the rules.
+        IEnumerator Gate(string name, bool fast, bool calm, int cell, int col, bool blast = false)
+        {
+            clip = name; n = 0; yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire,heropieces,hpstart", team: new[] { 1, 1, 1, 1, 1 });
+            Time.captureFramerate = Fps; FxStage.I.feel.reducedMotion = calm; CutsceneDirector.FastOverride = fast; UnityEngine.Random.InitState(11); var g = FxCapture.Game.Game;
+            yield return Free(g); Assert.AreEqual("gate", g.team[Slot].Sp.Kind); Lay(g, Flat, cell); if (blast) g.sg[18] = 1; yield return FxCapture.Frames(20);
+            int hit = -1, took = -1, free = -1; GameEvent sp = null; Action<GameEvent> on = e => { if (e.T == "special" && sp == null) { sp = e; hit = n; } if (e.T == "blast" && e.Int("kind") == 8) took = n; }; FxCapture.Game.Seen += on;
+            yield return FxShowcase.Fire(Slot); int start = n;
+            for (int i = 0; i < 6 * Fps && (took < 0 || n < took + 45); i++) { FxCapture.ClipFrame(clip, n++); if (took >= 0 && free < 0 && Rules.BoardFree(g)) free = n; yield return null; }
+            FxCapture.Game.Seen -= on; Debug.Log("[Clip] " + clip + ": cast " + start + ", hit " + hit + ", gems taken " + took + ", board free " + free);
+            Assert.IsNotNull(sp, "no hit"); Assert.AreEqual(col, sp.Int("col")); Assert.GreaterOrEqual(took, 0, "the column never went");
+            Assert.IsNull(GameObject.Find("gate rift"), "the open gate stayed on the board"); Assert.Greater(g.team[col].ShSrc.Where(x => x.Key == "gate").Sum(x => x.Val), 0); Assert.AreEqual(3, BarkPlates.Standing(col));
+        }
+        [UnityTest, Timeout(600000)] public IEnumerator GateFull() { yield return Gate("rare-thorne-gate", false, false, 13, 3, true); }
+        [UnityTest, Timeout(600000)] public IEnumerator GateFast() { yield return Gate("rare-thorne-gate-fast", true, false, 13, 3); }
+        [UnityTest, Timeout(600000)] public IEnumerator GateCalm() { yield return Gate("rare-thorne-gate-calm", true, true, 10, 0); }
+        [UnityTest, Timeout(600000)] public IEnumerator GateFirst() { yield return Gate("rare-thorne-gate-first", true, false, -1, Slot); }
+
+        /// <summary>The faint posts beside the column he will break: none early, there from four fifths of his bar, and they follow his gem.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator GateMark()
+        {
+            clip = "rare-thorne-gate-mark"; n = 0; yield return FxCapture.Load(seed: 11, boss: 0, lab: "heropieces,hpstart", team: new[] { 1, 1, 1, 1, 1 });
+            Time.captureFramerate = Fps; FxStage.I.feel.reducedMotion = false; var hg = FxCapture.Game; var g = hg.Game; yield return Free(g); Lay(g, Flat, 13); g.team[Slot].Charge = g.team[Slot].Need * 0.5;
+            yield return Film(() => false, 0, 10); Assert.AreEqual(-1, hg.GateMark, "too early for a mark");
+            g.team[Slot].Charge = g.team[Slot].Need * 0.9; yield return Film(() => false, 0, 20); Assert.AreEqual(3, hg.GateMark);
+            g.hpc[13] = -1; g.hpc[11] = Slot; yield return Film(() => false, 0, 25); Assert.AreEqual(1, hg.GateMark, "it follows his gem");
+        }
 
         IEnumerator Piece(string name, bool fast, bool calm)
         {

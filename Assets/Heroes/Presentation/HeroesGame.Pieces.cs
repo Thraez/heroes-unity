@@ -27,6 +27,7 @@ namespace Heroes.Presentation
         readonly PieceView[] pieceWait = new PieceView[5];
         readonly List<Image> pieceLinks = new List<Image>();
         RectTransform pieceLinkRoot, pieceWaitRoot;
+        readonly Image[] gatePosts = new Image[2]; float gateShown; int gateCol = -1;
         readonly float[] piecePulse = { 99, 99, 99, 99, 99 }, pieceFlare = { 99, 99, 99, 99, 99 }, pieceWaitAge = { 99, 99, 99, 99, 99 };
         readonly bool[] pieceStrong = new bool[5];
         readonly int[] pieceNoteMove = { -1, -1, -1, -1, -1 };
@@ -195,7 +196,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++) pieceDrop[j] += dt;
             bool live = g.hpc != null;
             PieceAuras(live); if (Director != null) Abilities.AmbushShark.Tick(Director, g, BossGap());
-            PieceLinks(live);
+            PieceLinks(live); GatePosts(dt);
             PieceWaits(live);
         }
 
@@ -236,6 +237,30 @@ namespace Heroes.Presentation
                 if (on) { var c = auraCol[j]; c.a = Mathf.Lerp(k.auraAlpha.x, k.auraAlpha.y, br); a.color = c; }
             }
         }
+
+        /// <summary>
+        /// Two faint lines like door posts at the sides of the column Thorne's Gate Slam will break, from the time his bar is
+        /// nearly full until he casts. It states where the slam lands and moves with his gem; it never points at a swap.
+        /// </summary>
+        void GatePosts(float dt)
+        {
+            if (pieceLinkRoot == null || g == null || g.team == null) return;
+            int col = -1;
+            if (!g.over && Director != null && !Director.Cine.Active) foreach (var h in g.team) if (h != null && h.Hp > 0 && h.Sp != null && h.Sp.Kind == "gate" && h.Hush <= 0 && h.Charge >= h.Need * 0.8) { col = Rules.GateColumn(g, h.Slot); break; }
+            if (col != gateCol && gateShown > 0) gateShown = Mathf.MoveTowards(gateShown, 0, dt / 0.12f);   // out, then in again at the new column
+            else { gateCol = col; gateShown = Mathf.MoveTowards(gateShown, col >= 0 ? 1 : 0, dt / 0.3f); }
+            GateMark = gateShown > 0 ? gateCol : -1; if (gateShown <= 0 && gatePosts[0] == null) return;
+            float br = PieceBreath(2.4f);
+            for (int i = 0; i < 2; i++)
+            {
+                var im = gatePosts[i]; if (im == null) im = gatePosts[i] = PImg(pieceLinkRoot, "GatePost" + i, 10, FxTex.Get(FxShape.Glow), Color.white);
+                bool on = gateShown > 0 && gateCol >= 0; if (im.gameObject.activeSelf != on) im.gameObject.SetActive(on); if (!on) continue;
+                var mid = CellLocal(10 + gateCol); im.rectTransform.sizeDelta = new Vector2(30, 1700); im.rectTransform.anchoredPosition = mid + new Vector2((i == 0 ? -0.5f : 0.5f) * CellPitch, 0);
+                im.color = new Color(0.66f, 0.95f, 0.35f, gateShown * Mathf.Lerp(0.5f, 0.7f, br));
+            }
+        }
+        /// <summary>The column the mark stands on now, -1 for none (tests).</summary>
+        public int GateMark { get; private set; } = -1;
 
         static Vector2 CellLocal(int j) => new Vector2((j % N) * CellPitch + 100, 1000 - (j / N + 1) * CellPitch + 100);
 

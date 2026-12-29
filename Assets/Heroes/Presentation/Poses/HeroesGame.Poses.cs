@@ -221,7 +221,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The story time a kind's attack leaves the row: the moment its storyboard asks for the launch point.</summary>
-        static float PoseRelease(string kind) => kind == "healx" ? Tuning<HealXTuning>.I.bladeFrom : kind == "shield" ? Tuning<ShieldTuning>.I.slabFrom : 0.62f;
+        static float PoseRelease(string kind) => kind == "healx" ? Tuning<HealXTuning>.I.bladeFrom : kind == "shield" ? Tuning<ShieldTuning>.I.slabFrom : kind == "gate" ? Abilities.GateSlam.Fall : 0.62f;
 
         /// <summary>The smear from the coil to the strike in the hero's colour, with a few sparks off the tip.</summary>
         void StrikeSmear(int i, HeroView v, PosePlayer p, HeroPoseTuning k)

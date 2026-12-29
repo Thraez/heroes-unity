@@ -50,6 +50,7 @@ namespace Heroes.Presentation.Abilities
             { "kiln", new[] { "flip-ring", "flip-kiln", "flip-kiln-jet" } },          // Vessa: KilnProp.cs and KilnPressure.cs
             { "hightide", new[] { "flip-tide-surge", "flip-tide-crown" } },           // Mirel's wave (BoardFx.Tide.cs) and her piece's splash (BuoyWater.cs)
             { "wall", new[] { "flip-bark-plate", "flip-bark-root" } },                // Thorne's plates and roots (LivingWall.cs)
+            { "gate", new[] { "flip-gate-split", "flip-bark-plate" } },               // Thorne: GateRift.cs and the plates
             { "doublestep", new[] { "flip-sun-step", "flip-sun-orbit" } },            // Sola: SolaTwin.cs
             { "blossom", new[] { "flip-spring-bloom", "flip-spring-twig", "flip-tumble-petal", "flip-seedpod" } },   // Linnea: FullBloom.cs and SeedBed.cs
             { "longshot", new[] { "flip-briar-arrow" } },                             // Lio: Longshot.cs; the thorns are his hit (HeroHitTuning)
