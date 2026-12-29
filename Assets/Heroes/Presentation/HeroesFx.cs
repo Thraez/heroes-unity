@@ -1027,9 +1027,20 @@ namespace Heroes.Presentation
                 var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
                 if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (plain ? PlainHitTuning.Of(pk.impact, size) : ek.orbHeavy) * (h.el > 1.01f ? 1.35f : h.el < 0.99f ? 0.75f : 1), null, 0, false);
                 else Fx.Glow(FxLayer.Impact, to, glow, plain ? tk.orbGlowSmall * PlainHitTuning.Of(pk.impact, size) : tk.orbGlowBig, tk.orbGlowLife, tk.orbGlowBright);
-                if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(plain ? Mathf.RoundToInt(tk.orbSparksSmall * PlainHitTuning.Of(pk.sparks, size)) : tk.orbSparksBig));
+                if (!moves || h.c != Abilities.ElementFx.Water) HitSparks(to, h.c, plain ? tk.orbSparksSmall * PlainHitTuning.Of(pk.sparks, size) : tk.orbSparksBig, plain ? PlainHitTuning.Of(pk.sparkSpeed, size) : pk.sparkSpeedBig);
                 if (heavy > 0) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
             });
+        }
+
+        /// <summary>
+        /// Sparks off the place where a shot lands on the boss. Without drag: FxBurst.drag grows with the speed in pixels a second, so
+        /// the preset's own stopped every spark within a frame, under the flash.
+        /// </summary>
+        void HitSparks(Vector2 at, int c, float count, float speed)
+        {
+            var k = Tuning<PlainHitTuning>.I; var b = Fx.Sparks(HeroesPalette.Core(c), HeroesPalette.Glow(c)).Count(Mathf.Max(1, Mathf.RoundToInt(count * (Calm ? k.calm : 1))));
+            b.drag = 0; b.radius = k.sparkFrom; b.speedMin = speed * 0.6f; b.speedMax = speed; b.sizeMin = k.sparkLook.x; b.sizeMax = k.sparkLook.y; b.lifeMin = k.sparkLook.z; b.lifeMax = k.sparkLook.w;
+            Fx.Emit(FxLayer.Impact, at, b);
         }
 
         /// <summary>

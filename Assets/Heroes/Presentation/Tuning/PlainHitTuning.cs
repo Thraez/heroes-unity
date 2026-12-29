@@ -13,7 +13,11 @@ namespace Heroes.Presentation
         [Tooltip("Share of the boss's own motion below for a match of 3, 4, 5 and more, and a special.")] public Vector4 weight = new Vector4(0.6f, 0.8f, 1f, 1.3f);
         [Tooltip("White flash, as a share of BossStageTuning.flashSmall.")] public Vector4 flash = new Vector4(1f, 1.3f, 1.6f, 2f);
         [Tooltip("Size of the hit where the shot lands. A heavy hit has ElementFxTuning.orbHeavy.")] public Vector4 impact = new Vector4(1f, 1.1f, 1.2f, 1.3f);
-        [Tooltip("Sparks of that hit, as a share of HeroesFxTuning.orbSparksSmall.")] public Vector4 sparks = new Vector4(1f, 1.3f, 1.6f, 2f);
+        [Tooltip("Sparks of that hit, as a share of HeroesFxTuning.orbSparksSmall.")] public Vector4 sparks = new Vector4(0.6f, 0.8f, 1.1f, 1.5f);
+        [Tooltip("How fast the quickest of those sparks fly, pixels a second; the slowest go six tenths as fast.")] public Vector4 sparkSpeed = new Vector4(700, 780, 860, 940);
+        [Tooltip("The same for a heavy hit.")] public float sparkSpeedBig = 1100;
+        [Tooltip("Smallest and largest spark, pixels, and the shortest and longest it lives, seconds.")] public Vector4 sparkLook = new Vector4(14, 24, 0.24f, 0.38f);
+        [Tooltip("They start this far around the place, pixels: any closer and the painted hit covers them.")] public float sparkFrom = 75;
         [Tooltip("Seconds in which a hit takes over from the motion of the hit before it.")] public float blend = 0.05f;
         [Tooltip("Share of the motion left while a painted pose shows: while he strikes, and while he only holds it (ready to strike, dazed).")] public Vector2 posed = new Vector2(0.2f, 0.75f);
         [Tooltip("Share of the motion and the chips with Reduced motion. Nothing swings or shakes then: one small lean.")] public float calm = 0.4f;
