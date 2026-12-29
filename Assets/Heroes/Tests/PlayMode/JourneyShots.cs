@@ -29,7 +29,8 @@ namespace Heroes.Tests.PlayMode
             app.Back(); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChoicePage.Visible, "Back does nothing here"); Assert.IsFalse(ChapterFlow.Has(app, "JoinLater"));
             app.StartChapterFight(3, false); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChoicePage.Visible, "no journey fight starts while the choice waits"); Assert.IsFalse(app.MidFight);
             app.OpenHome(); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChoicePage.Visible, "the first page asks too, as at the next start"); app.PlayChapter(5); yield return FxCapture.Frames(2);
-            ChapterFlow.Press(app, "Choice1"); yield return FxCapture.Frames(3); yield return Three("journey-03-choice-picked"); Assert.AreEqual("thorne-mossback", app.ChoicePage.Picked); Assert.AreEqual(4, p.Owned.PendingFight, "a tap decides nothing");
+            ChapterFlow.Press(app, "Choice1"); yield return FxCapture.Frames(3); yield return Three("journey-03-choice-picked"); foreach (int other in new[] { 0, 2 }) { ChapterFlow.Press(app, "Choice" + other); yield return FxCapture.Frames(3); yield return Three("journey-07-choice-picked-" + other); }
+            ChapterFlow.Press(app, "Choice1"); yield return FxCapture.Frames(3); Assert.AreEqual("thorne-mossback", app.ChoicePage.Picked); Assert.AreEqual(4, p.Owned.PendingFight, "a tap decides nothing");
             ChapterFlow.Press(app, "ChoiceConfirm"); yield return FxCapture.Frames(4); Assert.IsTrue(app.JoinPage.Visible); Assert.AreEqual("thorne-mossback", app.JoinPage.Hero); Assert.AreEqual(1, p.Team[2], "seated at the confirm"); Assert.IsFalse(ChapterFlow.Has(app, "JoinLater"), "a chosen hero has one button"); yield return Three("journey-04-join");
             ChapterFlow.Press(app, "JoinAdd"); yield return FxCapture.Frames(4); Assert.AreEqual(1, p.Team[2]); Assert.AreEqual(0, p.Unmet.Count); Assert.AreEqual("casts", app.ChapterPickFor?.id, "then on to the fight that was asked for"); Assert.AreEqual("Thorne takes Moss's place.", app.Seated);
 
@@ -55,6 +56,25 @@ namespace Heroes.Tests.PlayMode
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.AreEqual("mirel-tidecall", app.JoinPage.Hero); yield return Three("journey-15-join-mirel"); ChapterFlow.Press(app, "JoinLater"); yield return FxCapture.Frames(4); Assert.AreEqual(0, p.Team[1], "Later leaves the team alone"); Assert.IsNull(app.Seated);
             Assert.AreEqual("elements", app.ChapterPickFor?.id); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(1, app.ChapterPage.Chapter); yield return Three("journey-16-chapter-2");
             ChapterShots.Win(app, 20); app.OpenChapter(); yield return FxCapture.Frames(4); yield return Three("journey-17-all-won"); app.PickChapterFight(18); yield return FxCapture.Frames(3); FxCapture.Shot("journey-18-three-bosses"); app.PickChapterFight(9); yield return FxCapture.Frames(3); FxCapture.Shot("journey-19-two-bosses-hard");
+        }
+
+        /// <summary>The results' main button says what it opens: the hero of a star step, the next fight, or the path after the last one.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator TheResultsButtonSaysWhatItOpens()
+        {
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress;
+            for (int i = 0; i < 10; i++) { p.Record(i, true, i == 0 ? 2 : i == 9 ? 1 : 3, 12, false); ChapterShots.Settle(app); }
+            Assert.AreEqual(27, p.Stars); Assert.AreEqual("brann-ashward", p.NextStep.hero); Assert.AreEqual(28, p.NextStep.stars);
+
+            app.StartChapterFight(0, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual(28, p.Stars); Assert.AreEqual("Meet Brann", Label(app, "ResultsPrimary")); FxCapture.Shot("journey-08-results-star-step");
+            ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.JoinPage.Visible); Assert.AreEqual("brann-ashward", app.JoinPage.Hero); ChapterFlow.Press(app, "JoinLater"); yield return FxCapture.Frames(4);
+
+            app.StartChapterFight(0, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual("Next fight", Label(app, "ResultsPrimary"), "nobody new");
+            ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(5); Assert.IsFalse(app.JoinPage.Visible); Assert.AreEqual("blasts", app.ChapterFightOn?.id);
+
+            for (int i = 10; i < 20; i++) { p.Record(i, true, 3, 12, false); ChapterShots.Settle(app); }
+            app.StartChapterFight(19, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); Assert.AreEqual("See the journey", Label(app, "ResultsPrimary")); FxCapture.Shot("journey-09-results-last");
+            ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChapterPage.Visible);
         }
 
         /// <summary>Halda and Linnea, the last two star steps, join in the app like the others.</summary>
