@@ -1495,12 +1495,17 @@ namespace Heroes.Logic
             if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b)); LureSwarm(g, a, b);
-            // Short Fuse (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now
-            if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
-            if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = G[j] }).ToList(); g.fuses.Clear(); }
+            OwnSwap(g);
             if (step) HeroStepEvent(g, a, b, free);
             if (g.hpc != null) { Buoys(g); LookBehind(g); }
             return true;
+        }
+        // What waits for the player's next swap, a dropped stash gem too. Linnea's seeds from the move before are ready now. Short Fuse
+        // (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now.
+        static void OwnSwap(Game g)
+        {
+            if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
+            if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = g.gems[j] }).ToList(); g.fuses.Clear(); }
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
         public static bool PlaceStash(Game g, int cell)
@@ -1508,7 +1513,7 @@ namespace Heroes.Logic
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; bool second = g.pair; CountMove(g); StartMove(g, second);
             if (g.ban != null) g.ban.Left--;
-            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell)); LureSwarm(g, cell, cell);
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell)); LureSwarm(g, cell, cell); OwnSwap(g);
             return true;
         }
         static int NextGem(Game g, int c)

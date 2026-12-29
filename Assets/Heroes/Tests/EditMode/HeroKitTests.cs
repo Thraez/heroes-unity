@@ -352,6 +352,14 @@ namespace Heroes.Tests.EditMode
             Assert.IsEmpty(g.fuses); Assert.IsTrue(cells.All(c => c / 5 == j / 5 || c % 5 == j % 5)); Assert.IsFalse(cells.Contains(shell)); Assert.GreaterOrEqual(cells.Count, 5);
         }
 
+        // Bug hunt 5: the held gem is the move's swap, so it does what a swap does for her fuse and for Linnea's seeds.
+        [Test]
+        public void ADroppedStashGemSetsOffTheFuseAndReadiesTheSeeds()
+        {
+            var g = Tamsin(true); Set(g, Still); g.fuses.Add(12); g.newSeeds.Add(3); g.stash = 4; g.ev.Clear(); Assert.IsTrue(Rules.PlaceStash(g, 0)); Assert.IsEmpty(g.fuses); Assert.IsEmpty(g.newSeeds); CollectionAssert.Contains(g.seeds, 3);
+            var ev = Settle(g); var b = ev.First(e => e.T == "blast"); Assert.AreEqual((12, 1), (b.Int("at"), b.Int("kind")));
+        }
+
         // ---- Thorne: Gate Slam ----
 
         static readonly int[] ThorneTeam = { 1, 1, 1, 1, 1 };
