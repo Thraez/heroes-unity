@@ -121,9 +121,9 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Begin(7); SettingsStore.I.SetBool(HeroesSettings.Landing, true); Loose(15, 8); yield return Down(); int a = -1, b = -1; for (int seed = 1; seed < 400 && !Best((x, y) => 3 - Rules.Steps(Rules.SwarmStep(15, x, y), 8), out a, out b); seed++) Deal(seed);
             var cell = Hg.CellRect(a).parent.gameObject; var e = new PointerEventData(EventSystem.current) { pointerId = 0, button = PointerEventData.InputButton.Left, position = new Vector2(500, 500), pressPosition = new Vector2(500, 500) };
-            var rest = Fx.Middle; filmed = 0; ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerDownHandler); e.position += b - a == 1 ? new Vector2(150, 0) : new Vector2(0, -150); ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler);
-            yield return Film("lure_hold", 30); Assert.IsTrue(Hg.HeldSwap(out _, out _)); Assert.AreEqual(15, Fx.At, "it has not flown yet"); Assert.Greater(Vector2.Dot(Fx.Middle - rest, HeroesFx.Cell(Rules.SwarmStep(15, a, b)) - HeroesFx.Cell(15)), 0, "it leans");
-            e.position = e.pressPosition; ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler); yield return Film("lure_hold", 20); ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerUpHandler);
+            filmed = 0; ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerDownHandler); e.position += b - a == 1 ? new Vector2(150, 0) : new Vector2(0, -150); ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler);
+            yield return Film("lure_hold", 30); Assert.IsTrue(Hg.HeldSwap(out _, out _)); Assert.AreEqual(15, Fx.At, "it has not flown yet"); Assert.Greater(Vector2.Dot(Fx.LeanBy, (HeroesFx.Cell(Rules.SwarmStep(15, a, b)) - HeroesFx.Cell(15)).normalized), 40, "it leans");
+            e.position = e.pressPosition; ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler); yield return Film("lure_hold", 20); Assert.Less(Fx.LeanBy.magnitude, 1, "it goes back"); ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerUpHandler);
         }
 
         /// <summary>A swap that lands before the swarm is down, and one right where it is: it comes down at once, and it stays.</summary>

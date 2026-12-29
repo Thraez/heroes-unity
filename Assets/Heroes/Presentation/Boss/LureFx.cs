@@ -305,6 +305,8 @@ namespace Heroes.Presentation
 
         // ---- a swap is held: it leans that way and an arrow shows the square it would go to
 
+        /// <summary>How far the swarm's middle is pulled toward its next square. The moths themselves wander too much to read it from them.</summary>
+        public Vector2 LeanBy => leanBy;
         Vector2 leanBy;
         void Lean(LureTuning k, float dt)
         {
