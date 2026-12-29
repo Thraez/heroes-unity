@@ -119,7 +119,7 @@ namespace Heroes.Logic
                 if (r.Late) { r.Late = false; continue; }
                 r.Swaps++; double part = whole * r.Per; if (part <= r.Top) continue;
                 double was = CountHit(g, r); r.Top = part; double now = CountHit(g, r); if (now <= was) continue;   // under the least, or already at the most
-                kept = true; r.Kept = r.Swaps; r.N = (int)JsMath.Round(now / (r.H.Atk * g.atkMul));
+                kept = true; r.Kept = r.Swaps; r.N = CountShown(g, r);
                 Ev(g, E("ramp").Add("op", "grow").Add("kind", "countdown").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", 0).Add("from", by).Add("swap", r.Kept).Add("cap", r.Cap).Add("left", r.Left));
             }
             if (kept) KilnEarly(g);

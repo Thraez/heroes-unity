@@ -317,6 +317,18 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Bug hunt 5: an attack boost makes the hit it holds fewer of her attacks, and the number says so.
+        [Test]
+        public void CountdownShowsWhatItDealsAfterAnAttackBoost()
+        {
+            foreach (var (held, shown) in new[] { (18.0, 15), (0.0, 9), (60.0, 20) })
+            {
+                var g = Tamsin(false); var t = g.team[0]; Cast(g, 0); Settle(g); var r = Count(g); r.Top = held * t.Atk; r.N = System.Math.Max(9, System.Math.Min(20, (int)held));
+                g.offer = new[] { "atk", "moves" }; Rules.PickBoost(g, 0); Assert.AreEqual(shown, r.N); r.Left = 1; var ev = MoveOn(g); if (End(ev).Int("n") != r.N) Assert.Fail("the end tells " + End(ev).Int("n"));
+                Assert.AreEqual(r.N * t.Atk * g.atkMul, ev.Last(e => e.T == "bosshit" && e.Bool("big") && e.Int("slot") == 0).Num("d"), 1.5);
+            }
+        }
+
         [Test]
         public void CountdownStopsAtTwentyAndNeverCountsItsOwnHit()
         {

@@ -865,13 +865,15 @@ namespace Heroes.Logic
         static double KilnHit(Game g, Ramp r) => r.H.Atk * g.atkMul * (r.Base + r.Per * r.N);
         // Countdown (Tamsin): what lands again as it stands, and a hit the boss just took (raw: before its own multipliers).
         static double CountHit(Game g, Ramp r) { double a = r.H.Atk * g.atkMul; return Math.Min(a * r.Cap, Math.Max(a * r.Base, r.Top)); }
+        // The same in whole attacks of hers as they are now: the number the bomb shows.
+        static int CountShown(Game g, Ramp r) => (int)JsMath.Round(CountHit(g, r) / (r.H.Atk * g.atkMul));
         static void CountMark(Game g, double raw, int slot)
         {
             foreach (var r in g.ramps)
             {
                 if (r.Kind != "countdown" || raw <= r.Top) continue;
                 double was = CountHit(g, r); r.Top = raw; double now = CountHit(g, r); if (now <= was) continue;
-                r.N = (int)JsMath.Round(now / (r.H.Atk * g.atkMul));
+                r.N = CountShown(g, r);
                 Ev(g, E("ramp").Add("op", "grow").Add("kind", "countdown").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", 0).Add("from", slot).Add("cap", r.Cap).Add("left", r.Left));
             }
         }
@@ -1299,7 +1301,7 @@ namespace Heroes.Logic
         public static void PickBoost(Game g, int i)
         {
             if (g.offer == null) return; string k = g.offer[i]; g.offer = null; g.boosts.Add(k); Ev(g, E("boost").Add("k", k));
-            if (k == "atk") g.atkMul *= 1.2;
+            if (k == "atk") { g.atkMul *= 1.2; foreach (var r in g.ramps) if (r.Kind == "countdown") r.N = CountShown(g, r); }   // the hit it holds stays, so it is fewer of her stronger attacks
             else if (k == "heal") { foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * 0.4 * (g.con.Contains("halfheal") ? 0.5 : 1)); }
             else if (k == "moves") g.boss.Timer += 3;
             else if (k == "charge") { foreach (var x in Living(g)) AddCharge(g, x, x.Need * 0.5); }
