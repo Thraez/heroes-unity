@@ -194,7 +194,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   - Seven new abilities to try in the Lab's Abilities section, all off. They borrow effects until the owner picks.
   - Lab look switches, all off: four hit feel tests, Brisk hero casts (each hero's first cast full, repeats 1.2 s) and
     Readable chains (the last two by ChatGPT).
-  - Painted poses for Pyra, Garro, Brann, Orrin and Ione too. Oska, Lio, Quill and Tamsin since 28 Dec. Halda and Linnea too, Pell since 29 Dec. Still one figure each: Dawn, Moss, Vey.
+  - Painted poses for Pyra, Garro, Brann, Orrin and Ione too. Oska, Lio, Quill and Tamsin since 28 Dec. Halda and Linnea too, Pell and Vey since 29 Dec. Still one figure each: Dawn, Moss.
 
 - **Full test run, 17 Dec, 10:20, on `630e23b`**: fxcheck OK, EditMode 330 of 330, PlayMode 237 passed, 0 failed, 62 skipped (60 are
   clip recorders that only run when asked for, 2 are hero pose tests). No graphics driver loss this time.
