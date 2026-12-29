@@ -499,8 +499,8 @@ filmed and got one of three answers. Films: `SparkClips` (PlayMode category `Spa
 | Answer | Where |
 |---|---|
 | **Flies and settles** | Match of four and five, blasts, fusions, prism, the L bolt, a ready spell, the thorn; nearly every cast; dust under heroes; the hits on Swarm and Colossus; the Warden's entry and his snow |
-| **Gone, the painted sheet says it** | The middle of a plain match of three, the burst behind a long chain, Vessa's kiln smoke, the smoke over a fallen boss, bark dust, the Swarm's strike sparks, the Warden's flakes on death, frost and Whiteout |
-| **Left alone** | Ione's prop, a hero's strike on a plain match, small smokes and breath, everything that only shows without its painted sheet, the Tyrant's curtain |
+| **Gone, the painted sheet says it** | The middle of a plain match of three, the sparks behind the chain number (its painted burst stays), Vessa's kiln smoke, the smoke over a fallen boss, bark dust, the Swarm's strike sparks, the Warden's flakes on death, frost and Whiteout |
+| **Left alone** | Ione's prop, a hero's strike on a plain match, small smokes and breath, everything that only shows without its painted sheet, the Tyrant's curtain, and four that no film reaches: Pyra's fan, the Stoke jump, the healing foam on a blow, the Swarm's mega break |
 
 - **The one that was a bug to look at:** the smoke of a dying boss could not spread, so it hung over him as a black ball.
 - `FxBurst.Settle(k)` is the opt-in. The speed dies evenly, so a spark gets about speed / `k` pixels far, and gravity still pulls it. `drag` is unchanged

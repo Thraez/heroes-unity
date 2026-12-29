@@ -52,7 +52,7 @@ namespace Heroes.Presentation.Abilities
             BurnSig.Catch(land, u);
             Fx.Glow(FxLayer.Impact, land + u.catchGlowOffset, Fx.Hdr(u.ember, k.jumpGlowAlpha), k.jumpGlowSize, Mathf.Max(0.05f, k.jumpGlowLife), 0.9f);
             int n = S.feel != null ? Mathf.Max(1, Mathf.RoundToInt(k.jumpSparks * S.feel.particleScale)) : k.jumpSparks;
-            var b = Fx.Sparks(u.flameTip, u.ember); b.count = n; b.angle = 90; b.arc = 70; b.speedMin = k.jumpSparkSpeed.x; b.speedMax = k.jumpSparkSpeed.y; b.gravity = 700; b.intensity = 1f; b.lifeMin = 0.3f; b.lifeMax = 0.5f; b.Settle(3);
+            var b = Fx.Sparks(u.flameTip, u.ember); b.count = n; b.angle = 90; b.arc = 70; b.speedMin = k.jumpSparkSpeed.x; b.speedMax = k.jumpSparkSpeed.y; b.gravity = 700; b.intensity = 1f; b.lifeMin = 0.3f; b.lifeMax = 0.5f;
             b.Art("ember-coal", 1.2f, 3f);   // painted coals fly up; the drawn sparks stay when the painting is missing
             Fx.Emit(FxLayer.Impact, land, b);
             S.Shake(k.jumpShake, Vector2.up);

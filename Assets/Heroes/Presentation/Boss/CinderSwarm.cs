@@ -767,7 +767,7 @@ namespace Heroes.Presentation.Bosses
             base.OnMegaBreak();
             if (EndingsEnabled) { SplitSwarm(); return; }
             tight = tightGoal = 0; heat = heatGoal = 0; scatter = 1; Kick(900);
-            var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80; sp.Settle(4);
+            var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80;
             Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), sp);
             // the break painting is sparse, so a burst of code embers fills it
             var em = Fx.Embers(pal.second, pal.accent).Count(36); em.radius = 170; em.speedMax = 300; em.gravity = -60;
