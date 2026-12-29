@@ -7,5 +7,6 @@
  "tamsin-slowfuse": {"hip": [563.4, 1184.5], "scale": 0.895, "poses": {"strike": {"loose": [1290, 403]}}},
  "linnea-firstbloom": {"poses": {"idle-b": {"scale": 1.07}, "strike": {"scale": 1.3}, "strike2": {"scale": 1.3}, "follow": {"scale": 1.14}, "hurt": {"scale": 1.12}, "down": {"scale": 1.12}, "cheer": {"scale": 1.08}}},
  "halda-fathombell": {"hip": [611.2, 1150], "scale": 0.98, "poses": {"idle-b": {"scale": 1.04}, "windup": {"scale": 1.04}, "strike": {"scale": 1.25}, "strike2": {"scale": 1.25}, "follow": {"scale": 1.04}, "hurt": {"scale": 1.07}, "down": {"scale": 1.13}, "cheer": {"scale": 1.15}}},
+ "vey-duskling": {"hip": [490, 1345], "scale": 0.76},
  "ione-duskward": {"poses": {"strike": {"shift": -45}, "strike2": {"shift": -120}, "follow": {"shift": -85}}}
 }
