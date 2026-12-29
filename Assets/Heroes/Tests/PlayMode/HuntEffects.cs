@@ -347,6 +347,17 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(1f, hg.Director.Boss.View.DazeGoal, "the boss is dazed but does not look it");
         }
 
+        // Bug hunt 5: Linnea keeps her Full Bloom matches when she falls, so the flowers that count them come back with her.
+        [UnityTest]
+        public IEnumerator TheGarlandComesBackWithLinnea()
+        {
+            yield return FxCapture.Load(11, 0, "", team: new[] { 1, 1, 3, 1, 1 }); yield return FxCapture.Frames(10); var hg = FxCapture.Game; var g = hg.Game; var h = g.team[2]; Assert.AreEqual("blossom", h.Sp.Kind);
+            h.Blooms = 2; var v = Heroes.Presentation.Abilities.SpringGarland.Grow(hg.Director, h, 2, 0.2f); if (v == null) Assert.Ignore("no garland sheet"); v.Bud(0, 0.05f);
+            IEnumerator Until(int n) { for (float t = Time.realtimeSinceStartup + 8; Time.realtimeSinceStartup < t && Heroes.Presentation.Abilities.SpringGarland.Standing != n;) yield return null; Assert.AreEqual(n, Heroes.Presentation.Abilities.SpringGarland.Standing); }
+            yield return Until(2); double hp = h.Hp; h.Hp = 0; yield return Until(0); for (float t = Time.realtimeSinceStartup + 3; Time.realtimeSinceStartup < t;) yield return null;
+            h.Hp = hp; yield return Until(2); h.Hp = 0; h.Blooms = 0; yield return Until(0); for (float t = Time.realtimeSinceStartup + 5; Time.realtimeSinceStartup < t && v != null;) yield return null; Assert.IsTrue(v == null, "with none left it goes for good");
+        }
+
         // Bug hunt 5: a fuse nobody set off goes out with the fight, and never burns on the next board.
         [UnityTest]
         public IEnumerator AFuseLeftOverGoesOutWithTheFight()

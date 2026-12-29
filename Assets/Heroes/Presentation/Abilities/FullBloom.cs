@@ -273,7 +273,12 @@ namespace Heroes.Presentation.Abilities
             foreach (var (cell, n) in open) Opens(Landed(cell), Mathf.Clamp(n, 0, Buds - 1)); open.Clear();
             leaving = HeroesFx.Now > heldTo; bool busy = false;
             foreach (var b in buds) busy |= b.age >= 0;
-            if (leaving && reach <= 0 && !busy) { Destroy(gameObject); return; }
+            if (leaving && reach <= 0 && !busy)
+            {
+                // she fell with matches left: it waits out of sight and grows again when she stands up (raised, or the next boss)
+                if (g != null && g.team != null && !g.over && hero != null && hero.Blooms > 0) foreach (var h in g.team) if (h == hero) return;
+                Destroy(gameObject); return;
+            }
             if (budding) for (int i = 0; i < Buds; i++)
             {
                 var b = buds[i];
