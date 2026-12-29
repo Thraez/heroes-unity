@@ -45,7 +45,7 @@ namespace Heroes.Presentation.Abilities
             if (!s.At(0.62f, "throw")) return;
             var hand = s.Launch;
             if (BombProp.Throw(s.fx, s.slot, hand, s.Real(s.t, 0.9f)) == null) { s.Own(Fx.Bolt(FxLayer.Impact, hand, s.Boss, Hot, s.Real(s.t, 0.9f), 110, 160, null, FxShape.Glow, 2f, 12, 0, true, true)); return; }
-            if (!s.Calm) { s.S.Shake(1, Vector2.up); s.fx.Nudge(s.slot, new Vector2(0, 22), 0.28f); }
+            HeroesAudio.Play(SoundId.GemSwap, 0.6f, 0.9f); if (!s.Calm) { s.S.Shake(1, Vector2.up); s.fx.Nudge(s.slot, new Vector2(0, 22), 0.28f); }
         }
 
         public override void Impact(CineShot s, GameEvent sp)
@@ -65,7 +65,7 @@ namespace Heroes.Presentation.Abilities
                 var clap = Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 380, 0.4f, null, 20, 0.9f, 0, true); if (clap != null) s.fx.BehindFigures(clap);
                 KindsBKit.PushBoss(s, new Vector2(s.Launch.x < at.x ? 1 : -1, 0.5f), 26, 0.35f);
                 s.fx.FigureGlow(s.slot, Hot, 0.5f, p => 0.6f * Ease.Bump(p, 0.2f), 1f, false, true, 1.2f); s.S.Shake(3, Vector2.up); s.S.HitStop(2);
-                HeroesAudio.Play(SoundId.GemLand, 0.55f, 1);
+                HeroesAudio.Play(SoundId.IronClap);
             }
             if (!s.Calm) s.S.PostPulse(0.3f);
             AbilityNotes.Show(s, sp);
@@ -145,13 +145,13 @@ namespace Heroes.Presentation.Abilities
                     var p = at + Round[k] * (230 + 130 * t);
                     var a = Fx.Flip(FxLayer.Impact, "flip-powder", p, wide, 0.62f * f, null, 90 * k + 40, 1f, 0, true); if (a != null) fx.BehindFigures(a);
                     var b = Fx.Flip(FxLayer.Impact, "flip-fire-burst", p, wide * 0.8f, 0.4f * f, null, 70 * k, 0.8f, 0, true); if (b != null) fx.BehindFigures(b);
-                    S.Shake(2, Round[k]); HeroesAudio.Play(SoundId.Blast, 0.8f + 0.08f * k, 0.55f);
+                    S.Shake(2, Round[k]); HeroesAudio.Play(SoundId.Blast, 0.8f + 0.08f * k, 0.45f);
                     if (view != null && fx.Boss.View == view) view.Key(new BossPose { dx = -18 * Mathf.Sign(Round[k].x), dy = 10, rot = 2.5f * Mathf.Sign(Round[k].x) }, 0.03f, 0.02f, 0.12f);
                 }, true);
             }
             NukeSig.NumberBacking(fx.BossCentre, u);
             S.Shake(t < 0.3f ? 3 : t < 0.75f ? 4 : 5, Vector2.up); S.HitStop(t < 0.3f ? 2 : 3); bend?.Invoke(); bend = null;
-            HeroesAudio.Play(t > 0.6f ? SoundId.MegaImpact : SoundId.Blast, 0.9f - 0.2f * t, 1);
+            HeroesAudio.Play(SoundId.PowderBlast, 1.12f - 0.22f * t, 0.72f + 0.28f * t);
             fx.FigureGlow(slot, Hot, 0.7f, p => 0.7f * Ease.Bump(p, 0.15f), 1f, false, true, 1.2f);
             if (t > 0.3f && view != null) S.After(u.litDelay, () => NukeSig.BossLit(view.Targets, u));
             if (calm) return;

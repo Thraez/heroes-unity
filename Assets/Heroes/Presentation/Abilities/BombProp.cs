@@ -11,7 +11,8 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// Tamsin's iron charge on the boss while her count runs (flip-bomb, Tools/flipbooks/blender/bomb.py). The dial on its front
     /// says how many moves are left and the fuse is that long, two parts and a red band for each move. Its size and the heat in its
-    /// cracks say how hard the hit in it is, from 9 to 20 of her attacks. What it shows comes from the rules' state every
+    /// cracks say how hard the hit in it is, from 9 to 20 of her attacks, and so do the embers up its left side, one more lit for each attack,
+    /// and the number beside them ("15x"); the heroes stand in front of its foot, so nothing is told there. A better hit is counted up: ember after ember, with a tick each. What it shows comes from the rules' state every
     /// frame (<c>g.ramps</c>), less a harder hit still on its way to the boss (<see cref="Feed"/>). It moves with the boss's body, low on it, so
     /// no eye is covered, and stands behind the heroes. It drops off by itself when the ramp is gone; <see cref="Blow"/> plays
     /// its last moment. Reduced motion: it fades in, does not swing or shake, and its spark stands still.
@@ -20,7 +21,7 @@ namespace Heroes.Presentation.Abilities
     {
         const string Sheet = "flip-bomb";
         /// <summary>Width of its cell (160 x 192) on the canvas for a hit of 9 and of 20. The ball is two thirds of it.</summary>
-        static readonly Vector2 Wide = new Vector2(212, 288);
+        static readonly Vector2 Wide = new Vector2(212, 300);
         /// <summary>Where the dial sits on the boss, shares of the boss's size from its middle. A bigger bomb hangs lower (<see cref="Sink"/>), so its spark stays under the eyes.</summary>
         static readonly Vector2 Place = new Vector2(0.02f, -0.17f); const float Sink = 0.055f;
         /// <summary>The dial, the neck, and the lit end of a fuse of 0 to 6 parts, in shares of the cell from its lower left (bomb.py prints them).</summary>
@@ -29,7 +30,7 @@ namespace Heroes.Presentation.Abilities
         internal static readonly Color Hot = new Color(1f, 0.55f, 0.2f), Heat = new Color(1f, 0.35f, 0.08f);
 
         static readonly List<BombProp> live = new List<BombProp>();
-        HeroesFx fx; Hero hero; int slot; RectTransform rt, spark; Image glow, sparkGlow; SheetCells body, fuse, fire, star; TextMeshProUGUI digit; ParticleSystem bits;
+        HeroesFx fx; Hero hero; int slot; RectTransform rt, spark; Image glow, sparkGlow; SheetCells body, fuse, fire, star; ShieldMesh gauge; TextMeshProUGUI digit, plate; string held; bool plateLined; float count = 9, gauged; ParticleSystem bits;
         Vector2 from; float flyFor, age, heldTo, len = 6, size = 9, punch, tick, flare, swing, swingV, blowAge = -1, blowFor, dropAge = -1; int left = 3, shown = 9, coming, fedAt, fed; bool landed, fast, lined; string said;
 
         static bool Calm => ElementFx.Calm;
@@ -64,6 +65,9 @@ namespace Heroes.Presentation.Abilities
             glow = Pic(rt, "Glow", 1.7f, Dial); fuse = SheetCells.Make(rt, Sheet, false); body = SheetCells.Make(rt, Sheet, false); fire = SheetCells.Make(rt, Sheet, true);
             var d = new GameObject("Count", typeof(RectTransform)); var r = (RectTransform)d.transform; r.SetParent(rt, false); r.anchorMin = r.anchorMax = Dial; r.sizeDelta = new Vector2(120, 90);
             digit = d.AddComponent<TextMeshProUGUI>(); digit.fontSize = 66; digit.fontStyle = FontStyles.Bold; digit.alignment = TextAlignmentOptions.Center; digit.raycastTarget = false; digit.textWrappingMode = TextWrappingModes.NoWrap; digit.overflowMode = TextOverflowModes.Overflow;
+            gauge = ShieldMesh.Make(rt, FxMat.Alpha()); gauge.color = Color.white; gauge.build = Gauge; var gr = gauge.rectTransform; gr.anchorMin = gr.anchorMax = Dial;
+            var w = new GameObject("Saved hit", typeof(RectTransform)); var wr = (RectTransform)w.transform; wr.SetParent(rt, false); wr.anchorMin = wr.anchorMax = Dial; wr.sizeDelta = new Vector2(160, 60);
+            plate = w.AddComponent<TextMeshProUGUI>(); plate.fontSize = 56; plate.fontStyle = FontStyles.Bold; plate.alignment = TextAlignmentOptions.Center; plate.raycastTarget = false; plate.textWrappingMode = TextWrappingModes.NoWrap; plate.overflowMode = TextOverflowModes.Overflow;
             var s = new GameObject("Spark", typeof(RectTransform)); spark = (RectTransform)s.transform; spark.SetParent(rt, false); spark.sizeDelta = new Vector2(112, 112 * 1.2f);
             sparkGlow = Pic(spark, "Light", 1.5f, Vector2.one * 0.5f); star = SheetCells.Make(spark, Sheet, true);
         }
@@ -76,6 +80,27 @@ namespace Heroes.Presentation.Abilities
         }
 
         void OnDestroy() => live.Remove(this);
+
+        const int Embers = 12; const float Arc = 90;
+        static Color Ember(float q) => q < 0.5f ? Color.Lerp(new Color(1f, 0.84f, 0.42f), new Color(1f, 0.58f, 0.18f), q * 2) : Color.Lerp(new Color(1f, 0.58f, 0.18f), new Color(1f, 0.27f, 0.12f), q * 2 - 1);
+
+        // twelve embers in a bow up the left side of the ball, from its foot to the neck: 9 attacks light the first, 20 all of them; the one that just caught is white and larger
+        void Gauge(VertexHelper vh)
+        {
+            if (gauged <= 0.01f) return;
+            for (int i = 0; i < Embers; i++)
+            {
+                float on = Mathf.Clamp01(count - 8 - i), fresh = on > 0 && count < shown - 0.02f && count - 8 - i < 1.6f ? 1 : 0, w = Mathf.Lerp(236, 112, i / (Embers - 1f)) * Mathf.Deg2Rad, tall = 15 + 6 * on + 7 * fresh, half = 0.078f + 0.02f * fresh;
+                var lit = Color.Lerp(Ember(i / (Embers - 1f)), Color.white, 0.7f * fresh);
+                Bar(vh, w, half + 0.022f, Arc - 4, Arc + tall + 4, new Color(0.10f, 0.03f, 0.02f, 0.9f * gauged)); Bar(vh, w, half, Arc, Arc + tall, Color.Lerp(new Color(0.36f, 0.22f, 0.17f, 0.95f * gauged), new Color(lit.r, lit.g, lit.b, gauged), on));
+            }
+        }
+
+        static void Bar(VertexHelper vh, float w, float half, float lo, float hi, Color c)
+        {
+            int v = vh.currentVertCount; Vector2 a = new Vector2(Mathf.Cos(w - half), Mathf.Sin(w - half)), b = new Vector2(Mathf.Cos(w + half), Mathf.Sin(w + half));
+            vh.AddVert(a * lo, c, Vector4.zero); vh.AddVert(a * hi, c, Vector4.zero); vh.AddVert(b * hi, c, Vector4.zero); vh.AddVert(b * lo, c, Vector4.zero); vh.AddTriangle(v, v + 1, v + 2); vh.AddTriangle(v, v + 2, v + 3);
+        }
 
         // ------------------------------------------------------------------ what happens to it
 
@@ -137,7 +162,10 @@ namespace Heroes.Presentation.Abilities
             else if (HeroesFx.Now > heldTo) Drop();
             // the fuse burns down a move at a time, fast, then smoulders
             float want = blowAge >= 0 ? 0 : Mathf.Min(6, left * 2); len = Calm ? want : Mathf.MoveTowards(len, want, dt * (blowAge >= 0 ? Mathf.Max(6, 2.4f / blowFor) : fast ? 7 : 4.6f));
-            size = Mathf.Lerp(size, shown, 1 - Mathf.Exp(-dt * 14)); punch = Mathf.Max(0, punch - dt / 0.34f); tick = Mathf.Max(0, tick - dt / 0.4f); flare = Mathf.Max(0, flare - dt / 0.6f);
+            // the count runs up to the hit it holds, so a better swap is seen going in
+            int whole = Mathf.FloorToInt(count + 0.001f); count = Calm || blowAge >= 0 || count > shown ? shown : Mathf.MoveTowards(count, shown, dt * Mathf.Max(fast ? 30 : 20, (shown - count) * 5)); gauged = landed ? Mathf.MoveTowards(gauged, 1, dt / 0.2f) : 0;
+            if (Mathf.FloorToInt(count + 0.001f) > whole && blowAge < 0) HeroesAudio.Play(SoundId.FuseTick, 0.9f + 0.05f * (count - 9), 0.7f);
+            size = Mathf.Lerp(size, count, 1 - Mathf.Exp(-dt * 14)); punch = Mathf.Max(0, punch - dt / 0.34f); tick = Mathf.Max(0, tick - dt / 0.4f); flare = Mathf.Max(0, flare - dt / 0.6f);
             if (Calm) swing = 0; else { swingV += (-150 * swing - 7 * swingV) * dt; swing += swingV * dt; }
             Draw(dt);
         }
@@ -178,6 +206,12 @@ namespace Heroes.Presentation.Abilities
             if (!lined) lined = DamageNumbers.Outline(digit, 0.24f, new Color(0.30f, 0.05f, 0.01f));
             var c = Color.Lerp(last || blowAge >= 0 ? new Color(1f, 0.44f, 0.22f) : new Color(1f, 0.83f, 0.42f), Color.white, Mathf.Max(tick, 0.45f * (last ? beat : 0))); c.a = alpha * (landed ? 1 : 0); digit.color = c;
             digit.rectTransform.localRotation = Quaternion.Euler(0, 0, landed ? -turn * 0.6f : 0); digit.rectTransform.localScale = Vector3.one * (1 + 0.55f * tick * tick);
+            // the saved hit, upright beside the ball
+            gauge.color = new Color(1, 1, 1, alpha * (blowAge >= 0 ? 1 - Mathf.Clamp01(blowAge / blowFor * 2) : 1)); gauge.SetVerticesDirty(); gauge.rectTransform.localRotation = Quaternion.Euler(0, 0, -turn * 0.6f);
+            int now = Mathf.FloorToInt(count + 0.001f); string hit = now + "x"; if (hit != held) { plate.text = held = hit; plateLined = false; }
+            if (!plateLined) plateLined = DamageNumbers.Outline(plate, 0.28f, new Color(0.20f, 0.03f, 0.01f));
+            var pc = Color.Lerp(Ember(t), Color.white, 0.6f * flare); pc.a = alpha * gauged * (blowAge >= 0 ? 1 - Mathf.Clamp01(blowAge / blowFor * 2) : 1); plate.color = pc;
+            var up = Quaternion.Euler(0, 0, -turn); plate.rectTransform.localRotation = up; plate.rectTransform.anchoredPosition = up * new Vector2(-(Arc + 78), -6); plate.rectTransform.localScale = Vector3.one * (1 + 0.3f * flare * flare);
             Spark(alpha, calm);
         }
 
