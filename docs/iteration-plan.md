@@ -455,7 +455,7 @@ Swap, match, fall, land: nearly every second of the game. Filmed at 60 pictures 
 | Long fall | Gems dropped through the burst in one block, and three cells landed like one | **They hang, drop one after another from the bottom, and land harder the further they fell.** The gem underneath gives a little |
 | Refused swap | None: the bump and the red ring read well | Same, plus the lift |
 | Match of four | None: already loud enough | Its new blast waits for the burst |
-| Hit on the boss | He hardly moves, and the same for a three as for a four | Not touched: his body is in `Presentation/Boss/`, which other work had open |
+| Hit on the boss | He hardly moves, and the same for a three as for a four | Done the same day: next section |
 
 - **No move takes longer.** The next swap opens after 21 frames for one link and 41 for two, as before, and `MoveClips` fails if that grows.
   The wait, the hang and the stagger are cut short when the last gem would not land inside the rules step.
@@ -467,3 +467,26 @@ Swap, match, fall, land: nearly every second of the game. Filmed at 60 pictures 
   for a longer swipe (`HeroesFeel.dragCells`) never had any effect and is gone; swipes feel as before.
 
 **Drop a part if** the wait before the burst feels like lag on a phone (`arrive` to 0), or the one-by-one drop reads as slow (`stagger` to 0).
+
+## The boss takes a plain hit (29 December 2026)
+
+On film no boss moved when a plain match landed, and a five looked like a three. Now each one takes it his own way, a four harder than a three
+and a five harder than a four. Films: `BossHitClips` (PlayMode category `BossHits`). Looks only; no move takes longer.
+
+| Boss | What a plain match does to him |
+|---|---|
+| Hollow Colossus | Pushed down and back, stays there a moment, comes up slowly; chips of bark drop |
+| Rime Warden | Rings: quick small swings that die away; chips of ice fly |
+| Veil Tyrant | The robe swings under a crown that stays nearly still |
+| Cinder Swarm | Moths fly out and gather again, 6 for a three and 17 for a five; the cloud opens and closes |
+
+- **The order of loudness holds:** three, four, five, special, spell. `PlainHitPlay` measures it on every boss and fails if a step is missing.
+  A special's own hit used to land as softly as a three, so it now has a step of its own above the five.
+- Hidden behind his curtains the Tyrant sways in the dark and nothing shows him. With the Swarm loose over the board no second flock leaves the cloud.
+  A boss who is dazed or ready to strike takes three quarters of the motion, one in the middle of a strike a fifth, a fallen one none.
+- Reduced motion: one small lean, no swinging. Fast effects: the same motion, a third quicker.
+- Sparks fly off the place where the shot lands, more and faster for a bigger match. They were always sent, but never left the spot:
+  `FxBurst.drag` grows with the speed in pixels a second, so the 0.08 of `Fx.Sparks` stops a spark within a frame. This hit now sends them without drag.
+- Numbers are in `PlainHitTuning`.
+
+**Drop a part if** a boss who moves on every match gets tiring in a long chain (`weight` down).
