@@ -204,7 +204,7 @@ often for line numbers. The wiring rules above still hold.
 | `flip-root-burst` | thorny roots shoot up, curl and crumble, 1 s. The ground is 89 percent down | no | 512 |
 | `flip-portal-swirl` | a turning vortex with a black middle, loops in 1.1 s, 384 px cells | yes | 800 |
 | `flip-ice-wall` | a piece of the Rime Warden's ice wall, 208 x 128 cells, 5 x 6: grows to frame 7, then loses a layer on 8 to 14, 15 to 21 and 22 to 29. Stepped by hand, loaded only with Lab `icewall`. Made by `Tools/flipbooks/ice_wall_blender.py` and `ice_wall_pack.py` | no | 260 |
-| `flip-lure` | the Cinder Swarm's squares, 208 px cells, 8 x 6: four loops of 12, fire behind and in front of a gem, then water behind and in front. Stepped by hand, loaded only with Lab `lure` against the Swarm. Made by `Tools/flipbooks/lure_blender.py` and `lure_pack.py` | no | 260 |
+| `flip-lure` | the Cinder Swarm's squares, 192 px cells, 8 x 6: four loops of 12, fire behind and in front of a gem, then water behind and in front. Stepped by hand, loaded only with Lab `lure` against the Swarm. Made by `Tools/flipbooks/lure_blender.py` and `lure_pack.py` | no | 260 |
 | `flip-frost-burst` | needles and icy mist, 0.43 s: it fades from frame 7, before the mist fills the square | no | 512 |
 
 Two traps. A grey sheet with no tint comes out white, so always give it one. `flip-shadow-burst` hits on its 11th frame, not

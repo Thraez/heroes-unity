@@ -19,7 +19,7 @@ namespace Heroes.Presentation
         public const string Sheet = "flip-lure";
         /// <summary>Frames of one loop, and where each loop starts (the same numbers as in the Blender script).</summary>
         public const int Loop = 12, FireBack = 0, FireFront = 12, Pool = 24, Lip = 36;
-        static readonly float[] WingShare = { 1f, 0.74f, 0.59f, 0.3f }; static readonly int[] Flap = { 0, 1, 2, 1 };
+        static readonly float[] WingShare = { 1f, 0.74f, 0.59f, 0.3f }; static readonly int[] Flap = { 0, 1, 0, 2 };
         static readonly Color Foam = new Color(0.55f, 0.93f, 1f), Ink = new Color(0.10f, 0.02f, 0.02f);
 
         readonly HeroesFx fx;
