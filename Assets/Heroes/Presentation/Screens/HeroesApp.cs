@@ -671,14 +671,15 @@ namespace Heroes.Presentation
             WriteDown();
         }
 
-        Game written;   // the journey fight that was written down last
-        // A journey fight is saved as soon as the rules end it, once, so a game closed during the killing cast or the boss's
+        Game written;   // the fight that was written down last
+        // A fight is saved as soon as the rules end it, once, so a game closed during the killing cast or the boss's
         // fall keeps the win. Read from the fight and not from its "over" event, which a fusion's scene can hold back. The results
         // come later and tell what was new from the outcome kept here.
         void WriteDown()
         {
-            if (!InChapterFight) return; var g = Host.Game; if (!g.over || ReferenceEquals(written, g)) return;
-            written = g; outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults && !forgotten, chapterSide);
+            if (!fightStarted || Host.StandIn) return; var g = Host.Game; if (g == null || !g.over || ReferenceEquals(written, g)) return;
+            written = g; if (!InChapterFight) { results.Keep(g, saveResults); return; }
+            outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults && !forgotten, chapterSide);
         }
 
         /// <summary>

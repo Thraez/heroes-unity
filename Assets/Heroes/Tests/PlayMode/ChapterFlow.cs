@@ -118,6 +118,19 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(told); Assert.AreEqual(1, app.Progress.Of(7).Tries, "written down once"); Assert.IsTrue(Says(app, "Sola"), "the results tell who joined"); FxCapture.Shot("chapter-win-saved-early");
         }
 
+        /// <summary>The same in Free play: the best is kept while the killing ability still plays, and the results that come later still call it new.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator AFreePlayBestIsSavedAtTheKillingBlow()
+        {
+            HeroesApp app = null; yield return Open(a => app = a, false); app.StartFightNow(); yield return FxCapture.Frames(5); var g = app.Host.Game; Assert.IsFalse(app.InChapterFight); string key = app.Store.BestKeyFor(g);
+            for (int f = 0; f < 6000 && !(app.Host.Settled && Rules.BoardFree(g)); f++) yield return null; Assert.IsTrue(FightCheats.Apply(g, FightCheat.FillCharge)); g.boss.Hp = 1;
+            for (int f = 0; f < 6000 && !g.over; f++) { if (Rules.BoardFree(g)) for (int s = 0; s < 5 && !Rules.FireHero(g, s); s++) { } yield return null; }
+            Assert.IsTrue(g.won); yield return null; Assert.IsFalse(app.AnyMenuOpen, "setup: the ability still plays");
+            var best = new SettingsStore(null).GetBest(key); Assert.IsNotNull(best, "a game closed now keeps the best"); Assert.AreEqual(g.stars, best.Stars);
+            float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null; yield return FxCapture.Frames(3);
+            Assert.IsTrue(Says(app, "New best") || Says(app, "NEW BEST") || Says(app, "new best"), "the results still call it new"); FxCapture.Shot("free-win-saved-early");
+        }
+
         [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator WithTheSwitchOffNothingIsThere()
         {

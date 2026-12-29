@@ -23,7 +23,7 @@ namespace Heroes.Presentation
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
 
         // the fight on screen, and what recording it gave; recorded once per fight
-        Game shown; bool saved; BestUpdate update; List<string> earned, newFeats;
+        Game shown, kept; bool saved; BestUpdate update; List<string> earned, newFeats;
 
         RectTransform starRow; bool paintedStar;
         readonly Image[] starFull = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
@@ -183,12 +183,19 @@ namespace Heroes.Presentation
             return new BestUpdate { Best = store.GetBest(key) ?? new BestRecord() };
         }
 
+        /// <summary>Records the bests and feats of a fight, once, before the results show; Present then tells what was new.</summary>
+        public void Keep(Game g, bool save)
+        {
+            if (ReferenceEquals(kept, g)) return;
+            kept = g; update = Tally(Store, g, save, out earned, out newFeats);
+        }
+
         /// <summary>Fill the screen from a finished fight. Records the best and the feats once per fight, unless save is off.</summary>
         public void Present(Game g, DayInfo daily, bool save = true, ChapterOutcome chapter = null)
         {
             this.chapter = chapter; bool saving = save; if (chapter != null) save = false;   // the chapter keeps its own stars: its bosses are smaller, so they are no bests
             bool fresh = false;
-            if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = saving; update = Tally(Store, g, save, out earned, out newFeats); }
+            if (!ReferenceEquals(shown, g)) { shown = g; fresh = true; saved = saving; } Keep(g, save);
             var k = K; var u = update;
 
             verdict.text = g.won ? "VICTORY" : "DEFEAT";
