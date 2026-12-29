@@ -118,17 +118,17 @@ namespace Heroes.Logic
         {
             var b = g.boss; var D = b.D; var L = Living(g); bool mega = !g.lab.nomega && b.N % MegaEvery == MegaEvery - 1;
             b.Kind = mega ? "mega" : D.Pat[b.NN % D.Pat.Length]; b.Alt = null;
-            if (!mega && g.lab.pieces && !LureOn(g.lab, D) && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; if (RootsOn(g.lab, D) && b.Pk == "spike") b.Pk = "shell"; }
+            if (!mega && g.lab.pieces && !LureOn(g.lab, D) && !CurtainOn(g.lab, D) && b.NN % D.Pat.Length == D.PieceAt) { b.Alt = b.Kind; b.Kind = "piece"; b.Pk = D.Pieces[b.Pn % D.Pieces.Length]; if (RootsOn(g.lab, D) && b.Pk == "spike") b.Pk = "shell"; }
             b.Timer = Math.Max(1, (mega ? D.Mega.T : D.Turns) - (g.con.Contains("sooner") ? 1 : 0)); b.Mdmg = 0; g.spUsed = false; b.Broken = false;
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
-            b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; if (mega) { MarkCounter(g); RaiseWall(g); LandSwarm(g); }
+            b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; b.Curtain = b.Behind = b.Freed = 0; if (mega) { MarkCounter(g); RaiseWall(g); LandSwarm(g); DropCurtains(g); }
         }
         /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
         public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
         /// <summary>This boss's mega is stopped by clearing squares, not by damage: the boss counter, or the Colossus's roots.</summary>
-        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !SpreadOn(lab, d) && !WallOn(lab, d) && !LureOn(lab, d) || RootsOn(lab, d);
+        public static bool MarksOn(Lab lab, BossDef d) => lab != null && lab.counter && !SpreadOn(lab, d) && !WallOn(lab, d) && !LureOn(lab, d) && !CurtainOn(lab, d) || RootsOn(lab, d);
         /// <summary>Lab 'spread': the Cinder Swarm's embers spread every move and feed Wildfire (the one boss whose sweeps light
         /// embers). It takes the place of the boss counter and of damage to break Wildfire.</summary>
         public static bool SpreadOn(Lab lab, BossDef d) => lab != null && d != null && lab.spread && !lab.lure && d.Embers > 0;
@@ -212,6 +212,57 @@ namespace Heroes.Logic
             Ev(g, E("swarm").Add("op", to == B.Well ? "drown" : to == from ? "stay" : "fly").Add("from", from).Add("at", to).Add("left", Steps(to, B.Well)));
             if (to != B.Well) return;
             B.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("lure", true));
+        }
+        /// <summary>Lab 'curtain': this boss's mega hides hero pieces behind two curtains (the Veil Tyrant, the one boss that veils a
+        /// colour). It takes the place of the boss counter, of damage to break the mega, and of every piece this boss places. Needs
+        /// Hero pieces.</summary>
+        public static bool CurtainOn(Lab lab, BossDef d) => lab != null && d != null && lab.curtain && lab.heropieces && d.VeilSwaps > 0;
+        /// <summary>The curtains are down: Void Verdict is charging and not stopped.</summary>
+        public static bool CurtainsUp(Game g) { var b = g.boss; return b != null && b.Curtain != 0 && b.Kind == "mega" && !b.Broken; }
+        /// <summary>Is this square behind a curtain?</summary>
+        public static bool BehindCurtain(Game g, int j) => CurtainsUp(g) && j >= 0 && (g.boss.Curtain >> j % Gemc & 1) != 0;
+        /// <summary>The standing heroes whose piece lies in these columns, a bit for each.</summary>
+        static int HeroesIn(Game g, int cols) { int m = 0; for (int j = 0; j < g.gems.Length; j++) if ((cols >> j % Gemc & 1) != 0 && HeroAt(g, j) >= 0 && g.team[g.hpc[j]].Hp > 0) m |= 1 << g.hpc[j]; return m; }
+        static int Bits(int m) { int n = 0; for (; m != 0; m &= m - 1) n++; return n; }
+        /// <summary>How many heroes are still behind the curtains.</summary>
+        public static int HeroesBehind(Game g) => CurtainsUp(g) ? Bits(g.boss.Behind) : 0;
+        // Can the piece on j step sideways out of these columns right now?
+        static bool CanStepOut(Game g, int j, int cols)
+        {
+            if (FixedCell(g, j)) return false;
+            foreach (int b in new[] { j - 1, j + 1 }) if (b >= 0 && b < g.gems.Length && GemAdj(j, b) && (cols >> b % Gemc & 1) == 0 && !FixedCell(g, b)) return true;
+            return false;
+        }
+        // Void Verdict starts to charge: the curtains fall over two columns with two or three heroes behind them, each one step from
+        // the light. With fewer pieces on the board they hide what there is; with none this mega is the plain one.
+        public static void DropCurtains(Game g)
+        {
+            var b = g.boss; if (!CurtainOn(g.lab, b.D) || g.hpc == null) return; int most = 0; var l = new List<int>();
+            for (int x = 0; x < Gemc; x++) for (int y = x + 1; y < Gemc; y++)
+                {
+                    int cols = 1 << x | 1 << y, inside = HeroesIn(g, cols), n = Bits(inside); if (n == 0 || n > CurtainMost) continue;
+                    bool open = true; for (int j = 0; j < g.gems.Length; j++) if (HeroAt(g, j) >= 0 && (inside >> g.hpc[j] & 1) != 0 && !CanStepOut(g, j, cols)) open = false;
+                    if (!open) continue; n = Math.Min(n, 2); if (n > most) { most = n; l.Clear(); } if (n == most) l.Add(cols);
+                }
+            if (l.Count == 0) return;
+            b.Curtain = l[Pick(g, l.Count)]; b.Behind = HeroesIn(g, b.Curtain); b.Target = -1; b.Mdmg = 0; b.MegaNeed = Bits(b.Behind);
+            Ev(g, E("curtain").Add("op", "drop").Add("cols", b.Curtain).Add("in", b.Behind).Add("n", Bits(b.Behind)));
+        }
+        // Looked at whenever hero pieces may have moved. A hero who came out gets some charge, once each time the curtains fall. With
+        // nobody left behind them the curtains tear, Void Verdict stops and the boss is dazed.
+        static void LookBehind(Game g)
+        {
+            if (g.hpc == null || !CurtainsUp(g)) return; var b = g.boss; int was = b.Behind, now = HeroesIn(g, b.Curtain); foreach (int s in g.hpq) if ((was >> s & 1) != 0 && g.team[s].Hp > 0) now |= 1 << s;   // matched behind the curtain, not back yet: still his
+            if (was == now) return; b.Behind = now;
+            for (int s = 0; s < g.team.Length; s++)
+            {
+                int bit = 1 << s; if (((was ^ now) & bit) == 0) continue; bool went = (now & bit) != 0;
+                Ev(g, E("curtain").Add("op", went ? "in" : "out").Add("slot", s).Add("j", HeroCell(g, s)).Add("n", Bits(now)));
+                if (went || (b.Freed & bit) != 0 || g.team[s].Hp <= 0) continue;
+                b.Freed |= bit; AddCharge(g, g.team[s], g.team[s].Need * CurtainCharge);
+            }
+            if (now != 0) return;
+            b.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("curtain", true));
         }
         static bool IsEmber(Piece p) => p != null && p.K == "ember";
         /// <summary>The embers on the board.</summary>
@@ -496,7 +547,14 @@ namespace Heroes.Logic
                 double left = MarksOn(g.lab, D) && b.Marks != null ? (double)b.Marks.Count / b.MegaNeed : b.Wall >= 0 ? 1 - b.Mdmg / b.MegaNeed : -1;   // the share of the marks not cleared
                 double share = spread ? EmberShare(g) : -1;   // Lab 'spread': a share of full health for each ember left
                 if (spread) BurnOut(g);
-                if (b.Fires != null)
+                if (b.Curtain != 0)
+                {
+                    // Lab 'curtain': every hero still behind a curtain is struck and silenced, nobody else
+                    var slots = Enumerable.Range(0, g.team.Length).Where(s => (b.Behind >> s & 1) != 0 && g.team[s].Hp > 0).ToList(); atk.Add("slots", slots);
+                    foreach (int s in slots) { var x = g.team[s]; HurtHero(g, x, x.Max * CurtainHit, 0, true); if (g.over) return; if (x.Hp > 0) Hush(g, x, D.HushMoves); }
+                    h = null;
+                }
+                else if (b.Fires != null)
                 {
                     // Lab 'lure': only the heroes over a column with fire in it are hit
                     var cols = Enumerable.Range(0, Gemc).Where(c => Burning(g, c)).ToList(); atk.Add("cols", cols);
@@ -623,7 +681,7 @@ namespace Heroes.Logic
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
-                bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D) || WallUp(g) || SwarmOut(g);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
+                bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D) || WallUp(g) || SwarmOut(g) || CurtainsUp(g);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
                 if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                 Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
             }
@@ -659,7 +717,7 @@ namespace Heroes.Logic
             var hitEv = E("bosshit").Add("d", d).Add("c", c).Add("slot", slot).Add("big", big); if (pot >= 0) hitEv.Add("pot", pot); if (fin) hitEv.Add("fin", true); Ev(g, hitEv);
             if (b.Hp <= 0) { b.Hp = 0; g.killer = ab ? slot : -1; if (!g.single && g.stage < g.fights.Length - 1) NextBoss(g); else EndFight(g, true); return d; }
             if (!echo && g.ramps.Count > 0 && !g.lab.countswap) CountMark(g, raw, slot);
-            if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D) && !WallOn(g.lab, b.D) && b.Fires == null) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
+            if (b.Kind == "mega" && !b.Broken && b.Marks == null && !SpreadOn(g.lab, b.D) && !WallOn(g.lab, b.D) && b.Fires == null && b.Curtain == 0) { b.Mdmg += d; if (b.Mdmg >= b.MegaNeed) { b.Broken = true; Ev(g, E("megabreak")); } }
             if (g.lab.@break && (g.lab.elements ? ElMul(c, b.D.El) == 1.5 : ab)) AddBreak(g, d);
             if (g.lab.boosts) foreach (var at in BoostAt) if (before >= at && b.Hp / b.Max < at) { g.pendingOffers++; g.offerWhy = "The boss is below " + Js.NumStr(JsMath.Round(at * 100)) + "% health."; }
             return d;
@@ -1425,7 +1483,7 @@ namespace Heroes.Logic
             if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
             if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = G[j] }).ToList(); g.fuses.Clear(); }
             if (step) HeroStepEvent(g, a, b, free);
-            if (g.hpc != null) Buoys(g);
+            if (g.hpc != null) { Buoys(g); LookBehind(g); }
             return true;
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
@@ -1478,7 +1536,7 @@ namespace Heroes.Logic
                     {
                         G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh;
                         if (H == null) continue;
-                        int s = PieceDue(g); H[j] = s; if (s >= 0) { G[j] = g.team[s].C; (came ??= new List<int>()).Add(j); }
+                        int s = PieceDue(g, c); H[j] = s; if (s >= 0) { G[j] = g.team[s].C; (came ??= new List<int>()).Add(j); }
                     }
                 }
             }
@@ -1748,7 +1806,7 @@ namespace Heroes.Logic
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));
             int[] stones = g.hpc != null ? Stones(g, "stonefall") : null, divers = g.hpc != null ? Stones(g, "dive") : null;
-            Gravity(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); BiteFangs(g); if (g.over) return; } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
+            Gravity(g); LookBehind(g); if (g.hpc != null) { Buoys(g); FlyMoths(g); Afterimages(g); ComboBursts(g); Dive(g, divers); BiteFangs(g); if (g.over) return; } g.res.T = AnyPrimed(g) ? SpecialStepT : StepT;
             if (stones != null) Stonefall(g, stones);
             KilnEarly(g);
             if (g.lab.quickchain && g.res != null) g.res.T *= ChainPace(g, chain);

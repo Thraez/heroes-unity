@@ -166,6 +166,12 @@ namespace Heroes.Logic.Bots
                 v += MegaCare * CounterStop * g.megaFizz;
                 if (bs.Fires != null) v += MegaCare * (bs.Broken ? CounterStop - MegaStop : CounterStop * 0.8 * (1 - Rules.Steps(bs.Swarm, bs.Well) / (LureSteps + 1.0)));
             }
+            // Lab 'curtain': every hero out is worth its share of the stop. Stopped counts as with the wall.
+            if (Rules.CurtainOn(g.lab, bs.D))
+            {
+                v += MegaCare * CounterStop * g.megaFizz;
+                if (bs.Curtain != 0) v += MegaCare * (bs.Broken ? CounterStop - MegaStop : CounterStop * 0.8 * (1 - Rules.HeroesBehind(g) / 4.0));
+            }
             v += 25 * Math.Min(4, bs.Timer);
             // Lab 'spread': an ember is worth the share of Wildfire it adds, on the same scale as a marked square (CounterStop for all
             // of it), and a spark half of one more. MegaCare 0 prices them at nothing, for the all-out against ignoring test.
