@@ -868,7 +868,8 @@ namespace Heroes.Presentation
         int LiveMask()
         {
             int m = 0;
-            if (G != null && G.team != null) for (int s = 0; s < 5 && s < G.team.Length; s++) if (G.team[s].Hp > 0) m |= 1 << s;
+            bool lure = G != null && Rules.SwarmOut(G);   // Lab 'lure': only the heroes over a burning column are in danger
+            if (G != null && G.team != null) for (int s = 0; s < 5 && s < G.team.Length; s++) if (G.team[s].Hp > 0 && (!lure || Rules.Burning(G, s))) m |= 1 << s;
             return m;
         }
 

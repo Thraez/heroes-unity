@@ -12,6 +12,7 @@ namespace Heroes.Presentation.Audio
         HeroHurt, ShieldBlock, HeroDown, Revive, Heal, BossBreak, BossDeath,
         Win, Loss, UiClick, UiBack, ScreenOpen, Star,
         WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
+        SwarmFly, SwarmDrown,   // the Cinder Swarm over the board
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -78,7 +79,7 @@ namespace Heroes.Presentation.Audio
                 case SoundId.CastDusk: return SoundGroup.Ability;
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
                 case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
-                case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: return SoundGroup.Boss;
+                case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: case SoundId.SwarmFly: case SoundId.SwarmDrown: return SoundGroup.Boss;
                 case SoundId.HeroHurt: case SoundId.ShieldBlock: case SoundId.HeroDown: case SoundId.Revive: case SoundId.Heal: return SoundGroup.Hero;
                 case SoundId.UiClick: case SoundId.UiBack: case SoundId.ScreenOpen: return SoundGroup.Ui;
                 default: return SoundGroup.Result;
@@ -127,6 +128,8 @@ namespace Heroes.Presentation.Audio
                 case SoundId.UiBack: return UiBack(seed);
                 case SoundId.ScreenOpen: return ScreenOpen(seed);
                 case SoundId.Star: return Star(v, seed);
+                case SoundId.SwarmFly: return SwarmFly(seed);
+                case SoundId.SwarmDrown: return SwarmDrown(seed);
                 case SoundId.WallRise: return WallRise(seed);
                 case SoundId.WallCrack: return WallCrack(v, seed);
                 case SoundId.WallShatter: return WallShatter(seed);
@@ -430,6 +433,28 @@ namespace Heroes.Presentation.Audio
             S.LowPass(b, 2500);
             var o = S.Reverb(b, 1.5, 0.35, 1200);
             return S.Finish(o, 0.86, 0.002, 0.4);
+        }
+
+        // ---------------- the swarm over the board ----------------
+
+        /// <summary>The swarm flies a square: many dry wings, a rush of air that passes, and a little fire catching behind it.</summary>
+        static float[] SwarmFly(int seed)
+        {
+            var b = S.Buffer(0.6); var r = new Random(seed);
+            S.Noise(b, 0, 0.42, 0.4, S.Env.Swell(0.42), seed, 700, 2600, 200);
+            for (int i = 0; i < 26; i++) { double t = i * 0.016 + r.NextDouble() * 0.01; S.Noise(b, t, 0.014, 0.5 * Math.Sin(Math.PI * Math.Min(1, t / 0.44)), S.Env.Ad(0.001, 0.005), seed + i, 3800, 1800, 600); }
+            S.Crackle(b, 0.2, 0.35, 0.35, 50, seed + 40, 4500);
+            S.LowPass(b, 6500); return S.Finish(b, 0.42, 0.004, 0.1);
+        }
+
+        /// <summary>The swarm goes under: a heavy splash, a long hiss as the fires go out, and bubbles.</summary>
+        static float[] SwarmDrown(int seed)
+        {
+            var b = S.Buffer(1.5); var r = new Random(seed);
+            S.Noise(b, 0, 0.5, 0.7, S.Env.Ad(0.002, 0.12), seed, 3200, 500, 120); S.Sine(b, 0, 0.5, 130, 45, 0.6, S.Env.Ad(0.003, 0.14));
+            S.Noise(b, 0.12, 1.1, 0.34, S.Env.Ad(0.06, 0.32), seed + 1, 8500, 3500, 2200);
+            for (int i = 0; i < 9; i++) { double f = 320 + r.NextDouble() * 500; S.Sine(b, 0.35 + i * 0.09 + r.NextDouble() * 0.05, 0.07, f, f * 1.9, 0.2, S.Env.Ad(0.003, 0.025)); }
+            Body(b, 0.5, 150, 0.45, seed + 2); var o = S.Reverb(b, 0.7, 0.25, 4000); return S.Finish(o, 0.72, 0.001, 0.25);
         }
 
         // ---------------- the ice wall ----------------

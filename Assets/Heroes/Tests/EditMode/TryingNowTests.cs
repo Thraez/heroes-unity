@@ -361,6 +361,23 @@ namespace Heroes.Tests.EditMode
             var ev = Move(land); CollectionAssert.AreEquivalent(new[] { 1, 3 }, ev.Where(e => e.T == "hurt").Select(e => e.Int("slot"))); Assert.IsTrue(ev.Where(e => e.T == "hurt").All(e => System.Math.Abs(e.Num("d") + e.Num("blocked") - 600) < 1)); Assert.AreEqual(-1, land.boss.Swarm);
         }
 
+        [Test]
+        public void EveryWordAboutTheLooseSwarmNamesTheWaterAndNeverDamage()
+        {
+            var d = Data.Bosses[3]; string trait = HeroesGame.BossTraits(d, true, false, false, false, true, true).First(t => t.Key == "mega").Value.Value, page = MenuText.MegaLine(d, 3, 0, false, true, false, false, false, true);
+            string all = page + trait + MenuText.DazeLine(d, true, false, true) + string.Join(" ", MenuText.Traits(d, 0, true, false, false));
+            foreach (var s in new[] { page, trait }) { StringAssert.Contains("into the water", s); StringAssert.Contains("60%", s); StringAssert.Contains("you swapped", s.Replace("follows your swaps", "you swapped")); }
+            StringAssert.Contains("only the water stops the swarm", all); foreach (var bad in new[] { "while it charges to stop it", "marked square", "damage</b>", "ember" }) StringAssert.DoesNotContain(bad, all.ToLowerInvariant());
+            StringAssert.DoesNotContain("water", MenuText.MegaLine(d, 0, 0, false) + MenuText.DazeLine(d, true)); StringAssert.Contains("into the water", TutorialCoach.HintText("lure"));
+        }
+
+        [Test]
+        public void TheSheetOfTheSwarmHoldsFourLoops()
+        {
+            var f = VFX.FxArt.Flip(LureFx.Sheet); Assert.AreEqual(LureFx.Lip + LureFx.Loop, f.frames); Assert.AreEqual(f.frames, f.cols * f.rows);
+            var t = VFX.FxArt.Tex(LureFx.Sheet); Assert.AreEqual(t.width / f.cols, t.height / f.rows, "square cells"); Assert.IsTrue(Heroes.Presentation.Abilities.FlipLoader.For(new string[0], 0, lure: true).Contains(LureFx.Sheet)); Assert.IsFalse(Heroes.Presentation.Abilities.FlipLoader.For(new string[0], 0).Contains(LureFx.Sheet));
+        }
+
         // ---- ice wall ----
 
         [Test]

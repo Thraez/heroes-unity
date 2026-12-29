@@ -195,7 +195,7 @@ namespace Heroes.Logic
             var G = g.gems; int t = G[a]; G[a] = G[b]; G[b] = t; bool ok = FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count > 0; t = G[a]; G[a] = G[b]; G[b] = t; return ok;
         }
         // Wildfire starts to charge: the swarm comes down LureSteps steps from the water, where a play on the board right now brings it nearer.
-        static void LandSwarm(Game g)
+        public static void LandSwarm(Game g)
         {
             var b = g.boss; if (!LureOn(g.lab, b.D)) return; var all = new List<(int at, int well)>(); var open = new List<(int at, int well)>(); var plays = new List<(int a, int b)>();
             for (int a = 0; a < g.gems.Length; a++) foreach (int c in new[] { a + 1, a + Gemc }) if (c < g.gems.Length && GemAdj(a, c) && PlayAt(g, a, c)) plays.Add((a, c));

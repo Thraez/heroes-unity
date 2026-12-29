@@ -23,6 +23,9 @@ namespace Heroes.Presentation
         /// <summary>What the held swap would do, or null when none is held (read by tests).</summary>
         public SwapWorth Held { get; private set; }
 
+        /// <summary>The swap the finger holds, when letting go would play it. Lab 'lure': the swarm leans that way.</summary>
+        public bool HeldSwap(out int a, out int b) { a = aimFrom; b = aimAt; return aimFrom >= 0 && Held != null && Held.Ok; }
+
         /// <summary>The cell a drag from cell i points at, or -1 off the board.</summary>
         int DragCell(int i, Vector2 total)
         {
