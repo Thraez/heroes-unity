@@ -89,7 +89,7 @@ namespace Heroes.Presentation.Abilities
         {
             if (gauged <= 0.01f) return;
             // shade behind the number, so it reads on any boss
-            var mid = new Vector2(-(Arc + 78), -6); int o = vh.currentVertCount; var dark = new Color(0.05f, 0.02f, 0.03f, 0.72f * gauged); var clear = dark; clear.a = 0; vh.AddVert(mid, dark, Vector4.zero);
+            var mid = new Vector2(-(Arc + 78), -22); int o = vh.currentVertCount; var dark = new Color(0.05f, 0.02f, 0.03f, 0.6f * gauged); var clear = dark; clear.a = 0; vh.AddVert(mid, dark, Vector4.zero);
             for (int i = 0; i <= 20; i++)
             {
                 float w = i * Mathf.PI / 10; var way = new Vector2(Mathf.Cos(w) * 78, Mathf.Sin(w) * 44); vh.AddVert(mid + way * 0.5f, dark, Vector4.zero); vh.AddVert(mid + way, clear, Vector4.zero); if (i == 0) continue;
