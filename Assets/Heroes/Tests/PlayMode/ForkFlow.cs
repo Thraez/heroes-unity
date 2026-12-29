@@ -25,7 +25,8 @@ namespace Heroes.Tests.PlayMode
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; ChapterShots.Win(app, 10); app.OpenChapter(); app.ChapterPage.Turn(2); yield return FxCapture.Frames(4); FxCapture.Shot("fork-00-locked"); app.PickChapterFight(Fork1); yield return FxCapture.Frames(3); Assert.IsFalse(app.ChapterPage.FightButton.Interactable); Assert.AreEqual("Locked", Label(app, "ChapterFight"));
             ChapterShots.Win(app, 20); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(2, app.ChapterPage.Chapter, "chapter 2 is won: chapter 3 is open"); yield return Three("fork-01-chapter-3");
 
-            // the results of the first step lead to the fork, and nobody is chosen for the player
+            // the results of the first step lead to the fork, and nobody is chosen for the player (won once before, so no star hero comes in between)
+            p.Record(20, true, 3, 20, false); ChapterShots.Settle(app);
             app.StartChapterFight(20, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("fork-02-results-to-fork"); Assert.AreEqual("Choose a boss", Label(app, "ResultsPrimary"));
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChapterPage.Visible); Assert.AreEqual(Fork1, app.ChapterPage.Picked); Assert.AreEqual("Choose a boss", Label(app, "ChapterFight")); Assert.IsFalse(app.ChapterPage.FightButton.Interactable); yield return Three("fork-03-choose");
             app.PlayChapter(Fork1); yield return FxCapture.Frames(2); Assert.IsTrue(app.ChapterPage.Visible); app.StartChapterFight(Fork1, false); yield return FxCapture.Frames(2); Assert.IsFalse(app.MidFight, "no fight without a choice");

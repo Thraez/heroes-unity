@@ -34,11 +34,12 @@ namespace Heroes.Presentation
 
         [Header("A fork: two bosses, one to choose")]
         [Tooltip("How far each of the two bosses sits from the middle, and where a plain fight sits on a page with forks.")] public Vector2 forkX = new Vector2(280, 0);
+        [Tooltip("How far a plain fight that follows a plain one steps aside on that page, and how much further off the words of a plain fight stand, so the dots do not run through its stars.")] public Vector2 forkAside = new Vector2(150, 44);
         [Tooltip("Size of the check on a boss that was beaten.")] public float forkCheck = 44;
         [Range(0, 1), Tooltip("Strength of the trail through the way not taken.")] public float forkPassed = 0.45f;
         [Tooltip("The two halves of the card: the picture, the question, the space between them and inside, and the least height of the question.")] public float forkFace = 104;
         public float forkFont = 32;
-        public float forkGap = 18, forkPad = 20, forkAsk = 120;
+        public float forkGap = 18, forkPad = 20, forkAsk = 84;
 
         [Header("The card of the picked fight")]
         public float cardPad = 30;

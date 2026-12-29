@@ -116,7 +116,7 @@ namespace Heroes.Presentation
         Vector2 Spot(int i, int n)
         {
             var c = C; float h = path.rect.height, step = n > 1 ? (h - 2 * c.pathEnds) / (n - 1) : 0;
-            if (forks) return new Vector2(c.forkX.y, -c.pathEnds - i * step);   // the forks open to both sides of one line down the middle
+            if (forks) return new Vector2(c.forkX.y - (AfterPlain(i) ? c.forkAside.x : 0), -c.pathEnds - i * step);   // the forks open to both sides of one line down the middle
             return new Vector2(-c.swing * Mathf.Cos(i * c.turn * 2 * Mathf.PI * 0.5f + 0.3f), -c.pathEnds - i * step);
         }
 
@@ -128,6 +128,7 @@ namespace Heroes.Presentation
         }
 
         bool forks;
+        bool AfterPlain(int i) { var f = J.chapters[chapter].fights; return i > 0 && !f[i].IsFork && !f[i - 1].IsFork; }
         static readonly int[] One = { -1 }, Two = { 0, 1 };
         static int[] Ways(ChapterFight f) => f.IsFork ? Two : One;
         /// <summary>Where one boss of a fork sits; side below 0 is a plain fight.</summary>
@@ -194,7 +195,7 @@ namespace Heroes.Presentation
 
             // the words stand on the side the path leaves free
             bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); w.anchoredPosition = new Vector2(right ? c.words.y : -c.words.y, WordsOff(i - J.Start(chapter), J.chapters[chapter].fights.Count, right));
+            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); float gap = c.words.y + (forks && !AfterPlain(i - J.Start(chapter)) ? c.forkAside.y : 0); w.anchoredPosition = new Vector2(right ? gap : -gap, WordsOff(i - J.Start(chapter), J.chapters[chapter].fights.Count, right));
             var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
             var line = UiParts.Text(w, f.name, c.nameFont, isNext ? k.gold : open ? k.white : k.ink2, true, right ? TextAlignmentOptions.Left : TextAlignmentOptions.Right, true); UiKit.Le(line.gameObject, flexW: 1);
             if (open || f.hard)
@@ -252,7 +253,7 @@ namespace Heroes.Presentation
                 var who = UiParts.Text(row, d.Name.Replace("The ", ""), k.bodyFont, on == n ? k.gold : k.white, true, TextAlignmentOptions.Left); UiKit.Le(who.gameObject, minW: 0, prefW: 0, flexW: 1);
                 var ask = UiParts.Text(box, s.ask, c.forkFont, k.white); UiKit.Le(ask.gameObject, minH: c.forkAsk, flexW: 1, flexH: 0);
                 var foot = UiParts.RowBox(box, "Twist", 10); UiParts.Pill(foot, s.twist, k.gold);
-                UiParts.Text(box, !rec.Won ? "Not beaten yet" : rec.Moves > 0 ? "Beaten in " + rec.Moves + " moves" : "Beaten on easier", k.smallFont, rec.Won ? k.gold : k.ink3, oneLine: true);
+                if (P.Of(picked).Won) UiParts.Text(box, !rec.Won ? "Not beaten yet" : rec.Moves > 0 ? "Beaten in " + rec.Moves + " moves" : "Beaten on easier", k.smallFont, rec.Won ? k.gold : k.ink3, oneLine: true);
             }
         }
 
@@ -276,11 +277,10 @@ namespace Heroes.Presentation
             // a long row of bosses is named by its pictures: their names would not fit beside them
             if (f.bosses.Length > 2) UiParts.Pill(pills, f.bosses.Length + " bosses", k.ink2);
             else if (!fork) foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
-            if (fork) UiParts.Pill(pills, "Two ways, same stars", k.ink2);
-            else if (f.freeTeam && f.bosses.Length <= 2) UiParts.Pill(pills, "Your team", k.ink2);
+            pills.gameObject.SetActive(!fork); if (!fork && f.freeTeam && f.bosses.Length <= 2) UiParts.Pill(pills, "Your team", k.ink2);
             var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
-            rules.text = "Stars: win, no hero down, " + f.starMoves + " moves or fewer.";
+            rules.text = (fork ? "Stars for either: win, no hero down, " : "Stars: win, no hero down, ") + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won && !fork); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
             bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[picked - 1].name + " to open this fight.";
             bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);
