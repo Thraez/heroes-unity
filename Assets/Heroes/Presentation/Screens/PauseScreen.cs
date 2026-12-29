@@ -28,9 +28,10 @@ namespace Heroes.Presentation
             teamRow = UiParts.LinkRow(Card, "Change team", null, UiIcon.Team, () => app.OpenTeamPick());
             chapterRow = UiParts.LinkRow(Card, "Back to the chapter", null, UiIcon.Chevron, () => app.OpenChapter());
             UiParts.LinkRow(Card, "Settings", null, UiIcon.Gear, () => app.OpenSettings());
-            UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
+            if (!PlayerVersion.On) UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
             UiParts.Button(Card, "Restart this fight", UiStyle.Danger, () => app.RestartFight(), UiIcon.Restart);
 
+            if (PlayerVersion.On) return;
             testBox = UiKit.VBox(Card, "TestBox", 12); UiKit.Le(testBox.gameObject, flexW: 1, flexH: 0);
             UiParts.Section(testBox, "Testing", "saves no best");
             LabPanel.FightTestButtons(testBox, app);

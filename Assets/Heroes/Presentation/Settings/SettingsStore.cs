@@ -65,9 +65,15 @@ namespace Heroes.Presentation
 
         // ---- typed access ----
 
-        public bool GetBool(string key) => bools.TryGetValue(key, out var v) ? v : Defaults.DefaultBool(key);
-        public int GetInt(string key) => ints.TryGetValue(key, out var v) ? v : Defaults.DefaultInt(key);
-        public string GetString(string key) => strings.TryGetValue(key, out var v) ? v : Defaults.DefaultString(key);
+        // The player version answers with the default for every setting it does not offer (PlayerVersion). What a test build saved
+        // stays in memory and on the phone as it was: Save writes the Saved values, so going back to a test build finds them again.
+        public bool GetBool(string key) => Fixed(key) ? Defaults.DefaultBool(key) : SavedBool(key);
+        public int GetInt(string key) => Fixed(key) ? Defaults.DefaultInt(key) : SavedInt(key);
+        public string GetString(string key) => Fixed(key) ? Defaults.DefaultString(key) : SavedString(key);
+        static bool Fixed(string key) => PlayerVersion.On && !PlayerVersion.Offers(key);
+        bool SavedBool(string key) => bools.TryGetValue(key, out var v) ? v : Defaults.DefaultBool(key);
+        int SavedInt(string key) => ints.TryGetValue(key, out var v) ? v : Defaults.DefaultInt(key);
+        string SavedString(string key) => strings.TryGetValue(key, out var v) ? v : Defaults.DefaultString(key);
 
         /// <summary>Set a toggle and save. Returns false if the key is unknown, or if a third contract is refused (Data.ConMax).</summary>
         public bool SetBool(string key, bool value)
@@ -186,21 +192,21 @@ namespace Heroes.Presentation
         public void Save()
         {
             var lab = new Dictionary<string, object>();
-            foreach (var k in LabKeys()) lab[k] = GetBool(k);
-            foreach (var k in LookLabKeys) lab[k] = GetBool(k);
-            lab["level"] = GetInt(HeroesSettings.Level); lab["rank"] = GetInt(HeroesSettings.Rank);
+            foreach (var k in LabKeys()) lab[k] = SavedBool(k);
+            foreach (var k in LookLabKeys) lab[k] = SavedBool(k);
+            lab["level"] = SavedInt(HeroesSettings.Level); lab["rank"] = SavedInt(HeroesSettings.Rank);
             lab[DefaultsKey] = DefaultsNow;
             Put(PrefLab, lab);
-            Put(PrefGate, GetBool(HeroesSettings.Gate)); Put(PrefFastFx, GetBool(HeroesSettings.FastFx));
-            Put(PrefReducedMotion, GetBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, GetBool(HeroesSettings.TimedButton));
-            Put(PrefTestButtons, GetBool(HeroesSettings.TestButtons)); Put(PrefPlayLogs, GetBool(HeroesSettings.PlayLogs));
-            Put(PrefSound, GetBool(HeroesSettings.Sound)); Put(PrefVibration, GetBool(HeroesSettings.Vibration)); Put(PrefSoundVolume, GetInt(HeroesSettings.SoundVolume));
-            Put(PrefMusic, GetBool(HeroesSettings.Music)); Put(PrefMusicVolume, GetInt(HeroesSettings.MusicVolume));
+            Put(PrefGate, SavedBool(HeroesSettings.Gate)); Put(PrefFastFx, SavedBool(HeroesSettings.FastFx));
+            Put(PrefReducedMotion, SavedBool(HeroesSettings.ReducedMotion)); Put(PrefTimedButton, SavedBool(HeroesSettings.TimedButton));
+            Put(PrefTestButtons, SavedBool(HeroesSettings.TestButtons)); Put(PrefPlayLogs, SavedBool(HeroesSettings.PlayLogs));
+            Put(PrefSound, SavedBool(HeroesSettings.Sound)); Put(PrefVibration, SavedBool(HeroesSettings.Vibration)); Put(PrefSoundVolume, SavedInt(HeroesSettings.SoundVolume));
+            Put(PrefMusic, SavedBool(HeroesSettings.Music)); Put(PrefMusicVolume, SavedInt(HeroesSettings.MusicVolume));
             var con = new List<object>(); foreach (var c in Contracts()) con.Add(c);
             Put(PrefContracts, con);
-            Put(PrefBoss, GetString(HeroesSettings.Boss)); Put(PrefMode, GetString(HeroesSettings.Mode));
+            Put(PrefBoss, SavedString(HeroesSettings.Boss)); Put(PrefMode, SavedString(HeroesSettings.Mode));
             var ab = new Dictionary<string, object>();   // the Lab's ability switch: only heroes not on their own ability
-            foreach (var k in HeroesSettings.AbilityKeys()) { var v = GetString(k); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) ab[k] = v; }
+            foreach (var k in HeroesSettings.AbilityKeys()) { var v = SavedString(k); if (!string.IsNullOrEmpty(v) && v != HeroesSettings.AbilityDefault) ab[k] = v; }
             Put(PrefAbilities, ab);
             var t = new List<object>();
             foreach (var p in team) t.Add(p.IsPair ? (object)new List<object> { p.C, p.Pick } : p.Pick);

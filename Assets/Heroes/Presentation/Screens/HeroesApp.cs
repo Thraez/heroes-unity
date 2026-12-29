@@ -73,7 +73,7 @@ namespace Heroes.Presentation
             if (JourneyStart.Runs) JourneyStart.Run(Store);   // before anything marks this device as played
             all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage, heroesPage, heroPage };
             BuildHud();
-            foreach (var s in all) s.Build(Frame);
+            foreach (var s in all) if (s != labPanel || !PlayerVersion.On) s.Build(Frame);   // the player version has no Lab: nothing below opens one
             ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
             coach = TutorialCoach.Create(this);       // above the boss tap zone, under the pause button and every menu
             pauseBtn.transform.SetAsLastSibling();
@@ -289,7 +289,7 @@ namespace Heroes.Presentation
         /// <summary>Runs a Lab preview. With no fight running, a quiet stand-in fight is started behind the panel first (it closes with the Lab).</summary>
         public bool RunPreview(System.Func<IFightHost, bool> play)
         {
-            if (Host == null || play == null) return false;
+            if (PlayerVersion.On || Host == null || play == null) return false;
             if (!MidFight) { Host.HideTrait = false; Host.StartStandIn(); }
             Resume();
             return play(Host);
@@ -329,9 +329,9 @@ namespace Heroes.Presentation
         public void OpenPause() { if (Host != null && Host.StandIn && !AnyMenuOpen) { EndPreviewView(); return; } if (!MidFight) return; PlayLog.Note("pause"); HoldFight(true); ShowOnly(pause); }
         public void OpenSettings() { PlayLog.Note("settings"); settings.Show(); }
         public void CloseSettings() { settings.Hide(); }
-        public void OpenLab() { PlayLog.Note("lab"); labPanel.Show(); }
+        public void OpenLab() { if (PlayerVersion.On) return; PlayLog.Note("lab"); labPanel.Show(); }
         /// <summary>Opens the Lab at a section, by the name on its chip (LabPanel.Chips).</summary>
-        public void OpenLabAt(string chip) { PlayLog.Note("lab", new System.Collections.Generic.Dictionary<string, object> { ["at"] = chip }); labPanel.Show(); labPanel.JumpTo(chip); }
+        public void OpenLabAt(string chip) { if (PlayerVersion.On) return; PlayLog.Note("lab", new System.Collections.Generic.Dictionary<string, object> { ["at"] = chip }); labPanel.Show(); labPanel.JumpTo(chip); }
         public void CloseLab() { labPanel.Hide(); DropStandIn(); }
         /// <summary>The Discoveries page, from the link on boss select (shown only while the setting is on).</summary>
         public void OpenDiscoveries() { if (Discoveries.On) discoveries.Show(); }
@@ -651,7 +651,7 @@ namespace Heroes.Presentation
         /// </summary>
         public bool RunCheat(FightCheat what)
         {
-            if (!MidFight || !Host.Cheat(what)) return false;
+            if (PlayerVersion.On || !MidFight || !Host.Cheat(what)) return false;
             saveResults = false;
             Resume();
             return true;
@@ -666,6 +666,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void ResetEverything()
         {
+            if (PlayerVersion.On) return;
             LeaveChapterPick();
             Store.ResetAll(); TutorialGate.ResetFirstRun(); forgotten = true;
             PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };

@@ -8,16 +8,24 @@ namespace Heroes.Editor
     /// <summary>
     /// Makes an Android APK in Builds/HeroesAndroid/ to copy onto a phone by hand. It is signed with Unity's debug key, so
     /// it is for testing and showing, not for a store.
-    /// Batchmode: -buildTarget Android -executeMethod Heroes.Editor.HeroesAndroidBuild.Apk.
+    /// Batchmode: -buildTarget Android -executeMethod Heroes.Editor.HeroesAndroidBuild.Apk, the test build with the Lab, or
+    /// .ApkPlayer, the version for players without it (PlayerVersion). Both are the same app to a phone, so one replaces the
+    /// other and keeps its saves.
     /// </summary>
     public static class HeroesAndroidBuild
     {
         const string ScenePath = "Assets/Heroes/Scenes/Main.unity";
-        const string OutPath = "Builds/HeroesAndroid/Heroes.apk";
+        const string OutPath = "Builds/HeroesAndroid/Heroes.apk", PlayerPath = "Builds/HeroesAndroid/Heroes-player.apk";
         const string IconPath = "Assets/Heroes/Editor/AppIcon/";
 
         [MenuItem("Heroes/Build/Android APK")]
-        public static void Apk()
+        public static void Apk() { Build(OutPath); }
+
+        [MenuItem("Heroes/Build/Android APK for players")]
+        public static void ApkPlayer() { Build(PlayerPath, Heroes.Presentation.PlayerVersion.Define); }
+
+        // defines: for the scripts of this build only. ProjectSettings stay as they are.
+        static void Build(string outPath, params string[] defines)
         {
             System.IO.Directory.CreateDirectory("Builds/HeroesAndroid");
             EditorUserBuildSettings.buildAppBundle = false;
@@ -25,7 +33,8 @@ namespace Heroes.Editor
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = OutPath,
+                locationPathName = outPath,
+                extraScriptingDefines = defines,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.CompressWithLz4HC,
@@ -33,7 +42,7 @@ namespace Heroes.Editor
             SetIcons(true); BuildReport report;
             try { report = BuildPipeline.BuildPlayer(opts); } finally { SetIcons(false); }   // the project's own settings stay as they were
             var s = report.summary;
-            Debug.Log("[HeroesAndroidBuild] " + s.result + " " + s.totalErrors + " errors, " + (s.totalSize / (1024 * 1024)) + " MB, " + OutPath);
+            Debug.Log("[HeroesAndroidBuild] " + s.result + " " + s.totalErrors + " errors, " + (s.totalSize / (1024 * 1024)) + " MB, " + outPath);
             if (Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
         }
 

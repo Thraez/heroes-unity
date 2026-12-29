@@ -76,7 +76,10 @@ Bots say how often and how long, never whether it is fun.
   it on, once. A new install has it off. The journey itself always uses only heroes won there.
 - The old saves stay readable: stars from the first chapter count, and heroes for fights already won join at the first start. The choice
   of a Rare is asked then.
-- The Lab button leaves the first page for Settings only. It is hidden from players for real at release, not now.
+- The Lab button leaves the first page for Settings only. The version for players has no Lab at all: `HeroesAndroidBuild.ApkPlayer` writes
+  `Builds/HeroesAndroid/Heroes-player.apk` (code: `PlayerVersion`). There, Settings holds sound, music, vibration, Reduced motion, Short cutscenes, Wait for
+  boss hits, play logs and sharing them. Every other setting keeps its default, whatever a test build saved on the phone, "Everything open" too.
+  A new setting a player should be able to change goes into `PlayerVersion.Rows`.
 
 ## Screens
 

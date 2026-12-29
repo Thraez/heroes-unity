@@ -154,7 +154,8 @@ namespace Heroes.Presentation
         // The settings that change this hero's ability or gem: the Lab's own rows, so there is one list of choices.
         static List<string> ChoiceKeys(string hero)
         {
-            var l = new List<string>(); if (AbilitySets.Variants(hero).Length > 0) l.Add(HeroesSettings.AbilityKey(hero)); if (Data.PieceOptions.ContainsKey(hero)) l.Add(HeroesSettings.PieceKey(hero)); return l;
+            var l = new List<string>(); if (PlayerVersion.On) return l;   // no Lab, so every hero has the ability of the data
+            if (AbilitySets.Variants(hero).Length > 0) l.Add(HeroesSettings.AbilityKey(hero)); if (Data.PieceOptions.ContainsKey(hero)) l.Add(HeroesSettings.PieceKey(hero)); return l;
         }
 
         void OpenChoices()
