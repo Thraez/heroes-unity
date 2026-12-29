@@ -490,3 +490,22 @@ and a five harder than a four. Films: `BossHitClips` (PlayMode category `BossHit
 - Numbers are in `PlainHitTuning`.
 
 **Drop a part if** a boss who moves on every match gets tiring in a long chain (`weight` down).
+
+## Sparks that stood still now fly (29 December 2026)
+
+The brake from the section above sat all over the effects: sparks, leaves, drops and smoke were sent and stopped within a frame. Each place was
+filmed and got one of three answers. Films: `SparkClips` (PlayMode category `Sparks`) plus the clips that were already there. Looks only.
+
+| Answer | Where |
+|---|---|
+| **Flies and settles** | Match of four and five, blasts, fusions, prism, the L bolt, a ready spell, the thorn; nearly every cast; dust under heroes; the hits on Swarm and Colossus; the Warden's entry and his snow |
+| **Gone, the painted sheet says it** | The middle of a plain match of three, the burst behind a long chain, Vessa's kiln smoke, the smoke over a fallen boss, bark dust, the Swarm's strike sparks, the Warden's flakes on death, frost and Whiteout |
+| **Left alone** | Ione's prop, a hero's strike on a plain match, small smokes and breath, everything that only shows without its painted sheet, the Tyrant's curtain |
+
+- **The one that was a bug to look at:** the smoke of a dying boss could not spread, so it hung over him as a black ball.
+- `FxBurst.Settle(k)` is the opt-in. The speed dies evenly, so a spark gets about speed / `k` pixels far, and gravity still pulls it. `drag` is unchanged
+  for whoever does not ask. With Reduced motion a burst that settles sends half as many.
+- A plain match sends less than before. No move takes longer: 21 frames for one link and 41 for two.
+- Numbers are the `...Settle` fields in `BoardLookTuning`, `BoardFxTuning`, `HeroesFxTuning` and `ElementFxTuning`; the casts and bosses keep theirs in the call.
+
+**Drop a part if** the board gets restless in a long chain: raise `fourSettle` and `fiveSettle`, and the sparks stay closer.
