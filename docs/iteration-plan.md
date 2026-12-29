@@ -443,3 +443,27 @@ Tried and dropped, 100 fights each:
 
 **The doubt, written down before anyone plays it.** More than half the moves of the bot that goes for it are steps without a match, more than the
 43% that shelved the fires. The charge, the light and the arrows are there to make a step feel like a rescue. **Drop it if** it feels like fetching.
+
+## The plain move feels better (29 December 2026)
+
+Swap, match, fall, land: nearly every second of the game. Filmed at 60 pictures a second with `MoveClips` (PlayMode category `Moves`), looks only.
+
+| Moment | Weakness on film | Now |
+|---|---|---|
+| Touching a gem | Nothing happened until the swap | **It lifts on the next frame**, and stays lifted when picked with a tap |
+| Swap and match | The swapped gem burst in its new cell before it had moved | **It slides in, then the match bursts** (0.07 s later) and pushes its neighbours a little |
+| Long fall | Gems dropped through the burst in one block, and three cells landed like one | **They hang, drop one after another from the bottom, and land harder the further they fell.** The gem underneath gives a little |
+| Refused swap | None: the bump and the red ring read well | Same, plus the lift |
+| Match of four | None: already loud enough | Its new blast waits for the burst |
+| Hit on the boss | He hardly moves, and the same for a three as for a four | Not touched: his body is in `Presentation/Boss/`, which other work had open |
+
+- **No move takes longer.** The next swap opens after 21 frames for one link and 41 for two, as before, and `MoveClips` fails if that grows.
+  The wait, the hang and the stagger are cut short when the last gem would not land inside the rules step.
+- The light to the hero leaves with the burst and lands when it always did. A swap that sets off a blast, a fusion or a cast does not wait.
+- Fast effects shorten the wait. Reduced motion has no push, and the resting gem does not give.
+- A gem sliding right or down is no longer cut off by the tile it leaves.
+- Numbers are in `BoardFxTuning`: "The gem under the finger", "The swapped gem arrives" and "Falls have weight".
+- **Tried and dropped:** a gem that goes along with the finger. A swipe swaps as soon as the drag starts, so it was never seen. The 0.45 of a cell in
+  `HeroesFeel.dragCells` has no effect, because `HeroesGame.DragPx` multiplies it by the canvas's world scale (about 0.005). Making it work would make every swap start later, so it was left alone.
+
+**Drop a part if** the wait before the burst feels like lag on a phone (`arrive` to 0), or the one-by-one drop reads as slow (`stagger` to 0).
