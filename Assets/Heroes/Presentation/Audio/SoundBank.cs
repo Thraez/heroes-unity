@@ -14,6 +14,9 @@ namespace Heroes.Presentation.Audio
         WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
         SwarmFly, SwarmDrown,   // the Cinder Swarm over the board
         CurtainDrop, CurtainTear, HeroOut,   // the Veil Tyrant's dark curtains
+        FathomBreak, FathomRise, FangBite,             // Halda: the floor slams into the deep, the deep comes up, her eel bites
+        BloomBurst, BudOpen, PetalShield,              // Linnea: the knot of petals bursts on the boss, one flower opens, one stands as a shield
+        IronClap, FuseTick, FuseBurn, PowderBlast,     // Tamsin: her bomb claps on, one more attack goes into it, a fuse runs down, the powder goes off
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -77,7 +80,9 @@ namespace Heroes.Presentation.Audio
                 case SoundId.GemSwap: case SoundId.SwapFail: case SoundId.GemLand: case SoundId.SpecialBorn: case SoundId.Blast:
                 case SoundId.Prism: case SoundId.BoardClear: case SoundId.OrbArrive: return SoundGroup.Board;
                 case SoundId.AbilityReady: case SoundId.CastEmber: case SoundId.CastTide: case SoundId.CastGrove: case SoundId.CastSun:
-                case SoundId.CastDusk: return SoundGroup.Ability;
+                case SoundId.CastDusk: case SoundId.FathomBreak: case SoundId.FathomRise: case SoundId.FangBite:
+                case SoundId.BloomBurst: case SoundId.BudOpen: case SoundId.PetalShield:
+                case SoundId.IronClap: case SoundId.FuseTick: case SoundId.FuseBurn: case SoundId.PowderBlast: return SoundGroup.Ability;
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
                 case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
                 case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: case SoundId.SwarmFly: case SoundId.SwarmDrown: return SoundGroup.Boss;
@@ -139,6 +144,16 @@ namespace Heroes.Presentation.Audio
                 case SoundId.CurtainDrop: return CurtainDrop(seed);
                 case SoundId.CurtainTear: return CurtainTear(seed);
                 case SoundId.HeroOut: return HeroOut(seed);
+                case SoundId.FathomBreak: return FathomBreak(seed);
+                case SoundId.FathomRise: return FathomRise(seed);
+                case SoundId.FangBite: return FangBite(seed);
+                case SoundId.BloomBurst: return BloomBurst(seed);
+                case SoundId.BudOpen: return BudOpen(seed);
+                case SoundId.PetalShield: return PetalShield(seed);
+                case SoundId.IronClap: return IronClap(seed);
+                case SoundId.FuseTick: return FuseTick(seed);
+                case SoundId.FuseBurn: return FuseBurn(seed);
+                case SoundId.PowderBlast: return PowderBlast(seed);
             }
             return S.Finish(S.Buffer(0.05), 0.1);
         }
@@ -541,6 +556,124 @@ namespace Heroes.Presentation.Audio
         }
 
         // One splinter of ice: a short glassy ping.
+        // ---------------- single heroes: a step under BossBreak and MegaImpact ----------------
+
+        /// <summary>Halda: stone cracks, a held breath, then the floor drops into deep water, with a gurgle as it goes under.</summary>
+        static float[] FathomBreak(int seed)
+        {
+            var b = S.Buffer(1.1); var r = new Random(seed);
+            for (int i = 0; i < 3; i++) S.Noise(b, i * 0.018, 0.05, 0.4, S.Env.Ad(0.0008, 0.012), seed + i, 3600 - 700 * i, 900, 300);
+            S.Sine(b, 0.08, 0.7, 115, 38, 0.8, S.Env.Ad(0.004, 0.17));
+            S.Noise(b, 0.08, 0.6, 0.6, S.Env.Ad(0.004, 0.12), seed + 5, 2600, 260);
+            Body(b, 0.5, 170, 0.3, seed + 6);
+            for (int i = 0; i < 8; i++) { double f = 170 + r.NextDouble() * 210; S.Sine(b, 0.26 + i * 0.075 + r.NextDouble() * 0.03, 0.09, f, f * 1.7, 0.2 * (1 - i * 0.09), S.Env.Ad(0.006, 0.03)); }
+            S.Drive(b, 2); S.LowPass(b, 3800);
+            var o = S.Reverb(b, 0.7, 0.25, 1400);
+            return S.Finish(o, 0.66, 0.001, 0.2);
+        }
+
+        /// <summary>Halda: a heavy body of water hits the boss from below and rains back down.</summary>
+        static float[] FathomRise(int seed)
+        {
+            var b = S.Buffer(1.4);
+            S.Sine(b, 0, 0.8, 130, 42, 0.75, S.Env.Ad(0.004, 0.2));
+            S.Noise(b, 0, 0.5, 0.7, S.Env.Ad(0.003, 0.1), seed, 4200, 500, 120);
+            S.Noise(b, 0.1, 1.1, 0.34, S.Env.Ahd(0.12, 0.1, 0.28), seed + 1, 3200, 900, 300);
+            S.Crackle(b, 0.3, 0.9, 0.2, 60, seed + 2, 3000);
+            S.Tri(b, 0, 0.7, 196, 98, 0.16, S.Env.Ad(0.01, 0.2));
+            S.Drive(b, 2.2); S.LowPass(b, 4500);
+            var o = S.Reverb(b, 0.9, 0.3, 1800);
+            return S.Finish(o, 0.74, 0.001, 0.25);
+        }
+
+        /// <summary>Halda's eel: two rows of teeth shut, wet. Short and low on the ladder, since her piece goes off often.</summary>
+        static float[] FangBite(int seed)
+        {
+            var b = S.Buffer(0.32);
+            S.Noise(b, 0, 0.03, 0.5, S.Env.Ad(0.0008, 0.008), seed, 5200, 2400, 600);
+            S.Noise(b, 0.022, 0.03, 0.4, S.Env.Ad(0.0008, 0.007), seed + 1, 4200, 1900, 500);
+            S.Sine(b, 0.01, 0.22, 210, 80, 0.55, S.Env.Ad(0.003, 0.05));
+            S.Noise(b, 0.04, 0.24, 0.22, S.Env.Ad(0.01, 0.06), seed + 2, 1800, 500, 150);
+            S.LowPass(b, 5000);
+            return S.Finish(b, 0.5, 0.001, 0.05);
+        }
+
+        /// <summary>Linnea: a soft heavy push of air, a warm chord opening over it, and petals raining down.</summary>
+        static float[] BloomBurst(int seed)
+        {
+            var b = S.Buffer(1.3); var r = new Random(seed);
+            S.Sine(b, 0, 0.5, 140, 58, 0.7, S.Env.Ad(0.004, 0.14));
+            S.Noise(b, 0, 0.5, 0.5, S.Env.Ad(0.006, 0.11), seed, 3000, 700, 200);
+            double[] chord = { G4, B4, 587.33, G5 };
+            for (int i = 0; i < chord.Length; i++) { S.Tri(b, 0.01 + i * 0.03, 0.9, chord[i], chord[i], 0.16, S.Env.Ad(0.012, 0.26)); S.Bell(b, 0.01 + i * 0.03, 0.9, chord[i] * 2, 0.09, 0.25); }
+            for (int i = 0; i < 22; i++) S.Noise(b, 0.12 + r.NextDouble() * 0.9, 0.05 + r.NextDouble() * 0.05, 0.09, S.Env.Swell(0.07), seed + 20 + i, 4500, 7000, 2200);
+            S.LowPass(b, 6000);
+            var o = S.Reverb(b, 0.9, 0.3, 4000);
+            return S.Finish(o, 0.72, 0.002, 0.25);
+        }
+
+        /// <summary>One flower opens: a small wooden pop and two soft notes going up.</summary>
+        static float[] BudOpen(int seed)
+        {
+            var b = S.Buffer(0.45);
+            S.Sine(b, 0, 0.06, 420, 760, 0.35, S.Env.Ad(0.002, 0.02));
+            S.Tri(b, 0.02, 0.35, B4, B4, 0.3, S.Env.Ad(0.006, 0.08)); S.Bell(b, 0.07, 0.36, G5, 0.3, 0.12);
+            S.Noise(b, 0.02, 0.2, 0.1, S.Env.Swell(0.2), seed, 5000, 7000, 2000);
+            S.LowPass(b, 5500);
+            return S.Finish(b, 0.42, 0.002, 0.08);
+        }
+
+        /// <summary>A flower stands in front of a hero: petals close with a soft thump and a low, safe fifth.</summary>
+        static float[] PetalShield(int seed)
+        {
+            var b = S.Buffer(0.7);
+            S.Sine(b, 0, 0.3, 190, 110, 0.55, S.Env.Ad(0.004, 0.07));
+            S.Tri(b, 0.01, 0.6, G4, G4, 0.26, S.Env.Ad(0.01, 0.17)); S.Tri(b, 0.04, 0.6, 587.33, 587.33, 0.2, S.Env.Ad(0.01, 0.17));
+            S.Noise(b, 0, 0.35, 0.22, S.Env.Swell(0.35), seed, 3500, 5500, 1200);
+            var o = S.Reverb(b, 0.5, 0.22, 3500);
+            return S.Finish(o, 0.52, 0.002, 0.12);
+        }
+
+        /// <summary>Tamsin: a heavy iron ball claps onto something solid and rings, dull.</summary>
+        static float[] IronClap(int seed)
+        {
+            var b = S.Buffer(0.6);
+            S.Sine(b, 0, 0.25, 170, 75, 0.7, S.Env.Ad(0.002, 0.06));
+            S.Fm(b, 0, 0.5, 310, 1.47, 2.2, 0.05, 0.3, S.Env.Ad(0.001, 0.1)); S.Fm(b, 0.004, 0.4, 735, 2.09, 1.4, 0.04, 0.14, S.Env.Ad(0.001, 0.07));
+            S.Noise(b, 0, 0.04, 0.4, S.Env.Ad(0.0006, 0.01), seed, 4500, 1800, 300);
+            S.LowPass(b, 5000);
+            var o = S.Reverb(b, 0.35, 0.15, 2500);
+            return S.Finish(o, 0.6, 0.001, 0.1);
+        }
+
+        /// <summary>One more attack is counted into the bomb: a small clockwork click.</summary>
+        static float[] FuseTick(int seed)
+        {
+            var b = S.Buffer(0.09);
+            S.Sine(b, 0, 0.07, 1050, 900, 0.5, S.Env.Ad(0.001, 0.014)); S.Noise(b, 0, 0.012, 0.3, S.Env.Ad(0.0005, 0.003), seed, 5000, 3000, 800);
+            return S.Finish(b, 0.3, 0.001, 0.02);
+        }
+
+        /// <summary>The cord burns down in a blink: a hiss that climbs and spits.</summary>
+        static float[] FuseBurn(int seed)
+        {
+            var b = S.Buffer(0.36);
+            S.Noise(b, 0, 0.34, 0.5, S.Env.Ahd(0.03, 0.2, 0.03), seed, 3500, 9000, 1500); S.Crackle(b, 0, 0.33, 0.45, 90, seed + 1, 6000);
+            return S.Finish(b, 0.4, 0.004, 0.03);
+        }
+
+        /// <summary>Black powder goes off: one hard crack, a thick low body, and dirt coming down. Under BossBreak on the ladder.</summary>
+        static float[] PowderBlast(int seed)
+        {
+            var b = S.Buffer(1.4);
+            S.Noise(b, 0, 0.05, 0.7, S.Env.Ad(0.0005, 0.012), seed, 7000, 2500, 200);
+            S.Sine(b, 0, 0.9, 125, 34, 0.8, S.Env.Ad(0.003, 0.2)); S.Noise(b, 0, 0.8, 0.7, S.Env.Ad(0.003, 0.15), seed + 1, 2400, 220);
+            Body(b, 0.7, 180, 0.6, seed + 2); S.Crackle(b, 0.25, 0.9, 0.25, 40, seed + 3, 2600);
+            S.Drive(b, 3); S.LowPass(b, 3800);
+            var o = S.Reverb(b, 0.9, 0.28, 1400);
+            return S.Finish(o, 0.76, 0.001, 0.25);
+        }
+
         static void Splinter(float[] b, double at, double f, double amp, double decay) { S.Fm(b, at, decay * 5, f, 2.76, 1.6, decay * 0.5, amp, S.Env.Ad(0.0008, decay)); }
 
         // ---------------- heroes ----------------

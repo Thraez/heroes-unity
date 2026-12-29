@@ -118,7 +118,7 @@ until the art is in, and in the code it is one word in the data.
 ## Epics, build second
 
 **State, 28 December.** Oska, Lio, Orrin and Quill are finished: rules, words, effects of their own, clips judged, tests. Tamsin,
-Halda and Linnea have their figures and poses and are in the menus; Halda's and Linnea's effects are still a first pass. Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
+Halda and Linnea have their figures and poses, are in the menus and have finished effects, with sounds of their own (29 December). Bot, 400 fights at level 1, new kit against old: Oska 91% and 27.9 moves (91%, 27.7), Lio 91% and 25.6 (88%,
 27.2), Quill 88% and 34.6 (87%, 35.1), Orrin 93% and 36.0 (92%, 35.3); three Epics in one team 70% (67%).
 
 | Hero | Main ability | Piece | Work |

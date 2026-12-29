@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,6 +32,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>0 shut on the lamp, 1 wide open.</summary>
         public float jaw;
         public float alpha = 1, size = 620, sway = 26;
+        /// <summary>0 to 1: the light of a gem in its jaw.</summary>
+        public float carry;
         public float Length => dist.Count > 0 ? dist[dist.Count - 1] : 0;
         public FxItem Item => item;
 
@@ -84,7 +87,8 @@ namespace Heroes.Presentation.Abilities
         {
             float s = head - size * 0.04f; bool lit = s > 0 && s < Length; water.SetVerticesDirty(); light.SetVerticesDirty();
             startOff = leaves != null ? leaves() - pts[0] : Vector2.zero; endOff = home != null ? home() - pts[pts.Count - 1] : Vector2.zero;
-            glow.rectTransform.anchoredPosition = At(s); glow.color = Fx.Hdr(Light, lit ? 0.5f * alpha : 0);
+            glow.rectTransform.anchoredPosition = At(s); glow.color = Fx.Hdr(Color.Lerp(Light, Color.white, 0.3f * carry), lit ? (0.5f + 0.7f * carry) * alpha : 0);
+            glow.rectTransform.sizeDelta = Vector2.one * size * (0.42f + 0.1f * carry);
         }
 
         void Build(VertexHelper vh, Color tint, float share)
@@ -144,7 +148,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>
         /// Fang, the piece: a light runs from its cell to the eel on her shoulders, and the spirit shoots out of that at the boss with
         /// its jaw open, bites, turns in a loop and goes down for the lowest Tide gem. The rules break that gem on their next step, so
-        /// the way there takes what is left of this one. The gem goes under and the spirit swims home, fainter. The number of the bite waits for the teeth (<see cref="TakeHit"/>). Reduced motion: the eel fades in with
+        /// the way there takes what is left of this one. The gem goes under and the spirit carries its light home, up over the
+        /// board to the painted eel, with bubbles behind it: that way is for the eye only, and nothing waits for it. The number of the bite waits for the teeth (<see cref="TakeHit"/>). Reduced motion: the eel fades in with
         /// its teeth in the boss and out again. False: no sheet, nothing drawn.
         /// </summary>
         public static bool Bite(HeroesFx fx, GameEvent e, Game g)
@@ -152,7 +157,7 @@ namespace Heroes.Presentation.Abilities
             int j = e.Int("j"), slot = e.Int("slot"), to = e.Has("to") ? e.Int("to") : -1; var S = FxStage.I;
             if (fx == null || S == null || !Usable || j < 0 || j >= 25) return false;
             bool calm = ElementFx.Calm; Vector2 cell = HeroesFx.Cell(j), from = Painted(fx, slot), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : cell;
-            float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f;   // the teeth stay in for a moment
+            float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f, swim = 0.34f;   // the teeth stay in for a moment; the way home
             hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to;
             fx.CardGlow(slot, 0.5f); Shoulder(fx, slot, 0.4f, 0.75f);
             if (calm)
@@ -173,14 +178,14 @@ namespace Heroes.Presentation.Abilities
                 // the step's own time is set after the event, so it is read on the first frame
                 if (total < 0 && it.age > 0) total = it.age + (g.res != null ? Mathf.Clamp((float)g.res.T, bite + 0.1f, 0.5f) : 0.34f);
                 float end = total < 0 ? 0.33f : total, t = it.age, prey_ = x.Mark(to >= 0 ? 6 : 4), out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite - hold) / (end - bite - hold));
-                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, prey_, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : prey_ + (t - end) * 5000;
-                x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f) * Mathf.Lerp(1, 0.5f, (t - end) / 0.1f);
-                if (!back_ && x.head >= x.Length) { back_ = true; Shoulder(fx, slot, 0.45f, 0.6f); }
+                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, prey_, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : prey_ + (x.Length + 30 - prey_) * Mathf.Lerp((t - end) / swim, Ease.InOutSine(Mathf.Clamp01((t - end) / swim)), t < end + swim ? 0.6f : 0); x.carry = to >= 0 ? Mathf.Clamp01((t - end) / 0.08f) : 0;
+                x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f);
+                if (!back_ && x.head >= x.Length) { back_ = true; Shoulder(fx, slot, 0.5f, 0.95f, 340); }
                 if (!bitten && t >= bite) { bitten = true; Teeth(fx, boss, (boss - from).normalized); }
                 if (x.head - x.size > x.Length) it.age = it.life;
             }, path.ToArray());
             if (eel == null) return false;
-            hunter = eel.item; eel.leaves = eel.home = () => Painted(fx, slot); eel.Wake(from, 0.34f);
+            hunter = eel.item; eel.leaves = eel.home = () => Painted(fx, slot); eel.Wake(from, 0.72f);
             return true;
         }
 
@@ -259,6 +264,7 @@ namespace Heroes.Presentation.Abilities
             };
             g.tick = (it, p) => { shut = calm ? 1 : Ease.OutCubic(Mathf.Clamp01(it.age / 0.06f)); a = Mathf.Clamp01(it.age / 0.03f) * (1 - Ease.InQuad(Ease.Win(p, 0.35f, 1))); m.SetVerticesDirty(); };
             g.tick(g, 0);
+            HeroesAudio.Play(SoundId.FangBite);
             if (calm) return;
             Fx.Emit(FxLayer.Impact, at, Wet(14, 260, 760, 90, 300)); S.Shake(2, way); S.HitStop(1);
             var view = fx.Boss != null ? fx.Boss.View : null; if (view != null) view.Key(new BossPose { dx = way.x * 26, dy = 16, rot = -Mathf.Sign(way.x + 0.01f) * 2.5f }, 0.04f, 0.05f, 0.25f);

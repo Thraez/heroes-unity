@@ -1,17 +1,18 @@
 """flip-fathom-rise: the deep that comes up under the boss (Halda, Presentation/Abilities/FathomDrop.cs).
 
 A real liquid simulation: a ring of jets under the floor throws up a column of black water. It bulges, its crown opens and it
-falls back into itself. Lamp light burns low inside it, so its foot is bronze and its crown is cold and dark.
+falls back into itself. Lamp light burns low inside it, so its foot is bronze; the body is deep teal, and every tongue of it
+ends in pale foam, so it stands out on a dark boss.
 
     blender -b --python fathom_rise.py -- sim       bakes the water and saves one mesh a frame (raw folder)
     blender -b --python fathom_rise.py -- render    draws the frames from those meshes (straight alpha)
-    python fathom_rise.py pack                      cuts the cells and writes the game sheet
+    python fathom_rise.py pack [out.png]            cuts the cells and writes the game sheet (or a trial one)
 """
 import math, os, sys
 
 RAW = os.path.join(os.path.expanduser("~"), "Documents", "heroes-art-raw", "vfx-3", "fathom-rise")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Assets", "Heroes", "Resources", "VFX", "flip-fathom-rise.png")
-CELL = (160, 232); VIEW = 4.35      # metres from the floor to the top of the picture
+CELL = (232, 336); VIEW = 4.35      # metres from the floor to the top of the picture
 LAST = 40
 FRAMES = [7, 10, 13, 15, 17, 19, 21, 23, 25, 28, 32, 37]; COLS = 4
 
@@ -74,17 +75,31 @@ def water():
     # cold light from the upper left, in painted steps: black water, deep teal, a thin pale edge
     cold = node("ShaderNodeVectorMath", operation="DOT_PRODUCT"); cold.inputs[1].default_value = (-0.62, -0.38, 0.68); L(bump.outputs[0], cold.inputs[0])
     ch = node("ShaderNodeMath", operation="MULTIPLY_ADD"); ch.inputs[1].default_value = 0.7; ch.inputs[2].default_value = 0.22; L(cold.outputs["Value"], ch.inputs[0])
-    cr = ramp(((0, (0.0012, 0.004, 0.013)), (0.40, (0.0015, 0.009, 0.026)), (0.47, (0.003, 0.026, 0.058)), (0.66, (0.005, 0.052, 0.10)), (0.72, (0.010, 0.12, 0.19)), (0.86, (0.025, 0.25, 0.33)), (0.91, (0.30, 0.68, 0.70)), (1, (0.72, 0.95, 0.90)))); L(ch.outputs[0], cr.inputs[0])
+    cr = ramp(((0, (0.002, 0.010, 0.030)), (0.30, (0.003, 0.024, 0.060)), (0.38, (0.005, 0.060, 0.125)), (0.56, (0.010, 0.125, 0.22)), (0.63, (0.020, 0.26, 0.37)), (0.78, (0.055, 0.45, 0.55)), (0.84, (0.42, 0.82, 0.84)), (1, (0.85, 1.0, 0.97)))); L(ch.outputs[0], cr.inputs[0])
     # the lamp underneath: bronze on what faces down and on the thin places near the foot
     warm = node("ShaderNodeVectorMath", operation="DOT_PRODUCT"); warm.inputs[1].default_value = (0.35, -0.5, -0.79); L(bump.outputs[0], warm.inputs[0])
     sep = node("ShaderNodeSeparateXYZ"); L(geo.outputs["Position"], sep.inputs[0])
-    low = node("ShaderNodeMapRange"); low.inputs["From Min"].default_value = 3.0; low.inputs["From Max"].default_value = 0.2; L(sep.outputs["Z"], low.inputs[0])
-    wh = node("ShaderNodeMath", operation="MULTIPLY_ADD"); wh.inputs[1].default_value = 0.5; wh.inputs[2].default_value = 0.42; L(warm.outputs["Value"], wh.inputs[0])
+    low = node("ShaderNodeMapRange"); low.inputs["From Min"].default_value = 2.3; low.inputs["From Max"].default_value = 0.2; L(sep.outputs["Z"], low.inputs[0])
+    wh = node("ShaderNodeMath", operation="MULTIPLY_ADD"); wh.name = "lamp"; wh.inputs[1].default_value = 0.5; wh.inputs[2].default_value = 0.37; L(warm.outputs["Value"], wh.inputs[0])
     wl = node("ShaderNodeMath", operation="MULTIPLY"); L(wh.outputs[0], wl.inputs[0]); L(low.outputs[0], wl.inputs[1])
     wr = ramp(((0.30, (0, 0, 0)), (0.42, (0.035, 0.012, 0.002)), (0.50, (0.16, 0.055, 0.008)), (0.56, (0.42, 0.16, 0.025)), (0.68, (0.90, 0.40, 0.08)), (0.80, (1, 0.72, 0.30)))); L(wl.outputs[0], wr.inputs[0])
     add = node("ShaderNodeMix", data_type="RGBA", blend_type="ADD"); add.inputs["Factor"].default_value = 1; L(cr.outputs[0], add.inputs[6]); L(wr.outputs[0], add.inputs[7])
-    em = node("ShaderNodeEmission"); L(add.outputs[2], em.inputs[0]); out = node("ShaderNodeOutputMaterial"); L(em.outputs[0], out.inputs[0])
+    # foam: every vertex knows how near it is to the top of its tongue of water; the noise tears its edge
+    at = node("ShaderNodeAttribute"); at.attribute_name = "foam"; fm = node("ShaderNodeMath", operation="MULTIPLY_ADD"); fm.inputs[1].default_value = 0.9; L(streak.outputs[0], fm.inputs[0]); L(at.outputs["Fac"], fm.inputs[2])
+    fr = ramp(((0.70, (0, 0, 0)), (0.76, (0.5, 0.5, 0.5)), (0.83, (0.6, 0.6, 0.6)), (0.88, (1, 1, 1)))); half = node("ShaderNodeMath", operation="MULTIPLY"); half.inputs[1].default_value = 1 / 1.2; L(fm.outputs[0], half.inputs[0]); L(half.outputs[0], fr.inputs[0])
+    lit = node("ShaderNodeMapRange"); lit.inputs["From Min"].default_value = 0.2; lit.inputs["From Max"].default_value = 0.8; L(ch.outputs[0], lit.inputs[0])
+    white = node("ShaderNodeMix", data_type="RGBA"); white.inputs[6].default_value = (0.30, 0.66, 0.74, 1); white.inputs[7].default_value = (0.90, 1.0, 0.98, 1); L(lit.outputs[0], white.inputs["Factor"])
+    foam = node("ShaderNodeMix", data_type="RGBA"); L(fr.outputs[0], foam.inputs["Factor"]); L(add.outputs[2], foam.inputs[6]); L(white.outputs[2], foam.inputs[7])
+    em = node("ShaderNodeEmission"); L(foam.outputs[2], em.inputs[0]); out = node("ShaderNodeOutputMaterial"); L(em.outputs[0], out.inputs[0])
     return m
+
+
+def foam_of(v, deep=0.75):
+    """0 to 1 a vertex: 1 at the top of the water over that place, 0 from `deep` metres under it."""
+    import numpy as np
+    n = 40; x0, x1 = v[:, 0].min(), v[:, 0].max() + 1e-4; b = ((v[:, 0] - x0) / (x1 - x0) * n).astype(int); top = np.full(n, -1.0); np.maximum.at(top, b, v[:, 2])
+    pad = np.pad(top, 1, mode="edge"); top = (pad[:-2] + 2 * pad[1:-1] + pad[2:]) / 4
+    return np.clip(1 - (np.interp((v[:, 0] - x0) / (x1 - x0) * n - 0.5, np.arange(n), top) - v[:, 2]) / deep, 0, 1)
 
 
 def render(frames):
@@ -100,13 +115,14 @@ def render(frames):
     for f in frames:
         a = np.load(os.path.join(RAW, "mesh-%02d.npz" % f)); v, t = a["v"], a["t"]
         me = bpy.data.meshes.new("w%d" % f); me.from_pydata(v.tolist(), [], t.tolist()); me.shade_smooth(); me.materials.append(mat)
+        me.attributes.new("foam", "FLOAT", "POINT").data.foreach_set("value", foam_of(v).astype("f4"))
         ob = bpy.data.objects.new("w%d" % f, me); sc.collection.objects.link(ob)
         mat.node_tree.nodes["flow"].inputs["Location"].default_value = (0, 0, -0.10 * f)
         sc.render.filepath = os.path.join(RAW, "render", "%02d.png" % f); bpy.ops.render.render(write_still=True)
         bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
 
 
-def pack():
+def pack(out=OUT):
     import numpy as np
     from PIL import Image, ImageFilter
     W, H = CELL; rows = -(-len(FRAMES) // COLS); sheet = Image.new("RGBA", (W * COLS, H * rows))
@@ -116,10 +132,10 @@ def pack():
         rim = np.clip((0.9 - soft) / 0.4, 0, 1) * al; rgb = a[..., :3] * (1 - rim[..., None] * 0.6) + np.array([0.42, 0.78, 0.78]) * rim[..., None] * 0.6
         # it stands on nothing: the foot melts away, and it thins out at the end
         y = np.linspace(0, 1, im.height)[:, None]; k = 1 - np.clip((y - 0.86) / 0.13, 0, 1); al = al * k * k * (3 - 2 * k)
-        x = np.linspace(0, 1, im.width)[None, :]; x = np.abs(x * 2 - 1); al = al * np.clip((1 - x ** 2.2 - 0.45 * np.clip(0.35 - y, 0, 1)) / 0.22, 0, 1) * np.clip(y / 0.03, 0, 1) * (1, 1, 1, 1, 1, 1, 1, .95, .85, .66, .42, .18)[i]
+        x = np.linspace(0, 1, im.width)[None, :]; x = np.abs(x * 2 - 1); al = al * np.clip((1 - x ** 2.2 - 0.45 * np.clip(0.35 - y, 0, 1)) / 0.22, 0, 1) * np.clip(y / 0.09, 0, 1) * (1, 1, 1, 1, 1, 1, 1, .95, .85, .66, .42, .18)[i]
         pm = np.dstack([rgb * al[..., None], al]).reshape(H, 3, W, 3, 4).mean((1, 3)); al2 = pm[..., 3:]; c = np.where(al2 > 0.003, pm[..., :3] / np.maximum(al2, 0.003), 0.1)
         sheet.paste(Image.fromarray((np.clip(np.dstack([c, al2]), 0, 1) * 255 + 0.5).astype("u1"), "RGBA"), ((i % COLS) * W, (i // COLS) * H))
-    sheet.save(OUT, optimize=True)
+    sheet.save(out, optimize=True)
     bg = Image.new("RGBA", sheet.size, (52, 44, 66, 255)); bg.alpha_composite(sheet); bg.convert("RGB").save(os.path.join(RAW, "check.png")); print(sheet.size, round(sheet.size[0] * sheet.size[1] / 1048576, 2), "MB")
 
 
@@ -127,4 +143,4 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     if args[0] == "sim": sim(int(args[1]) if len(args) > 1 else 150)
     elif args[0] == "render": render(FRAMES)
-    else: pack()
+    else: pack(*args[1:2])

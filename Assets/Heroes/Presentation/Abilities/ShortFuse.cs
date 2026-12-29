@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,7 +11,7 @@ namespace Heroes.Presentation.Abilities
     /// <summary>
     /// Tamsin's piece (Short Fuse): a ring of cord lies round the space she left (flip-bomb, the coil cells), lit at one end. It stays on the
     /// board space while the gems fall through it, so the gem inside keeps its colour. A thin line of light lies along its
-    /// row and column, and every second a spark runs out along both, over the gems it will take. With the next swap the ring burns up in a blink and
+    /// row and column, and at its upper left hangs a small iron dial, the same as on her big bomb, that says 1: one move left, the next swap sets it off. Every second a spark runs out along both, over the gems it will take. With the next swap the ring burns up in a blink and
     /// the rules' blast goes off there (blast, kind 1, at that space), with a puff of powder. Whether it still burns is read
     /// from the rules (<c>g.fuses</c>). Fast effects: it burns up faster. Reduced motion: no running sparks, the spark
     /// and the line stand still.
@@ -24,7 +26,7 @@ namespace Heroes.Presentation.Abilities
         const float Every = 1.35f, Run = 0.5f;   // seconds between two sparks along the lines, and how long one takes
 
         static readonly List<ShortFuse> live = new List<ShortFuse>();
-        HeroesFx fx; int cell; RectTransform rt, spark; SheetCells coil, star; Image light, across, down; readonly Image[] runners = new Image[4]; readonly float[] reach = new float[4];
+        HeroesFx fx; int cell; RectTransform rt, spark; SheetCells coil, star, iron, heat; RectTransform dial; TextMeshProUGUI digit; bool lined; Image light, across, down; readonly Image[] runners = new Image[4]; readonly float[] reach = new float[4];
         float age, goAge = -1, goneAge = -1; static bool Calm => ElementFx.Calm;
 
         /// <summary>Lays the fuse on a space. False without the sheet, so the caller keeps its mark.</summary>
@@ -53,7 +55,12 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < 4; i++) { runners[i] = Pic(rt, FxShape.Glow, Vector2.zero, new Vector2(150, 56), 90 * i); }
             coil = SheetCells.Make(rt, Sheet, false);
             var s = new GameObject("Spark", typeof(RectTransform)); spark = (RectTransform)s.transform; spark.SetParent(rt, false); spark.sizeDelta = new Vector2(104, 125);
-            light = Pic(spark, FxShape.Glow, Vector2.zero, Vector2.one * 170, 0); star = SheetCells.Make(spark, Sheet, true); Draw();
+            light = Pic(spark, FxShape.Glow, Vector2.zero, Vector2.one * 170, 0); star = SheetCells.Make(spark, Sheet, true);
+            // the ball and its dial from the big bomb, no fuse on it: the ring is its fuse
+            var d = new GameObject("Dial", typeof(RectTransform)); dial = (RectTransform)d.transform; dial.SetParent(rt, false); dial.pivot = new Vector2(0.5f, 0.318f); dial.sizeDelta = new Vector2(138, 165.6f); dial.anchoredPosition = new Vector2(-70, 64);
+            iron = SheetCells.Make(dial, Sheet, false); heat = SheetCells.Make(dial, Sheet, true);
+            var c = new GameObject("Count", typeof(RectTransform)); var cr = (RectTransform)c.transform; cr.SetParent(dial, false); cr.anchorMin = cr.anchorMax = dial.pivot; cr.sizeDelta = new Vector2(70, 60);
+            digit = c.AddComponent<TextMeshProUGUI>(); digit.fontSize = 58; digit.fontStyle = FontStyles.Bold; digit.alignment = TextAlignmentOptions.Center; digit.raycastTarget = false; digit.textWrappingMode = TextWrappingModes.NoWrap; digit.overflowMode = TextOverflowModes.Overflow; digit.text = "1"; Draw();
         }
 
         static Image Pic(RectTransform parent, FxShape shape, Vector2 at, Vector2 size, float turn)
@@ -83,7 +90,7 @@ namespace Heroes.Presentation.Abilities
             float dt = FxClock.RealDt; if (rt == null || FxStage.I == null) return; age += dt;
             if (goneAge >= 0) { goneAge += dt; if (goneAge > 0.1f) { Destroy(gameObject); return; } }
             else if (goAge >= 0) { goAge += dt; if (goAge > 1.5f) goneAge = 0; }   // the swap was taken back or the fight is over
-            else if (!Burns) { if (fx == null || fx.G == null || fx.G.over) goneAge = 0; else goAge = 0; }
+            else if (!Burns) { if (fx == null || fx.G == null || fx.G.over) goneAge = 0; else { goAge = 0; digit.text = "0"; lined = false; HeroesAudio.Play(SoundId.FuseBurn, 1, 1, HeroesAudio.PanFor(cell % 5 / 4f)); } }
             Draw();
         }
 
@@ -95,7 +102,9 @@ namespace Heroes.Presentation.Abilities
             spark.anchoredPosition = new Vector2(Mathf.Cos(end), Mathf.Sin(end)) * Radius * Wide * (1 - 0.6f * Mathf.Clamp01(q * 1.2f - 0.6f)); int n = calm ? 0 : Mathf.FloorToInt(age * 17);
             spark.localScale = Vector3.one * (calm ? 1 : (0.9f + 0.12f * Mathf.Sin(age * 39)) * (1 + 0.8f * q)); star.rectTransform.localRotation = Quaternion.Euler(0, 0, n * 67); star.Clear(); star.Add(9 + n % 3, 1); star.color = white; star.Done();
             light.color = Fx.Hdr(BombProp.Hot, (0.30f + 0.3f * q) * up * off);
-            float beat = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(age * 4.2f); across.color = down.color = Fx.Hdr(BombProp.Heat, (0.30f + 0.12f * beat + 0.5f * q) * up * off);
+            float beat = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(age * 4.2f); across.color = down.color = Fx.Hdr(BombProp.Heat, (0.36f + 0.16f * beat + 0.5f * q) * up * off);
+            iron.Clear(); iron.Add(0, 1); iron.color = white; iron.Done(); heat.Clear(); heat.Add(1, 0.25f + 0.35f * beat + 0.4f * q); heat.color = white; heat.Done(); dial.localScale = Vector3.one * (calm ? 1 : Ease.OutBack(up) * (1 + 0.05f * beat + 0.3f * q));
+            if (!lined) lined = DamageNumbers.Outline(digit, 0.24f, new Color(0.30f, 0.05f, 0.01f)); digit.color = Color.Lerp(new Color(1f, 0.55f, 0.28f, up * off), new Color(1, 1, 1, up * off), Mathf.Max(0.45f * beat, q));
             float run = calm ? -1 : (age - 0.35f) % Every / Run;   // four sparks that leave together, each to its own edge
             for (int i = 0; i < 4; i++)
             {

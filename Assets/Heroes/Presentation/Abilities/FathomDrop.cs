@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Heroes.Logic;
+using Heroes.Presentation.Audio;
 using Heroes.VFX;
 using UnityEngine;
 
@@ -10,11 +11,11 @@ namespace Heroes.Presentation.Abilities
     /// Wind-up: the lamp in Fang's jaw warms up on her shoulders and bubbles are drawn into it.
     /// Release (0.62): the spirit of the eel (<see cref="FangEel"/>) leaves the painted one and dives over the ledge into the middle of the bottom rows; the floor cracks
     /// where it goes under, just before the hit.
-    /// Hit (0.9): the flagstones break off one after another and tumble into a slow maelstrom (<see cref="FathomPit"/>). Each Tide
-    /// gem lights up and is dragged round and down on its own light; the others go dark and sink.
-    /// Payoff, a moment later: the deep comes up under the boss as one column (flip-fathom-rise, a liquid simulation), taller and
-    /// wider with every Tide gem (0 to 10), with one lamp light in it for each and Fang's spirit breaching out of it and going home to her shoulder. The number and the
-    /// boss bar wait for it (<see cref="Late"/>).
+    /// Hit (0.9): the whole floor sags for a breath, then slams through into a slow maelstrom (<see cref="FathomPit"/>) and a crown of
+    /// water stands up out of the hole (flip-fathom-crown). Each Tide gem lights up and is dragged round and down on its own light; the others go dark and sink.
+    /// Payoff, a moment later: one light for each Tide gem shoots from the hole to the boss, and the deep comes up under it as one column (flip-fathom-rise, a liquid
+    /// simulation), taller and wider with every Tide gem (0 to 10). It sets off early (<see cref="Lead"/>), so its foam is on the boss when the number, the bar and
+    /// the boss's reaction come (<see cref="Late"/>). Fang's spirit breaches out of it and goes home to her shoulder.
     /// End: when the rules take the rows (blast, kind 6) the stones come back up under the falling gems and lock.
     /// Fast effects: the same, shorter. Reduced motion: the hole fades in and out where it is, the gems fade in it, the column
     /// stands still. Without the sheets: the bottom rows wash away as Undertow's do.
@@ -22,14 +23,18 @@ namespace Heroes.Presentation.Abilities
     public sealed class FathomDrop : AbilityFx
     {
         public override string Kind => "fathom";
-        internal const string Deep = "flip-fathom-deep";
+        internal const string Deep = "flip-fathom-deep", Crown = "flip-fathom-crown";
         internal static readonly Color Lamp = new Color(1f, 0.68f, 0.3f), Cold = new Color(0.35f, 0.82f, 0.95f);
         const float Release = 0.62f, Under = 0.83f;
         readonly Wash plain = new Wash(); bool own;
-        static FathomPit pit; static System.Action land; static float landAt;
+        static FathomPit pit; static System.Action land; static float landAt; static bool risen;
 
         /// <summary>Seconds from the ability's event until the deep reaches the boss.</summary>
         static float RiseIn(CineShot s) => s.Calm ? 0.2f : s.full ? 0.44f : 0.3f;
+        /// <summary>Seconds before the hit that the column sets off, so that it stands against the boss on the hit.</summary>
+        static float Lead(bool full) => full ? 0.2f : 0.16f;
+        /// <summary>How big the column is for this many Tide gems: every one is seen, none is a low swell.</summary>
+        static float Big(int n) => Mathf.Lerp(0.62f, 1.12f, Mathf.Clamp01(n / 10f));
 
         public override void Begin(CineShot s)
         {
@@ -80,7 +85,9 @@ namespace Heroes.Presentation.Abilities
             if (pit == null || !pit.Alive) { pit = FathomPit.Open(s, cells); pit.Crack(s); }
             float wait = RiseIn(s); int n = pit.Give(wait); if (sp != null && !s.preview && sp.Has("n")) n = sp.Int("n");
             if (!s.Calm) s.S.Shake(3, Vector2.down);
-            var fx = s.fx; bool calm = s.Calm, full = s.full; int slot = s.slot; landAt = HeroesFx.Now + wait;
+            var fx = s.fx; bool calm = s.Calm, full = s.full; int slot = s.slot; landAt = HeroesFx.Now + wait; risen = false; float mine = landAt;
+            HeroesAudio.Play(SoundId.FathomBreak, 1, calm ? 0.7f : 1);
+            if (!calm) s.S.After(wait - Lead(full), () => { if (land != null && landAt == mine) Rise(fx, n, full, 0, true); }, true);
             Later(s.S, wait, () => Burst(fx, slot, n, calm, full));
             if (s.preview) { var p = pit; s.S.After(wait + 0.5f, () => p.Shut(fx.Board), true); }
         }
@@ -113,22 +120,34 @@ namespace Heroes.Presentation.Abilities
             return true;
         }
 
-        /// <summary>The deep under the boss: <paramref name="n"/> says how much of it.</summary>
+        /// <summary>The column itself, <paramref name="n"/> says how much of it. <paramref name="at"/>: seconds into it already, for a hit that did not wait.</summary>
+        static void Rise(HeroesFx fx, int n, bool full, float at, bool lights)
+        {
+            var S = FxStage.I; if (S == null || risen) return;
+            risen = true; float k = Mathf.Clamp01(n / 10f), big = Big(n); bool calm = ElementFx.Calm; Vector2 boss = fx.BossCentre, foot = new Vector2(boss.x, HeroesFx.CardFeet(0).y + 150); var look = HeroHits.Looks.halda[0];
+            // the light far down first, then the water in front of it
+            var under = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot + new Vector2(0, 240), new Vector2(700, 600) * big, Fx.Hdr(Cold, 0), FxMat.Add(0.9f), 0.9f, (it, p) => it.img.color = Fx.Hdr(Color.Lerp(Lamp, Cold, Ease.Win(p, 0, 0.3f)), (0.25f + 0.5f * k) * Ease.Bump(p, 0.24f)), 0, true);
+            fx.BehindFigures(under);
+            var water = HeroHits.Sheet(look, foot, default, fx, 0, big);
+            if (water != null) { water.age = at; if (!calm) { var play = water.tick; water.tick = (it, p) => { play(it, p); it.rt.localScale = new Vector3(1, Mathf.Lerp(0.8f, 1.06f, Ease.OutCubic(Mathf.Clamp01(p * 5))), 1); }; } }
+            if (calm || !lights) return;
+            // what went down in the hole comes up here: one light for each Tide gem
+            var hole = Mouth; float fly = Lead(full);
+            for (int i = 0; i < n; i++) BoardLook.Mote(S, FxLayer.Impact, hole + new Vector2((i - (n - 1) / 2f) * 46, 0), foot + new Vector2((i - (n - 1) / 2f) * 34 * big, 150 + 60 * (i % 2)), 1, i % 3 == 0 ? Lamp : Cold, fly * (0.8f + 0.2f * (i % 3) / 2f), 74);
+        }
+
+        /// <summary>The hit: the column is up and everything answers it.</summary>
         static void Burst(HeroesFx fx, int slot, int n, bool calm, bool full)
         {
             var S = FxStage.I; if (S == null) return;
-            float k = Mathf.Clamp01(n / 10f), big = Mathf.Lerp(0.62f, 1.02f, Mathf.Sqrt(k)); Vector2 at = fx.BossCentre, foot = new Vector2(at.x, HeroesFx.CardFeet(0).y + 150);
+            Rise(fx, n, full, calm ? 0 : Lead(full), false); HeroesAudio.Play(SoundId.FathomRise, 1.08f - 0.016f * n, (calm ? 0.7f : 1) * (0.72f + 0.028f * n));
+            float k = Mathf.Clamp01(n / 10f), big = Big(n); Vector2 at = fx.BossCentre, foot = new Vector2(at.x, HeroesFx.CardFeet(0).y + 150);
             var look = HeroHits.Looks.halda[0];
-            // the light far down first, then the water in front of it
-            var under = S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), foot + new Vector2(0, 240), new Vector2(620, 520) * big, Fx.Hdr(Lamp, 0), FxMat.Add(0.9f), 0.7f, (it, p) => it.img.color = Fx.Hdr(Lamp, (0.3f + 0.3f * k) * Ease.Bump(p, 0.18f)), 0, true);
-            fx.BehindFigures(under);
-            var water = HeroHits.Sheet(look, foot, default, fx, 0, big);
-            if (water != null && !calm) { var play = water.tick; water.tick = (it, p) => { play(it, p); it.rt.localScale = new Vector3(1, Mathf.Lerp(0.75f, 1.06f, Ease.OutCubic(Mathf.Clamp01(p * 4))), 1); }; }
             if (calm) return;
             S.Shake(n >= 6 ? 4 : 3, Vector2.up); S.HitStop(n >= 6 ? 3 : 2); S.PostPulse(0.35f + 0.3f * k); if (n >= 5) S.Punch(at, 0.3f + 0.4f * k);
             var v = fx.Boss != null ? fx.Boss.View : null; if (v != null) v.Key(new BossPose { dy = 26 + 34 * k, rot = 2 + 2 * k }, 0.06f, 0.1f, 0.5f);
             HeroHits.Bits(look, foot + new Vector2(0, 260), 0.8f + 0.5f * k);
-            var d = new FxBurst { count = ElementFx.Bits(10 + 2 * n), lifeMin = 0.6f, lifeMax = 1.1f, speedMin = 500, speedMax = 1000 + 60 * n, sizeMin = 18, sizeMax = 46, angle = 90, arc = 80, radius = 120, gravity = 1900, upright = true, additive = false, real = true }.Cols(new Color(0.45f, 0.72f, 0.8f), new Color(0.12f, 0.3f, 0.4f)).Art("tide-drop", 1f);
+            var d = new FxBurst { count = ElementFx.Bits(10 + 2 * n), lifeMin = 0.6f, lifeMax = 1.1f, speedMin = 500, speedMax = 1000 + 60 * n, sizeMin = 18, sizeMax = 46, angle = 90, arc = 80, radius = 120, gravity = 1900, upright = true, additive = false, real = true }.Cols(new Color(0.8f, 0.97f, 1f), new Color(0.25f, 0.55f, 0.66f)).Art("tide-drop", 1f);
             Fx.Emit(FxLayer.Impact, foot + new Vector2(0, 380 * big), d);
             // one light for each Tide gem that went down, back up through the water round the boss
             for (int i = 0; i < n; i++)

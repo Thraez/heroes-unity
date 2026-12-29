@@ -57,7 +57,7 @@ namespace Heroes.Presentation.Abilities
             { "reread", new[] { "flip-ink-burst", "flip-ink-rise" } },                // Quill: Reread.cs
             { "surge", new[] { "flip-oska-shark" } }, { "nukex", new[] { "flip-oska-shark" } }, { "castnet", new[] { "flip-pell-net", "flip-pell-bag" } },   // Oska: DiveShark.cs and Surge.cs; Pell: CastNet.cs and BoardFx.Net.cs
             { "banish", new[] { "flip-corona", "flip-dusk-shatter", "flip-shade" } }, // Wren: EclipseMoon.cs, ShatterSig.cs and ShadeCut.cs
-            { "fathom", new[] { "flip-fathom-deep", "flip-fang" } },                  // Halda: FathomPit.cs and FangEel.cs
+            { "fathom", new[] { "flip-fathom-deep", "flip-fathom-crown", "flip-fang" } },   // Halda: FathomPit.cs and FangEel.cs
             { "riposte", new[] { "flip-shield-ram", "flip-shield-fall" } },           // Orrin: Riposte.cs and his piece's stone shield (OrrinShield.cs)
         };
 
