@@ -202,7 +202,7 @@ namespace Heroes.Presentation
                 // it closes: back to the thick frames, and after the blow it runs up again
                 else if (act == Act.Close) { f = closing >= 1 ? 4 : calm ? 4 : 4 * closing; if (calm) solid = closing; dark = closing; }
                 else if (age < Open / (k.fps.x / Pace)) { f = Mathf.Max(0, age * k.fps.x / Pace); solid = age < 0 ? 0 : 1; dark = Mathf.Clamp01(age * 3 / Pace); }
-                else { f = calm ? Sway : Sway + Mathf.Repeat((age * k.fps.y + d.col * 3) * (last ? 1.6f : 1), Each); dark = 1; }
+                else { f = calm ? Sway : Sway + Mathf.PingPong(Mathf.Max(0, age - Open / (k.fps.x / Pace)) * k.fps.y * (last ? 1.6f : 1), Each - 1); dark = 1; }
                 float q = (Now - d.swungAt) / k.swing.y, swing = q < 1 && !calm ? Mathf.Sin(q * Mathf.PI * 2.5f) * (1 - q) : 0;
                 if (d.cloth != null) { d.cloth.Show(f); d.cloth.color = new Color(1, 1, 1, solid); d.cloth.rectTransform.localRotation = Quaternion.Euler(0, 0, d.side * swing * k.swing.x / 11f); d.cloth.rectTransform.localScale = new Vector3(1 - 0.10f * Mathf.Abs(swing), 1, 1); }
                 d.shade.color = new Color(0.03f, 0.0f, 0.05f, k.shade * dark * solid);
@@ -218,7 +218,7 @@ namespace Heroes.Presentation
                 e.rt.anchoredPosition = new Vector2((c - 2) * 200, (2 - j / 5) * 200) + fx.Board.Offset(j);
                 if (Now > e.blink + 0.16f) e.blink = Now + Fx.Rand(1.4f, 4f); float lid = calm ? 1 : Now > e.blink ? 0.12f : 1;
                 float beat = calm ? 0.6f : 0.5f + 0.5f * Mathf.Sin(Now * (last ? 9 : 4)), look = calm ? 0 : 3 * Mathf.Sin(Now * 0.9f + s * 2);
-                var gem = Color.Lerp(HeroesPalette.Glow(Mathf.Clamp(G.team[s].C, 0, 4)), Color.white, 0.1f); gem.a = e.dark * (0.8f + 0.2f * beat); e.ring.color = gem;   // the gem keeps its colour in the dark
+                var gem = Color.Lerp(HeroesPalette.Core(G.team[s].C), HeroesPalette.Glow(G.team[s].C), 0.3f); gem.a = e.dark * (0.8f + 0.2f * beat); e.ring.color = gem;   // the gem keeps its colour in the dark
                 for (int i = 0; i < 2; i++)
                 {
                     float x = i == 0 ? -1 : 1; e.eye[i].rectTransform.localScale = leaps ? new Vector3(1.35f, 1.5f, 1) : new Vector3(1, lid, 1); e.eye[i].rectTransform.anchoredPosition = new Vector2(x * k.eyeAt.x + look, k.eyeAt.y);

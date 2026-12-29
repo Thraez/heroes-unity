@@ -1,6 +1,6 @@
 """The Veil Tyrant's dark curtain (Lab 'curtain'): one column of the board behind cloth cut from his robe, made in Blender.
 
-One unit is 100 px of the game. A curtain is 2.36 wide and 11 long. Frames 0 to 7 it falls open, 8 to 15 it hangs and sways (a loop),
+One unit is 100 px of the game. A curtain is 2.36 wide and 11 long. Frames 0 to 7 it falls open, 8 to 15 it hangs and sways (played there and back),
 16 to 23 it tears into strips and drops. curtain_pack.py makes the middle see-through, so a gem's colour still reads.
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P curtain_blender.py -- <frames folder>

@@ -15,9 +15,9 @@ namespace Heroes.Presentation
         [Header("The heroes behind it")]
         [Tooltip("Colour of a hero's face in the dark.")] public Color silhouette = new Color(0.05f, 0.015f, 0.07f);
         [Tooltip("Colour of the eyes.")] public Color eyes = new Color(0.93f, 0.95f, 1f);
-        [Tooltip("Distance between the eyes, height over the middle of the piece, and size of one.")] public Vector2 eyeAt = new Vector2(19, 6), eyeSize = new Vector2(27, 13);
+        [Tooltip("Distance between the eyes, height over the middle of the piece, and size of one.")] public Vector2 eyeAt = new Vector2(23, 6), eyeSize = new Vector2(36, 17);
         [Tooltip("Size of the ring in the gem's colour round a hidden hero.")] public float ring = 188;
-        [Tooltip("Size of the arrows out, and how far from the hero they stand.")] public Vector2 arrow = new Vector2(58, 88);
+        [Tooltip("Size of the arrows out, and how far from the hero they stand.")] public Vector2 arrow = new Vector2(58, 96);
 
         [Header("Coming out")]
         [Tooltip("Seconds the light takes from the hero's gem to the hero.")] public float fly = 0.32f;
