@@ -675,6 +675,8 @@ namespace Heroes.Logic
             var hit = g.hurtNow; if (hit.Count == 0) return; g.hurtNow = new List<int>();
             foreach (var x in Living(g)) if (x.Want == "hurt" && hit.Any(s => s != x.Slot)) AddCharge(g, x, WantHurt);
         }
+        /// <summary>The boss's own board puzzle (ice wall, swarm, curtains) has already stopped this mega: a full Daze meter after that is a plain daze.</summary>
+        public static bool PuzzleSolved(BossState b) => b.Kind == "mega" && b.Broken && (b.Wall >= 0 || b.Swarm >= 0 || b.Curtain != 0);
         static void AddBreak(Game g, double amt)
         {
             var b = g.boss; if (g.over || !g.lab.@break) return; b.Brk += amt;
@@ -682,8 +684,8 @@ namespace Heroes.Logic
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
                 bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D) || WallUp(g) || SwarmOut(g) || CurtainsUp(g);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
-                if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
-                Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
+                bool told = PuzzleSolved(b); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                Ev(g, E("break").Add("mega", b.Kind == "mega" && !held && !told));
             }
         }
         // What a hit of d by colour c takes off the boss now.
@@ -863,13 +865,15 @@ namespace Heroes.Logic
         static double KilnHit(Game g, Ramp r) => r.H.Atk * g.atkMul * (r.Base + r.Per * r.N);
         // Countdown (Tamsin): what lands again as it stands, and a hit the boss just took (raw: before its own multipliers).
         static double CountHit(Game g, Ramp r) { double a = r.H.Atk * g.atkMul; return Math.Min(a * r.Cap, Math.Max(a * r.Base, r.Top)); }
+        // The same in whole attacks of hers as they are now: the number the bomb shows.
+        static int CountShown(Game g, Ramp r) => (int)JsMath.Round(CountHit(g, r) / (r.H.Atk * g.atkMul));
         static void CountMark(Game g, double raw, int slot)
         {
             foreach (var r in g.ramps)
             {
                 if (r.Kind != "countdown" || raw <= r.Top) continue;
                 double was = CountHit(g, r); r.Top = raw; double now = CountHit(g, r); if (now <= was) continue;
-                r.N = (int)JsMath.Round(now / (r.H.Atk * g.atkMul));
+                r.N = CountShown(g, r);
                 Ev(g, E("ramp").Add("op", "grow").Add("kind", "countdown").Add("c", r.C).Add("slot", r.H.Slot).Add("n", r.N).Add("add", 0).Add("from", slot).Add("cap", r.Cap).Add("left", r.Left));
             }
         }
@@ -1297,7 +1301,7 @@ namespace Heroes.Logic
         public static void PickBoost(Game g, int i)
         {
             if (g.offer == null) return; string k = g.offer[i]; g.offer = null; g.boosts.Add(k); Ev(g, E("boost").Add("k", k));
-            if (k == "atk") g.atkMul *= 1.2;
+            if (k == "atk") { g.atkMul *= 1.2; foreach (var r in g.ramps) if (r.Kind == "countdown") r.N = CountShown(g, r); }   // the hit it holds stays, so it is fewer of her stronger attacks
             else if (k == "heal") { foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * 0.4 * (g.con.Contains("halfheal") ? 0.5 : 1)); }
             else if (k == "moves") g.boss.Timer += 3;
             else if (k == "charge") { foreach (var x in Living(g)) AddCharge(g, x, x.Need * 0.5); }
@@ -1493,12 +1497,17 @@ namespace Heroes.Logic
             if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b)); LureSwarm(g, a, b);
-            // Short Fuse (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now
-            if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
-            if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = G[j] }).ToList(); g.fuses.Clear(); }
+            OwnSwap(g);
             if (step) HeroStepEvent(g, a, b, free);
             if (g.hpc != null) { Buoys(g); LookBehind(g); }
             return true;
+        }
+        // What waits for the player's next swap, a dropped stash gem too. Linnea's seeds from the move before are ready now. Short Fuse
+        // (Tamsin's piece): a fuse left by an earlier move goes off with this swap, on its space, whatever lies there now.
+        static void OwnSwap(Game g)
+        {
+            if (g.newSeeds.Count > 0) { g.seeds.AddRange(g.newSeeds.Where(j => !g.seeds.Contains(j))); g.newSeeds.Clear(); }
+            if (g.fuses.Count > 0) { g.res.Pops = g.fuses.Select(j => new Pop { At = j, Kind = 1, K = g.gems[j] }).ToList(); g.fuses.Clear(); }
         }
         // Stash (Quill Marrow): the held gem goes on any plain cell; that counts as the move's swap.
         public static bool PlaceStash(Game g, int cell)
@@ -1506,7 +1515,7 @@ namespace Heroes.Logic
             if (g.stash == null || !BoardFree(g) || g.pendTick != 0 || FixedCell(g, cell) || g.ice[cell] != 0 || g.sg[cell] != 0 || HeroAt(g, cell) >= 0 || (g.piece != null && g.piece[cell] != null)) return false;
             g.gems[cell] = g.stash.Value; g.stash = null; bool second = g.pair; CountMove(g); StartMove(g, second);
             if (g.ban != null) g.ban.Left--;
-            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell)); LureSwarm(g, cell, cell);
+            g.links = 0; g.res = new Res { T = 0, Chain = 0, A = cell, B = cell, Swap = g.mode == "moves" && !(g.rush > 0), Fuse = false }; Ev(g, E("stash").Add("cell", cell)); LureSwarm(g, cell, cell); OwnSwap(g);
             return true;
         }
         static int NextGem(Game g, int c)
@@ -1712,7 +1721,7 @@ namespace Heroes.Logic
                 foreach (var (pop, took) in popped)
                 {
                     var shown = took.Where(i => !P[i]).ToList();
-                    Ev(g, E("blast").Add("at", pop.At).Add("kind", pop.Kind).Add("k", pop.K).Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
+                    var pe = E("blast").Add("at", pop.At).Add("kind", pop.Kind).Add("k", pop.K).Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()); if (pop.Fang) pe.Add("fang", true); Ev(g, pe);
                 }
             if (blast != null)
             {

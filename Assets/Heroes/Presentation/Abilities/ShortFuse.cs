@@ -45,6 +45,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>A fuse burns on this space now.</summary>
         public static bool On(int j) { foreach (var x in live) if (x != null && x.cell == j && x.goneAge < 0) return true; return false; }
 
+        /// <summary>A new fight: the fuses of the old one are gone at once, without a burn.</summary>
+        public static void Clear() { foreach (var x in live) if (x != null) { x.gameObject.SetActive(false); Destroy(x.gameObject); } live.Clear(); }
+
         void Build(FxStage S)
         {
             rt = (RectTransform)transform; rt.SetParent(S.Layer(FxLayer.BoardFx), false); rt.SetAsFirstSibling(); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.one * 0.5f;
@@ -90,6 +93,7 @@ namespace Heroes.Presentation.Abilities
             float dt = FxClock.RealDt; if (rt == null || FxStage.I == null) return; age += dt;
             if (goneAge >= 0) { goneAge += dt; if (goneAge > 0.1f) { Destroy(gameObject); return; } }
             else if (goAge >= 0) { goAge += dt; if (goAge > 1.5f) goneAge = 0; }   // the swap was taken back or the fight is over
+            else if (fx != null && fx.G != null && fx.G.over && Burns) goneAge = 0;   // the fight ended before the next swap: it goes out unlit
             else if (!Burns) { if (fx == null || fx.G == null || fx.G.over) goneAge = 0; else { goAge = 0; digit.text = "0"; lined = false; HeroesAudio.Play(SoundId.FuseBurn, 1, 1, HeroesAudio.PanFor(cell % 5 / 4f)); } }
             Draw();
         }

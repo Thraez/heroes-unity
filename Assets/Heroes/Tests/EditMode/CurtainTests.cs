@@ -91,6 +91,63 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ABannedHeroDoesNotFallBackInBehindACurtain()
+        {
+            var due = typeof(Rules).GetMethod("PieceDueIn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); int fell = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var g = Charging("curtain", Tyrant, seed); int j = Enumerable.Range(0, 25).First(i => Rules.HeroAt(g, i) >= 0 && Shut(g, i)), s = g.hpc[j];
+                g.hpc[j] = -1; g.hpq.Add(s); g.hpIn[s] = 0; g.ban = new Ban { C = g.team[s].C, Left = 1 };
+                Assert.AreEqual(-1, due.Invoke(null, new object[] { g, j % 5 }), "the ban holds behind the curtain too"); CollectionAssert.Contains(g.hpq, s); Assert.IsTrue(Has(g, s), "still in the dark");
+                g.ban = null; if (s.Equals(due.Invoke(null, new object[] { g, j % 5 }))) fell++; CollectionAssert.DoesNotContain(g.hpq, s, "the first gem after the ban brings the hero back");
+            }
+            Assert.AreEqual(20, fell);
+        }
+
+        // A neighbour of a hidden hero who is not hidden himself: (hidden, open).
+        static (int, int) Pair(Game g) { for (int s = 0; s < 4; s++) if (Has(g, s) != Has(g, s + 1)) return Has(g, s) ? (s, s + 1) : (s + 1, s); return (-1, -1); }
+
+        [Test]
+        public void TradingPlacesKeepsWhoIsInTheDark()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = Charging("curtain,swapplaces", Tyrant, seed); var (dark, open) = Pair(g); if (dark < 0) continue; var h = g.team[dark]; var free = g.team[open]; foreach (var x in g.team) { x.Max = x.Hp = 1000; x.Shield = 0; } int n = Rules.HeroesBehind(g);
+                g.boss.Timer = 1; Assert.IsTrue(Rules.SwapPlaces(g, dark, open)); Assert.AreEqual(open, h.Slot); Assert.IsTrue(Has(g, open), "seed " + seed); Assert.IsFalse(Has(g, dark)); Assert.AreEqual(n, Rules.HeroesBehind(g));
+                var ev = g.ev.ToList(); ev.AddRange(Run(g, 1)); CollectionAssert.Contains(ev.Where(e => e.T == "hurt").Select(e => e.Int("slot")).ToList(), open); Assert.AreEqual(1000, free.Hp, "he was never in the dark"); Assert.Less(h.Hp, 1000);
+            }
+        }
+
+        [Test]
+        public void TheRewardForComingOutFollowsTheHeroThroughATrade()
+        {
+            var g = Charging("curtain,swapplaces", Tyrant, 5); g.boss.Freed = 1 << 1; Assert.IsTrue(Rules.SwapPlaces(g, 1, 2)); Assert.AreEqual(1 << 2, g.boss.Freed);
+        }
+
+        // Bug hunt 5: before anyone has cast there is no hero piece to hide, so this mega is the plain strike and the hint must say so.
+        [Test]
+        public void WithNobodyToHideTheHintIsThePlainOne()
+        {
+            var g = Charging("curtain", Tyrant, 5); Assert.AreEqual("curtain", TutorialCoach.MegaHint(g)); g.boss.Broken = true; Assert.AreEqual("curtain", TutorialCoach.MegaHint(g), "the same charge, after everyone came out");
+            for (int j = 0; j < 25; j++) g.hpc[j] = -1; g.boss.Broken = false; g.boss.N = g.boss.NN = 2; g.boss.Kind = "strike"; g.boss.Timer = 1; g.boss.Target = 0; g.hpq.Clear(); Tick(g);
+            Assert.AreEqual("mega", g.boss.Kind); Assert.AreEqual(0, g.boss.Curtain); Assert.AreEqual("mega", TutorialCoach.MegaHint(g)); StringAssert.Contains("no hero he can hide", MenuText.MegaLine(Data.Bosses[Tyrant], 3, 0, false, curtain: true));
+        }
+
+        // Bug hunt 5: the puzzle has stopped the mega, so a Daze meter that fills in the same move does not stop it a second time.
+        [Test]
+        public void AFullDazeMeterAfterThePuzzleIsAPlainDaze()
+        {
+            var add = typeof(Rules).GetMethod("AddBreak", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            foreach (var (lab, boss) in new[] { ("curtain,break", Tyrant), ("lure,break", 3), ("icewall,break", 1) })
+                foreach (bool solved in new[] { true, false })
+                {
+                    var g = Charging(lab, boss, 5); Assert.IsTrue(g.boss.Curtain != 0 || g.boss.Swarm >= 0 || g.boss.Wall >= 0, lab); g.boss.Broken = solved; double timer = g.boss.Timer; add.Invoke(null, new object[] { g, g.boss.BrkMax });
+                    Assert.IsFalse(g.ev.Single(e => e.T == "break").Bool("mega"), lab); Assert.AreEqual(solved, g.boss.Broken); Assert.AreEqual(solved ? timer : timer + g.boss.D.Turns, g.boss.Timer); Assert.Greater(g.vuln, 0);
+                }
+            var plain = Charging("break", Tyrant, 5); add.Invoke(null, new object[] { plain, plain.boss.BrkMax }); Assert.IsTrue(plain.ev.Single(e => e.T == "break").Bool("mega"), "without a puzzle the meter stops the mega"); Assert.IsTrue(plain.boss.Broken);
+        }
+
+        [Test]
         public void TheWordsNameTheCurtainAndNeverDamage()
         {
             var d = Data.Bosses[Tyrant]; string all = MenuText.MegaLine(d, 3, 0, false, counter: true, curtain: true) + MenuText.DazeLine(d, true, curtain: true) + HeroesGame.BossTraits(d, true, curtain: true).First(t => t.Key == "mega").Value.Value;

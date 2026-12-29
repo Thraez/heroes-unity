@@ -164,7 +164,7 @@ namespace Heroes.Presentation
             if (Running && awaiting && !ReferenceEquals(g, before)) { awaiting = false; bound = g; BuildSteps(g); }
             else if (Running && !awaiting && !ReferenceEquals(g, bound)) EndQuiet();
             // hints: the first few fights while the gate is open
-            hintsOn = false; megaSeen = g.boss != null && g.boss.Kind == "mega"; queue.Clear(); hintsShown.Clear();
+            hintsOn = false; megaSeen = g.boss != null && g.boss.Kind == "mega"; megaHint = null; queue.Clear(); hintsShown.Clear();
             if (quietNext) { quietNext = false; return; }
             if (TutorialGate.On && TutorialGate.HintFights < K.hintFights) { hintsOn = true; TutorialGate.HintFights = TutorialGate.HintFights + 1; }
         }
@@ -643,12 +643,15 @@ namespace Heroes.Presentation
             queue.Enqueue(id);
         }
 
-        string hintId;
+        /// <summary>The hint for the mega that charges now. The Veil Tyrant with nobody to hide charges a plain one.</summary>
+        public static string MegaHint(Game g) => Rules.LureOn(g.lab, g.boss.D) ? "lure" : Rules.WallOn(g.lab, g.boss.D) ? "icewall" : g.boss.Curtain != 0 ? "curtain" : "mega";
+
+        string hintId, megaHint;
         void Say(string line, string id = null) { hintLine = line; hintId = id; hintT = K.hintSeconds; }
 
         void TickHints(Game g, float dt)
         {
-            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint(Rules.LureOn(g.lab, g.boss.D) ? "lure" : Rules.WallOn(g.lab, g.boss.D) ? "icewall" : Rules.CurtainOn(g.lab, g.boss.D) ? "curtain" : "mega"); }
+            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { var id = MegaHint(g); megaSeen = !(id == "mega" && Rules.CurtainOn(g.lab, g.boss.D)); if (id != megaHint) Hint(megaHint = id); }   // no curtain fell this time: the first one that does still gets its line
             if (hintLine != null)
             {
                 hintT -= dt;

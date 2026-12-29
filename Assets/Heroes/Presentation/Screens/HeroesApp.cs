@@ -88,7 +88,7 @@ namespace Heroes.Presentation
             else OpenHome();
         }
 
-        void OnApplicationQuit() { PlayLog.End("quit"); }
+        void OnApplicationQuit() { WriteDown(); PlayLog.End("quit"); }
 
         void OnDestroy()
         {
@@ -128,6 +128,7 @@ namespace Heroes.Presentation
         void Update()
         {
             if (!inited) return;
+            WriteDown();
             var keys = UnityEngine.InputSystem.Keyboard.current;   // Android sends its back button as Escape
             if (keys != null && keys.escapeKey.wasPressedThisFrame) Back();
             if (dirty) { dirty = false; bossSel.Rebuild(); if (teamPick.Visible) teamPick.Rebuild(); settings.Refresh(); labPanel.Refresh(); pause.Refresh(); }
@@ -169,6 +170,7 @@ namespace Heroes.Presentation
         {
             if (!inited) return;
             PlayLog.Note("away");
+            WriteDown();
             if (MidFight && !AnyMenuOpen) OpenPause();
             PlayerPrefs.Save();
         }
@@ -535,6 +537,7 @@ namespace Heroes.Presentation
             if (Progress.CanStart(i)) return true;
             if (Progress.Owned.PendingFight < 0 && Progress.Open(i)) OpenChapter(i);   // a fork: the player says whom they face first
             else if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
+            else OpenChapter();   // Restart or Try again of a fight from before a reset: it is closed now
             return false;
         }
 
@@ -556,11 +559,13 @@ namespace Heroes.Presentation
         void OpenChapterTeam(int i, bool easier)
         {
             if (seatedColour >= 0) { InspectHero(seatedColour, Progress.Team[seatedColour]); seatedColour = -1; }   // the newcomer's card is the one in view
-            PlayLog.Note("chapterTeam"); chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
+            PlayLog.Note("chapterTeam"); if (chapterPick < 0) freePlayTeam = PickTeam; chapterPick = i; chapterPickEasy = easier; PickTeam = Progress.Team; HoldFight(true); ShowOnly(teamPick);
         }
 
         // The chapter keeps its own team, so picking one there leaves the player's normal team alone.
-        void LeaveChapterPick() { if (chapterPick < 0) return; chapterPick = -1; LoadTeam(); }
+        // It is put back here, since a saved Free picks team says nothing about the one-hero-per-colour one.
+        int[] freePlayTeam;
+        void LeaveChapterPick() { if (chapterPick < 0) return; chapterPick = -1; PickTeam = freePlayTeam; LoadTeam(); }
 
         /// <summary>Starts a chapter fight now with the team saved for it.</summary>
         public void StartChapterFight(int i, bool easier)
@@ -571,7 +576,7 @@ namespace Heroes.Presentation
             var data = Journey.Chapter(i); var f = Progress.Fight(i); string line = "teach." + f.id;
             var o = data.Options(f, TeamPick.Picks(Progress.Team), easier && Progress.OfferEasier(i), ChapterData.SeedOf(f, Progress.Of(i).Tries == 0));
             chapterAt = i; chapterSide = Progress.Side(i); chapterFight = f; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
-            coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => Progress.MarkShown(line));
+            forgotten = false; coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => { if (!forgotten) Progress.MarkShown(line); });
             PlayLog.NextKind = "chapter";
             LaunchOptions(o, FightKind.Journey);
             chapterMark = o.Tweaks; Host.HideTrait = f.hideTrait;
@@ -590,8 +595,9 @@ namespace Heroes.Presentation
         /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
         public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) { if (Journey.Fights[chapterAt + 1].IsFork) OpenChapter(chapterAt + 1); else PlayChapter(chapterAt + 1); } else OpenChapter(chapterAt); }
 
+        bool forgotten;   // the journey was reset while its fight was on: that fight may be played out, but it writes nothing into the new one
         /// <summary>Forget the journey's stars, lines, won heroes and team (Settings).</summary>
-        public void ResetChapter() { Progress.Reset(); Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
+        public void ResetChapter() { Progress.Reset(); forgotten = true; Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
 
         // A new player starts with the chapter's first fight when the chapter is on, else with the tutorial.
         void FirstLaunch() { if (ChapterOn) StartChapterFight(0, false); else StartTutorial(); }
@@ -647,7 +653,8 @@ namespace Heroes.Presentation
         /// </summary>
         public void ResetEverything()
         {
-            Store.ResetAll(); TutorialGate.ResetFirstRun();
+            LeaveChapterPick();
+            Store.ResetAll(); TutorialGate.ResetFirstRun(); forgotten = true;
             PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
             LoadTeam();
             CloseLab(); settings.Hide();
@@ -661,8 +668,17 @@ namespace Heroes.Presentation
         void OnFightOver(Game g)
         {
             resultsPending = true; resultsAt = Time.unscaledTime;
-            // written down at once, so a game closed during the cheer keeps the win
-            if (InChapterFight) outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults, chapterSide);
+            WriteDown();
+        }
+
+        Game written;   // the journey fight that was written down last
+        // A journey fight is saved as soon as the rules end it, once, so a game closed during the killing cast or the boss's
+        // fall keeps the win. Read from the fight and not from its "over" event, which a fusion's scene can hold back. The results
+        // come later and tell what was new from the outcome kept here.
+        void WriteDown()
+        {
+            if (!InChapterFight) return; var g = Host.Game; if (!g.over || ReferenceEquals(written, g)) return;
+            written = g; outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults && !forgotten, chapterSide);
         }
 
         /// <summary>

@@ -143,7 +143,7 @@ namespace Heroes.Presentation.Abilities
 
         // ------------------------------------------------------------------ her piece
 
-        static int hitSlot = -1, prey = -1; static float hitAt, hitIn; static FxItem hunter;
+        static int hitSlot = -1, prey = -1; static float hitAt, hitIn; static FxItem hunter; static bool missed;
 
         /// <summary>
         /// Fang, the piece: a light runs from its cell to the eel on her shoulders, and the spirit shoots out of that at the boss with
@@ -158,7 +158,7 @@ namespace Heroes.Presentation.Abilities
             if (fx == null || S == null || !Usable || j < 0 || j >= 25) return false;
             bool calm = ElementFx.Calm; Vector2 cell = HeroesFx.Cell(j), from = Painted(fx, slot), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : cell;
             float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f, swim = 0.34f;   // the teeth stay in for a moment; the way home
-            hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to;
+            hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to; missed = false;
             fx.CardGlow(slot, 0.5f); Shoulder(fx, slot, 0.4f, 0.75f);
             if (calm)
             {
@@ -178,7 +178,7 @@ namespace Heroes.Presentation.Abilities
                 // the step's own time is set after the event, so it is read on the first frame
                 if (total < 0 && it.age > 0) total = it.age + (g.res != null ? Mathf.Clamp((float)g.res.T, bite + 0.1f, 0.5f) : 0.34f);
                 float end = total < 0 ? 0.33f : total, t = it.age, prey_ = x.Mark(to >= 0 ? 6 : 4), out_ = Mathf.Clamp01(t / bite), back = Mathf.Clamp01((t - bite - hold) / (end - bite - hold));
-                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, prey_, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : prey_ + (x.Length + 30 - prey_) * Mathf.Lerp((t - end) / swim, Ease.InOutSine(Mathf.Clamp01((t - end) / swim)), t < end + swim ? 0.6f : 0); x.carry = to >= 0 ? Mathf.Clamp01((t - end) / 0.08f) : 0;
+                x.head = t < bite ? there * Mathf.Lerp(out_, Ease.OutCubic(out_), 0.35f) : t < end ? Mathf.Lerp(there, prey_, Mathf.Lerp(back, Ease.InQuad(back), 0.4f)) : prey_ + (x.Length + 30 - prey_) * Mathf.Lerp((t - end) / swim, Ease.InOutSine(Mathf.Clamp01((t - end) / swim)), t < end + swim ? 0.6f : 0); x.carry = to >= 0 && !missed ? Mathf.Clamp01((t - end) / 0.08f) : 0;
                 x.jaw = t > bite * 0.3f && t < bite || t > end - 0.1f && t < end ? 1 : 0; x.alpha = Mathf.Clamp01(t / 0.03f);
                 if (!back_ && x.head >= x.Length) { back_ = true; Shoulder(fx, slot, 0.5f, 0.95f, 340); }
                 if (!bitten && t >= bite) { bitten = true; Teeth(fx, boss, (boss - from).normalized); }
@@ -198,10 +198,12 @@ namespace Heroes.Presentation.Abilities
             hitSlot = -1; return hitIn;
         }
 
-        /// <summary>The rules take the gem the eel went for (blast, kind 7): it goes under with it. False: some other blast.</summary>
+        /// <summary>The rules take the gem the eel went for (blast, kind 7, marked fang): it goes under with it. False: some other blast.</summary>
         internal static bool Snap(BoardFx b, GameEvent e)
         {
-            var cells = e.Ints("cells"); var ks = e.Ints("ks"); if (cells == null || prey < 0 || !cells.Contains(prey) || hunter == null || !hunter.Alive) return false;
+            var cells = e.Ints("cells"); var ks = e.Ints("ks"); if (!e.Bool("fang") || cells == null || prey < 0 || hunter == null || !hunter.Alive) return false;
+            if (cells.Count == 0) { prey = -1; missed = true; return true; }   // something else broke that gem first (Afterimage in the same step): it comes home with nothing
+            if (!cells.Contains(prey)) return false;
             var at = HeroesFx.Cell(prey); int own = prey; prey = -1; bool calm = ElementFx.Calm; Hole(at, 0.42f);
             for (int i = 0; i < cells.Count; i++)
             {

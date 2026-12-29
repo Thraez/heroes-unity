@@ -618,7 +618,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
-            Abilities.BarkPlates.Clear(); Abilities.OrrinShield.Clear();
+            Abilities.BarkPlates.Clear(); Abilities.OrrinShield.Clear(); Abilities.ShortFuse.Clear();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Fuse.Reset();
@@ -630,6 +630,7 @@ namespace Heroes.Presentation
             matchesThisFrame.Clear(); linkHits.Clear(); linkPending = 0; linkHoldTo = LinkLand = -1;
             lossStarted = false; lossSeenAt = -1; attackKind = null;
             // an attack in flight when the fight restarts must not delay or stagger the new fight's first beat
+            puzzleBreak = -1;
             attackLand = -1; attackStagger = 0; attackSweep = false; attackTarget = -1; attackWeight = 1;
             if (S != null) S.ClearLoss();
             Abilities.FlipLoader.Reset(); Abilities.FlipLoader.Tick(game != null ? G : null, Tuning<ElementFxTuning>.I.freeAfter);   // the sheets of this team and boss, before the first hit
@@ -640,6 +641,7 @@ namespace Heroes.Presentation
 
         public static float Now => FxClock.RealT;
         const float MaxHold = 3f;
+        float puzzleBreak = -1;   // when the break of a puzzle just solved is shown
 
         /// <summary>Keep the boss bar at its current shown value for <paramref name="sec"/> real seconds.</summary>
         public void HoldBoss(float sec) => shown.bossHold = Mathf.Max(shown.bossHold, Now + Mathf.Min(sec, MaxHold));
@@ -784,14 +786,14 @@ namespace Heroes.Presentation
                 case "hush": Boss.Hush(e.Int("slot"), Mathf.Max(0, attackLand - Now)); break;
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak":
-                    if (e.Bool("wall")) { var hit = G.boss; S.After(Wall.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the wall is seen to go first
-                    else if (e.Bool("lure")) { var hit = G.boss; Boss.HoldTag(Lure.BossBreaksAfter + 0.9f); S.After(Lure.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the swarm is seen to drown first
-                    else if (e.Bool("curtain")) { var hit = G.boss; S.After(Curtain.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }
+                    if (e.Bool("wall")) { var hit = G.boss; puzzleBreak = Now + Wall.BossBreaksAfter; S.After(Wall.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the wall is seen to go first
+                    else if (e.Bool("lure")) { var hit = G.boss; Boss.HoldTag(Lure.BossBreaksAfter + 0.9f); puzzleBreak = Now + Lure.BossBreaksAfter; S.After(Lure.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the swarm is seen to drown first
+                    else if (e.Bool("curtain")) { var hit = G.boss; puzzleBreak = Now + Curtain.BossBreaksAfter; S.After(Curtain.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }
                     else Boss.MegaBreak();
                     break;
                 case "megafizz": Boss.Fizz(); break;
                 case "rage": Boss.TurnAngry(); break;
-                case "break": Boss.Break(e.Bool("mega")); break;
+                case "break": if (e.Bool("mega") || Now >= puzzleBreak) Boss.Break(e.Bool("mega")); break;   // a meter that fills as the puzzle is solved: the boss breaks once, when the puzzle has been seen to end
                 case "ready": { int s = e.Int("slot"); HeroesAudio.Play(SoundId.AbilityReady, 1, 1, HeroesAudio.PanFor(s / 4f)); CardGlow(s, tk.readyGlow); Fx.Ring(FxLayer.BoardFx, Card(s), HeroesPalette.Glow(e.Int("c")), tk.readyRingFrom, tk.readyRingTo, tk.readyRingLife, tk.readyRingBright); Rares.Ready(s); ReadyBurst(s, e.Int("c")); break; }
                 case "down":
                     {

@@ -130,8 +130,8 @@ namespace Heroes.Presentation
                 case FightCheat.DazeBoss:
                     // Rules.AddBreak with a full meter, also when the daze meter switch is off.
                     b.Brk = 0; g.vuln = Data.BrkMoves + 1; g.breaks++;
-                    bool held = Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) || Rules.CurtainsUp(g); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
-                    Ev(g, "break", e => e.Add("mega", b.Kind == "mega" && !held));
+                    bool held = Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) || Rules.CurtainsUp(g), told = Rules.PuzzleSolved(b); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                    Ev(g, "break", e => e.Add("mega", b.Kind == "mega" && !held && !told));
                     return true;
                 case FightCheat.MegaNext:
                     // The mega branch of Rules.PlanAttack, without drawing from the fight's random numbers: an aimed mega takes the first living hero.

@@ -317,6 +317,18 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Bug hunt 5: an attack boost makes the hit it holds fewer of her attacks, and the number says so.
+        [Test]
+        public void CountdownShowsWhatItDealsAfterAnAttackBoost()
+        {
+            foreach (var (held, shown) in new[] { (18.0, 15), (0.0, 9), (60.0, 20) })
+            {
+                var g = Tamsin(false); var t = g.team[0]; Cast(g, 0); Settle(g); var r = Count(g); r.Top = held * t.Atk; r.N = System.Math.Max(9, System.Math.Min(20, (int)held));
+                g.offer = new[] { "atk", "moves" }; Rules.PickBoost(g, 0); Assert.AreEqual(shown, r.N); r.Left = 1; var ev = MoveOn(g); if (End(ev).Int("n") != r.N) Assert.Fail("the end tells " + End(ev).Int("n"));
+                Assert.AreEqual(r.N * t.Atk * g.atkMul, ev.Last(e => e.T == "bosshit" && e.Bool("big") && e.Int("slot") == 0).Num("d"), 1.5);
+            }
+        }
+
         [Test]
         public void CountdownStopsAtTwentyAndNeverCountsItsOwnHit()
         {
@@ -350,6 +362,14 @@ namespace Heroes.Tests.EditMode
             foreach (var h in g.team) h.Charge = 0; int row = j / 5 * 5, shell = row + (j % 5 == 4 ? 0 : 4); g.piece[shell] = new Piece { K = "shell", N = 3 };
             ev = MoveOn(g); var b = ev.First(e => e.T == "blast" && e.Int("at") == j && e.Int("kind") == 1); var cells = b.Ints("cells");
             Assert.IsEmpty(g.fuses); Assert.IsTrue(cells.All(c => c / 5 == j / 5 || c % 5 == j % 5)); Assert.IsFalse(cells.Contains(shell)); Assert.GreaterOrEqual(cells.Count, 5);
+        }
+
+        // Bug hunt 5: the held gem is the move's swap, so it does what a swap does for her fuse and for Linnea's seeds.
+        [Test]
+        public void ADroppedStashGemSetsOffTheFuseAndReadiesTheSeeds()
+        {
+            var g = Tamsin(true); Set(g, Still); g.fuses.Add(12); g.newSeeds.Add(3); g.stash = 4; g.ev.Clear(); Assert.IsTrue(Rules.PlaceStash(g, 0)); Assert.IsEmpty(g.fuses); Assert.IsEmpty(g.newSeeds); CollectionAssert.Contains(g.seeds, 3);
+            var ev = Settle(g); var b = ev.First(e => e.T == "blast"); Assert.AreEqual((12, 1), (b.Int("at"), b.Int("kind")));
         }
 
         // ---- Thorne: Gate Slam ----
@@ -413,6 +433,14 @@ namespace Heroes.Tests.EditMode
         {
             var g = With(HaldaTeam, Still); for (int j = 15; j < 25; j++) if (g.gems[j] == 1) g.piece[j] = new Piece { K = "shell", N = 3 };
             Assert.AreEqual(8 * g.team[1].Atk, Cast(g, 1).Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1);
+        }
+
+        // Bug hunt 5: the bite names its own blast, so the eel never takes over the break of another ability on the same gem.
+        [Test]
+        public void TheBlastOfTheBiteSaysItIsHers()
+        {
+            var g = Tamsin(true); Set(g, Still); g.ev.Clear(); g.res = new Res { T = 0, Chain = 0, Pops = new List<Pop> { new Pop { At = 7, Kind = 7, K = 4, Cells = new List<int> { 20 }, Plain = true }, new Pop { At = 20, Kind = 7, K = 1, Cells = new List<int> { 20 }, Fang = true } } };
+            var b = Settle(g).Where(e => e.T == "blast").Take(2).ToList(); Assert.IsFalse(b[0].Bool("fang")); CollectionAssert.AreEqual(new[] { 20 }, b[0].Ints("cells")); Assert.IsTrue(b[1].Bool("fang")); Assert.IsEmpty(b[1].Ints("cells"), "the other one had it first");
         }
 
         [Test]

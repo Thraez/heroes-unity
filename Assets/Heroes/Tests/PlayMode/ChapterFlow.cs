@@ -37,8 +37,8 @@ namespace Heroes.Tests.PlayMode
             var g = t.GetComponent<CanvasGroup>(); return !t.gameObject.activeInHierarchy ? "out" : g != null && g.alpha < 0.5f ? "hidden" : "seen";
         }
 
-        /// <summary>Real swaps until the fight ends, with the boss or the team worn down from the second move, then the results page.</summary>
-        internal static IEnumerator PlayOut(HeroesApp app, bool win)
+        /// <summary>Real swaps until the rules end the fight, with the boss or the team worn down from the second move.</summary>
+        internal static IEnumerator PlayToTheEnd(HeroesApp app, bool win)
         {
             var hg = FxCapture.Game; var g = app.Host.Game; var rnd = new System.Random(5);
             for (int f = 0; f < 20000 && !g.over; f++)
@@ -48,6 +48,12 @@ namespace Heroes.Tests.PlayMode
                 Soak.Move(hg, g, rnd);
             }
             Assert.IsTrue(g.over, "the fight did not end"); Assert.AreEqual(win, g.won);
+        }
+
+        /// <summary>The same, then the results page.</summary>
+        internal static IEnumerator PlayOut(HeroesApp app, bool win)
+        {
+            yield return PlayToTheEnd(app, win);
             float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null;
             Assert.IsTrue(app.AnyMenuOpen, "no results"); yield return FxCapture.Frames(3);
         }
@@ -94,6 +100,24 @@ namespace Heroes.Tests.PlayMode
             for (int f = 0; f < 900 && app.Coach.LessonShowing; f++) yield return null; yield return FxCapture.Frames(3); Assert.AreEqual("seen", Box("TraitBox")); Assert.AreEqual("seen", Box("IntentBox"));
         }
 
+        static bool Says(HeroesApp app, string words) => app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains(words));
+
+        /// <summary>The win is in the save while the killing ability still plays, and the results that come later still tell who joined.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator TheWinIsSavedAtTheKillingBlow()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); int stars = app.Progress.Stars; bool told = false; app.Host.FightOver += _ => told = true;
+            app.StartChapterFight(7, false); yield return FxCapture.Frames(5); var g = app.Host.Game;
+            // an ability brings the boss down: its scene still runs when the rules are done
+            for (int f = 0; f < 6000 && !(app.Host.Settled && Rules.BoardFree(g)); f++) yield return null; Assert.IsTrue(FightCheats.Apply(g, FightCheat.FillCharge)); g.boss.Hp = 1;
+            for (int f = 0; f < 6000 && !g.over; f++) { if (g.lab.tapfire && Rules.BoardFree(g)) for (int s = 0; s < 5 && !Rules.FireHero(g, s); s++) { } yield return null; }
+            Assert.IsTrue(g.won); yield return null;
+            Assert.IsFalse(told, "setup: the ability still plays"); Assert.IsFalse(app.AnyMenuOpen);
+            var saved = new ChapterProgress(); Assert.IsTrue(saved.Of(7).Won, "a game closed now keeps the win"); Assert.Greater(saved.Stars, stars); Assert.IsTrue(saved.Owned.Has("sola-brightstep")); Assert.AreEqual(1, saved.Of(7).Tries);
+            float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null; yield return FxCapture.Frames(3);
+            Assert.IsTrue(told); Assert.AreEqual(1, app.Progress.Of(7).Tries, "written down once"); Assert.IsTrue(Says(app, "Sola"), "the results tell who joined"); FxCapture.Shot("chapter-win-saved-early");
+        }
+
         [UnityTest, Category("Menus"), Category("Quick")]
         public IEnumerator WithTheSwitchOffNothingIsThere()
         {
@@ -108,6 +132,28 @@ namespace Heroes.Tests.PlayMode
         {
             HeroesApp app = null; yield return Open(a => app = a); app.Progress.Record(0, true, 3, 9, false);
             app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Assert.AreEqual(3, app.Progress.Stars, "one tap keeps the stars"); Press(app, "ResetChapter"); Assert.AreEqual(0, app.Progress.Stars);
+        }
+
+        /// <summary>Free picks save a team of pairs. The one-hero-per-colour team beside it is not the journey's.</summary>
+        [UnityTest, Category("Menus"), Category("Quick")]
+        public IEnumerator TheJourneysTeamPageLeavesTheOtherFreePlayTeamAlone()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); app.OpenBossSelect(); app.OpenTeamPick(); app.Store.SetBool("freepick", false); yield return FxCapture.Frames(2);
+            app.PickTeam = new[] { 0, 0, 0, 0, 0 }; app.Store.SetBool("freepick", true); app.TapHero(0, 0); yield return FxCapture.Frames(2); Assert.IsTrue(app.Store.Team[0].IsPair, "setup: pairs are saved"); var was = (int[])app.PickTeam.Clone();
+            app.PlayChapter(7); yield return FxCapture.Frames(3); Assert.IsNotNull(app.ChapterPickFor); app.PickTeam = new[] { 1, 1, 1, 1, 1 }; app.OpenBossSelect(); app.Store.SetBool("freepick", false); yield return FxCapture.Frames(2);
+            CollectionAssert.AreEqual(was, app.CurrentTeam().Select(t => t.Pick).ToArray());
+        }
+
+        /// <summary>A fight that was paused while the journey was reset can be won, but gives nothing to the new journey.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator AFightFromBeforeAResetWritesNothing()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); app.StartChapterFight(7, false); yield return FxCapture.Frames(5); string line = "teach." + app.ChapterFightOn.id;
+            app.OpenPause(); app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Press(app, "ResetChapter"); app.CloseSettings(); app.Resume(); yield return FxCapture.Frames(3); Assert.IsTrue(app.MidFight);
+            yield return PlayOut(app, true); FxCapture.Shot("chapter-reset-old-fight");
+            foreach (var p in new[] { app.Progress, new ChapterProgress() }) { Assert.IsFalse(p.Started); Assert.AreEqual(0, p.Stars); Assert.IsEmpty(p.Owned.Won); Assert.IsFalse(p.HasShown(line)); Assert.IsFalse(p.Open(1)); }
+            Press(app, "ResultsPrimary"); yield return FxCapture.Frames(3); Assert.IsTrue(app.ChapterPage.Visible, "that fight is closed: the path is the way on"); Assert.AreEqual(0, app.ChapterPage.Picked);
+            app.StartChapterFight(0, false); yield return FxCapture.Frames(5); yield return PlayOut(app, true); Assert.IsTrue(app.Progress.Of(0).Won, "the next fight counts again");
         }
     }
 }

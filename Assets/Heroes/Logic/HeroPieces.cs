@@ -109,10 +109,12 @@ namespace Heroes.Logic
         static void SwapHeroSlots(Game g, int a, int b)
         {
             int To(int s) => s == a ? b : s == b ? a : s;
+            int Bit(int m) => m & ~(1 << a | 1 << b) | (m >> a & 1) << b | (m >> b & 1) << a;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
+            if (g.boss != null) { g.boss.Behind = Bit(g.boss.Behind); g.boss.Freed = Bit(g.boss.Freed); }   // Lab 'curtain': who is in the dark, and who was paid for coming out
             Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b); Trade(g.hpLow, a, b); Trade(g.hpLowMove, a, b);
-            bool wa = AmbushWaits(g, a), wb = AmbushWaits(g, b); g.hpAmbush = g.hpAmbush & ~(1 << a | 1 << b) | (wa ? 1 << b : 0) | (wb ? 1 << a : 0);
+            g.hpAmbush = Bit(g.hpAmbush);
         }
         // A special is never born on a hero cell: the next cleared cell of the group without one, or -1 (no special).
         static int OffHeroCell(Game g, List<int> cells, bool[] gone) { foreach (int j in cells) if (gone[j] && g.hpc[j] < 0) return j; return -1; }
@@ -378,7 +380,7 @@ namespace Heroes.Logic
             {
                 var h = g.team[s]; int at = -1;
                 for (int r = g.GR - 1; r >= 0 && at < 0; r--) for (int c = 0; c < Gemc && at < 0; c++) { int b = r * Gemc + c; if (g.gems[b] == h.C && !g.prime[b] && !Shelled(g, b) && HeroAt(g, b) < 0) at = b; }
-                var e = PowerEvent(g, j, s, "fang"); if (at >= 0) { e.Add("to", at); AddPop(g, new Pop { At = at, Kind = 7, K = h.C, Cells = new List<int> { at } }); }
+                var e = PowerEvent(g, j, s, "fang"); if (at >= 0) { e.Add("to", at); AddPop(g, new Pop { At = at, Kind = 7, K = h.C, Cells = new List<int> { at }, Fang = true }); }
                 Ev(g, e); HitBoss(g, h.Atk * g.atkMul * FangBite, h.C, false, s); if (g.over) return;
             }
         }
@@ -574,11 +576,12 @@ namespace Heroes.Logic
             if (due >= 0) { g.hpIn[due] = 0; g.hpq.Remove(due); }
             return due;
         }
-        // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it; every other piece waits for an open column.
+        // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it, unless
+        // that colour is banned from falling (the hero stays queued, and still counts as hidden); every other piece waits for an open column.
         static int PieceDueIn(Game g, int col)
         {
             if (!BehindCurtain(g, col)) return PieceDue(g);
-            foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
+            foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0 && !(g.ban != null && g.team[s].C == g.ban.C)) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
             return -1;
         }
     }
