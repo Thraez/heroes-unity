@@ -320,6 +320,13 @@ namespace Heroes.Presentation
             return rt;
         }
 
+        /// <summary>Changes the picture of a painted Background on this page: its own art by name, or the usual menu picture while there is none.</summary>
+        public static void Repaint(RectTransform page, string art)
+        {
+            var sprite = UiArt.Get(art) ?? UiArt.Get("ui-menu-bg"); var at = page.Find("Background/Cover/Picture"); if (sprite == null || at == null) return;
+            var im = at.GetComponent<Image>(); im.sprite = sprite; im.color = K.paintedBgTint; at.GetComponent<AspectRatioFitter>().aspectRatio = sprite.rect.width / sprite.rect.height;
+        }
+
         /// <summary>A dark sheet over the whole parent that also stops taps. alpha below 0: the normal strength.</summary>
         public static Image Scrim(Transform parent, string name, float alpha = -1)
         {

@@ -102,7 +102,7 @@ namespace Heroes.Presentation
         public void Rebuild()
         {
             var data = J.chapters[chapter]; if (data.fights.Count == 0) return;
-            head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + 3 * data.fights.Count);
+            UiParts.Repaint(Root, "ui-map-" + (chapter + 1)); head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + 3 * data.fights.Count);
             for (int i = 0; i < tabs.options.Length; i++) tabs.options[i].label.text = "Chapter " + (i + 1) + (P.ChapterOpen(i) ? "" : " (locked)");
             tabs.Set(chapter.ToString()); ShowStarLine();
             FillCard(data);                                                     // first: the card's height decides the path's
