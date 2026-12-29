@@ -234,7 +234,7 @@ namespace Heroes.Logic
             {
                 int j = HeroCell(g, s); bool low = j >= 0 && j / Gemc == g.GR - 1, came = low && !g.hpLow[s]; g.hpLow[s] = low;
                 if (!came || PowerCell(g, s, "buoy") < 0 || g.hpLowMove[s] == g.turn) continue;
-                g.hpLowMove[s] = g.turn; HealLiving(g, BuoyHeal); Ev(g, PowerEvent(g, j, s, "buoy"));
+                g.hpLowMove[s] = g.turn; HealLiving(g, KitTrials.Buoy(g.lab)); Ev(g, PowerEvent(g, j, s, "buoy"));
             }
         }
 

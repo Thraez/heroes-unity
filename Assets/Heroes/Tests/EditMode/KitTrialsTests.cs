@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "oskabite", "rallyless", "tideheal", "twocolour", "bombonce", "bloomown", "countswap" };
+        static readonly string[] Keys = { "mirelbuoy", "oskabite", "rallyless", "tideheal", "twocolour", "bombonce", "bloomown", "countswap" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -671,6 +671,22 @@ namespace Heroes.Tests.EditMode
                 int at = ev.FindIndex(e => e.Str("key") == "ambush"); Assert.GreaterOrEqual(at, 0, "test board"); Assert.AreEqual(g.team[1].Atk * bite, ev.Skip(at).First(e => e.T == "bosshit").Num("d"), 1.01, "the first bite, '" + lab + "'");
                 Assert.AreEqual(120, Data.Heroes[1][2].Hp, "the data is never written");
                 Assert.AreSame(Data.Heroes[1][1], KitTrials.Of(Data.Heroes[1][1], Lab.Parse(lab)), "nobody else changes");
+            }
+        }
+
+        [Test]
+        public void MirelsBuoyAndHerWaveAreTwiceAsStrong()
+        {
+            foreach (var (lab, heal, hit) in new[] { ("", 0.1, 5.0), ("mirelbuoy", 0.2, 10.0) })
+            {
+                // Vessa's column drops: Mirel's gem in 15 falls to the bottom row
+                var g = New("heropieces," + lab, new[] { 1, 1, 1, 1, 1 }); Set(g, Still, (1, 15)); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3; g.team[3].Hp = 0;
+                Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); var ev = Settle(g); Assert.AreEqual(1, ev.Count(e => e.T == "hpiece" && e.Str("op") == "power" && e.Str("key") == "buoy"), "test board: she reaches the bottom row");
+                foreach (var h in g.team) Assert.AreEqual(h.Slot == 3 ? 0 : h.Max * (0.3 + heal), h.Hp, 1e-6, h.Name + " with '" + lab + "'");
+                g = New(lab, new[] { 1, 1, 1, 1, 1 }); Set(g, Still); Quiet(g); foreach (var h in g.team) h.Hp = h.Max * 0.3; ev = Cast(g, 1);
+                Assert.AreEqual(JsMath.Round(g.team[1].Atk * hit), ev.First(e => e.T == "bosshit").Num("d"), 1, "the hit of the wave"); Assert.AreEqual(g.team[0].Max * 0.5, g.team[0].Hp, 1e-6, "its heal is the same");
+                var l = Lab.Parse(lab); StringAssert.Contains(heal == 0.2 ? "20%" : "10%", (KitTrials.Piece("Mirel Tidecall", null, l) ?? Data.PiecePowerOf("Mirel Tidecall")).Text); StringAssert.Contains(hit + "x", Data.SpText(KitTrials.Of(Data.Heroes[1][1], l)));
+                Assert.AreEqual("spring", KitTrials.Piece("Mirel Tidecall", Data.PieceOption("Mirel Tidecall", "spring"), l).Key, "Spring stays Spring"); Assert.AreEqual(5, Data.Heroes[1][1].Sp.Hit, "the data is never written");
             }
         }
 

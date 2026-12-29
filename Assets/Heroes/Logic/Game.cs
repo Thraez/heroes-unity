@@ -64,7 +64,8 @@ namespace Heroes.Logic
         // bloomown: only the matches the player's own swap makes get Linnea's Full Bloom and use it up.
         // countswap: Tamsin's Countdown repeats a third of the best whole swap, not the hardest hit.
         // oskabite: Oska's two Ambush bites do 3 and 9 attacks, not 1 and 3, and he has 150 health, not 120.
-        public bool rallyless, tideheal, twocolour, bombonce, bloomown, countswap, oskabite;
+        // mirelbuoy: Mirel's Buoy heals 20%, not 10%, and High Tide hits for 10 attacks, not 5.
+        public bool rallyless, tideheal, twocolour, bombonce, bloomown, countswap, oskabite, mirelbuoy;
         public static Lab Parse(string list)
         {
             var l = new Lab();

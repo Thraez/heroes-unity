@@ -194,7 +194,7 @@ namespace Heroes.Logic.Bots
                 if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
                 if (key == "stonefall") v += 0.3 * StoneHit * hit * (g.GR - 1 - j / Gemc);   // the rows left to fall
                 // Buoy: the nearer the bottom row she floats, the nearer the heal, for as much of it as the team has room for
-                if (key == "buoy" && j / Gemc < g.GR - 1) foreach (var x in g.team) if (x.Hp > 0 && !x.Bench) v += 0.25 * Health * Math.Min(BuoyHeal, 1 - x.Hp / x.Max) * (j / Gemc) / (g.GR - 1);
+                if (key == "buoy" && j / Gemc < g.GR - 1) foreach (var x in g.team) if (x.Hp > 0 && !x.Bench) v += 0.25 * Health * Math.Min(KitTrials.Buoy(g.lab), 1 - x.Hp / x.Max) * (j / Gemc) / (g.GR - 1);
                 if (key == "temper") for (int b = 0; b < g.sg.Length; b++) if (g.sg[b] == 1 && (b / Gemc == j / Gemc || b % Gemc == j % Gemc)) v += 100;   // it would go off three wide
             }
             return v;

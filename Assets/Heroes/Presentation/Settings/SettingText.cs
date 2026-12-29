@@ -61,6 +61,8 @@ namespace Heroes.Presentation
                 "Tamsin: best whole swap", "Countdown keeps the best whole swap") },
             { "bloomown", new Line("Linnea: own swaps bloom", "Only threes your own swap makes use up Full Bloom. Falling gems and abilities don't.",
                 "Linnea: own swaps bloom", "Own swaps use up Full Bloom") },
+            { "mirelbuoy", new Line("Mirel: stronger Buoy", "Buoy heals " + Pct(KitTrials.BuoyMore) + ", not 10%, and High Tide hits twice as hard.",
+                "Mirel: stronger Buoy", "Buoy and High Tide twice as strong") },
             { "oskabite", new Line("Oska: bigger bites", "Ambush bites three times as hard, and Oska has " + KitTrials.OskaHp + " health, not 120.",
                 "Oska: bigger bites", "Ambush bites three times as hard") },
             { "swapcredit", new Line("Swap credit", "Only matches through the swapped gems charge bars. Bars need 40% less.",
