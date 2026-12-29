@@ -124,6 +124,15 @@ namespace Heroes.Tests.EditMode
             var g = Charging("curtain,swapplaces", Tyrant, 5); g.boss.Freed = 1 << 1; Assert.IsTrue(Rules.SwapPlaces(g, 1, 2)); Assert.AreEqual(1 << 2, g.boss.Freed);
         }
 
+        // Bug hunt 5: before anyone has cast there is no hero piece to hide, so this mega is the plain strike and the hint must say so.
+        [Test]
+        public void WithNobodyToHideTheHintIsThePlainOne()
+        {
+            var g = Charging("curtain", Tyrant, 5); Assert.AreEqual("curtain", TutorialCoach.MegaHint(g)); g.boss.Broken = true; Assert.AreEqual("curtain", TutorialCoach.MegaHint(g), "the same charge, after everyone came out");
+            for (int j = 0; j < 25; j++) g.hpc[j] = -1; g.boss.Broken = false; g.boss.N = g.boss.NN = 2; g.boss.Kind = "strike"; g.boss.Timer = 1; g.boss.Target = 0; g.hpq.Clear(); Tick(g);
+            Assert.AreEqual("mega", g.boss.Kind); Assert.AreEqual(0, g.boss.Curtain); Assert.AreEqual("mega", TutorialCoach.MegaHint(g)); StringAssert.Contains("no hero he can hide", MenuText.MegaLine(Data.Bosses[Tyrant], 3, 0, false, curtain: true));
+        }
+
         [Test]
         public void TheWordsNameTheCurtainAndNeverDamage()
         {
