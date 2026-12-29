@@ -269,10 +269,12 @@ namespace Heroes.Presentation
             Set(HeroPose.Strike, act, 20, 0, 1 - 0.02f * k, 1 + 0.045f * k, 0.8f + 2f * k);
         }
 
+        /// <summary>How far forward the second strike ends, canvas pixels.</summary>
+        public const float Strike2Push = 34;
         /// <summary>The arm has come through: a push forward that eases out.</summary>
         void ShowStrike2(PoseAct act, float age, float power)
         {
-            float k = Exp(-age * 18f) * power; Set(HeroPose.Strike2, act, 34 - 14 * k, 0, 1 + 0.03f * k, 1 - 0.03f * k, 2.4f - 1.2f * k);
+            float k = Exp(-age * 18f) * power; Set(HeroPose.Strike2, act, Strike2Push - 14 * k, 0, 1 + 0.03f * k, 1 - 0.03f * k, 2.4f - 1.2f * k);
         }
 
         void ShowAttack()

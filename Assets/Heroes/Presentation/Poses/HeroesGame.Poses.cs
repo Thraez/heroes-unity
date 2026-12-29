@@ -112,14 +112,15 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How far a caster stands from its place for the whole cast: the strike's own move, and far enough in from the
-        /// sides that the prop stays in view from the deepest coil to the strike.</summary>
+        /// sides that the prop stays in view from the deepest coil to the last strike.</summary>
         static float CastShift(int slot, HeroView v, HeroPoseTuning k)
         {
             HeroPoseLook.Point strike = v.look.At(HeroPose.Strike), coil = v.look.At(HeroPose.Windup); if (strike == null) return 0;
             float at = FightLayout.Col(slot) + v.hipAt.x, hit = at + (strike.tip.x - k.hips.x) * v.poseU * strike.scale;
             float wind = coil == null ? at : at + (coil.tip.x - k.hips.x - k.motion.coilBack) * v.poseU * coil.scale;
+            var through = v.look.At(HeroPose.Strike2); float last = through == null ? at : at + (through.tip.x - k.hips.x + PosePlayer.Strike2Push) * v.poseU * through.scale;
             float shift = slot < N - 1 ? strike.shift : 0;
-            float left = k.castEdge.x - Mathf.Min(hit, wind), right = W - k.castEdge.x - Mathf.Max(hit, wind);   // no less than left, no more than right
+            float left = k.castEdge.x - Mathf.Min(hit, wind, last - k.castShake), right = W - k.castEdge.x - Mathf.Max(hit, wind, last + k.castShake);   // no less than left, no more than right
             return Mathf.Clamp(Mathf.Min(Mathf.Max(shift, left), right), -k.castEdge.y, k.castEdge.y);
         }
 

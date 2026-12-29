@@ -102,6 +102,32 @@ namespace Heroes.Tests.PlayMode
             finally { if (Camera.main != null) Camera.main.targetTexture = null; rt.Release(); }
         }
 
+        /// <summary>From the coil to the second strike the tip of every hero's prop stays on the screen in a cast, in the hero's own slot.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator EveryCastKeepsItsPropInView()
+        {
+            yield return FxCapture.Load(seed: 11, boss: 0, lab: "tapfire", team: new[] { 1, 1, 1, 1, 1 }); int most = 0, seen = 0; var k = Tuning<HeroPoseTuning>.I; foreach (var c in Data.Heroes) most = Mathf.Max(most, c.Length);
+            for (int pick = 0; pick < most; pick++)
+            {
+                var t = new TeamPick[5]; for (int i = 0; i < 5; i++) t[i] = TeamPick.Pair(i, pick % Data.Heroes[i].Length);
+                Hg.StartWith(new GameOptions { Seed = 11, Boss = 0, Mode = "moves", Lab = Lab.Parse("tapfire,freepick"), Team = t }); yield return FxCapture.Frames(20);
+                for (int i = 0; i < 5; i++)
+                {
+                    string name = HeroArtLibrary.Slug(G.team[i].Name); var look = HeroPoseLook.Find(name); if (look == null) continue; seen++;
+                    // play pixels for one of the canvas, from two of its own points
+                    float Off(HeroPose p) { var pt = look.At(p); return (pt.tip.x - k.hips.x) * pt.scale; }
+                    Hg.HeroTip(i, HeroPose.Strike, out var hit); Hg.HeroTip(i, HeroPose.Windup, out var coil); float u = (hit.x - coil.x) / (Off(HeroPose.Strike) - Off(HeroPose.Windup));
+                    foreach (var p in new[] { HeroPose.Windup, HeroPose.Strike, HeroPose.Strike2 })
+                    {
+                        if (look.At(p) == null) continue; Assert.IsTrue(Hg.HeroTip(i, p, out var at));
+                        float x = at.x + (p == HeroPose.Windup ? -k.motion.coilBack : p == HeroPose.Strike2 ? PosePlayer.Strike2Push : 0) * u * look.At(p).scale;
+                        float edge = k.castEdge.x + (p == HeroPose.Strike2 ? k.castShake : 0) - 1; Assert.That(x, Is.InRange(edge, 1080 - edge), name + " in slot " + (i + 1) + ", " + p);
+                    }
+                }
+            }
+            Assert.Greater(seen, 9);
+        }
+
         static void Look(RenderTexture rt, string name)
         {
             Camera.main.Render(); var was = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);

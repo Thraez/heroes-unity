@@ -39,6 +39,7 @@ namespace Heroes.Presentation
         [Tooltip("The prop's tip stays this far from the side, play pixels, as far as the next number allows.")] public float edge = 34;
         [Tooltip("The most a match strike moves in from the side. It goes behind its neighbour then, so it hides no face.")] public float edgeMost = 70;
         [Tooltip("A cast: the prop stays this far from the sides from the windup to the end (the camera has pushed in, so about 65 pixels of each side are out of view), and the most the caster moves in for it. The caster stands in front.")] public Vector2 castEdge = new Vector2(88, 240);
+        [Tooltip("The second strike comes right after the hit, while the screen shakes: it stays this much further from the sides.")] public float castShake = 30;
         [Tooltip("Real seconds the caster takes to move in (the band covers it) and, after the cast, back.")] public float castMove = 0.22f;
         [Tooltip("The heroes beside a caster step out of its way: play pixels each side, the share of the caster's own move added on the side it moves to, the most, and the share of it the next hero does.")] public Vector4 stepAside = new Vector4(24, 0.3f, 90, 0.4f);
         [Tooltip("An attack never starts closer to the side than this, play pixels: the camera has pushed in by then.")] public float launchEdge = 60;
