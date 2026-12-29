@@ -537,6 +537,7 @@ namespace Heroes.Presentation
             if (Progress.CanStart(i)) return true;
             if (Progress.Owned.PendingFight < 0 && Progress.Open(i)) OpenChapter(i);   // a fork: the player says whom they face first
             else if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
+            else OpenChapter();   // Restart or Try again of a fight from before a reset: it is closed now
             return false;
         }
 
@@ -573,7 +574,7 @@ namespace Heroes.Presentation
             var data = Journey.Chapter(i); var f = Progress.Fight(i); string line = "teach." + f.id;
             var o = data.Options(f, TeamPick.Picks(Progress.Team), easier && Progress.OfferEasier(i), ChapterData.SeedOf(f, Progress.Of(i).Tries == 0));
             chapterAt = i; chapterSide = Progress.Side(i); chapterFight = f; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
-            coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => Progress.MarkShown(line));
+            forgotten = false; coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => { if (!forgotten) Progress.MarkShown(line); });
             PlayLog.NextKind = "chapter";
             LaunchOptions(o, FightKind.Journey);
             chapterMark = o.Tweaks; Host.HideTrait = f.hideTrait;
@@ -592,8 +593,9 @@ namespace Heroes.Presentation
         /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
         public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) { if (Journey.Fights[chapterAt + 1].IsFork) OpenChapter(chapterAt + 1); else PlayChapter(chapterAt + 1); } else OpenChapter(chapterAt); }
 
+        bool forgotten;   // the journey was reset while its fight was on: that fight may be played out, but it writes nothing into the new one
         /// <summary>Forget the journey's stars, lines, won heroes and team (Settings).</summary>
-        public void ResetChapter() { Progress.Reset(); Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
+        public void ResetChapter() { Progress.Reset(); forgotten = true; Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
 
         // A new player starts with the chapter's first fight when the chapter is on, else with the tutorial.
         void FirstLaunch() { if (ChapterOn) StartChapterFight(0, false); else StartTutorial(); }
@@ -649,7 +651,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void ResetEverything()
         {
-            Store.ResetAll(); TutorialGate.ResetFirstRun();
+            Store.ResetAll(); TutorialGate.ResetFirstRun(); forgotten = true;
             PickTeam = new[] { 1, 1, 1, 1, 1 }; FreeTeam = new[] { new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 1 }, new[] { 3, 1 }, new[] { 4, 1 } };
             LoadTeam();
             CloseLab(); settings.Hide();
@@ -673,7 +675,7 @@ namespace Heroes.Presentation
         void WriteDown()
         {
             if (!InChapterFight) return; var g = Host.Game; if (!g.over || ReferenceEquals(written, g)) return;
-            written = g; outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults, chapterSide);
+            written = g; outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults && !forgotten, chapterSide);
         }
 
         /// <summary>

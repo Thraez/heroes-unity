@@ -129,5 +129,17 @@ namespace Heroes.Tests.PlayMode
             HeroesApp app = null; yield return Open(a => app = a); app.Progress.Record(0, true, 3, 9, false);
             app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Assert.AreEqual(3, app.Progress.Stars, "one tap keeps the stars"); Press(app, "ResetChapter"); Assert.AreEqual(0, app.Progress.Stars);
         }
+
+        /// <summary>A fight that was paused while the journey was reset can be won, but gives nothing to the new journey.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator AFightFromBeforeAResetWritesNothing()
+        {
+            HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); app.StartChapterFight(7, false); yield return FxCapture.Frames(5); string line = "teach." + app.ChapterFightOn.id;
+            app.OpenPause(); app.OpenSettings(); yield return FxCapture.Frames(2); Press(app, "ResetChapter"); Press(app, "ResetChapter"); app.CloseSettings(); app.Resume(); yield return FxCapture.Frames(3); Assert.IsTrue(app.MidFight);
+            yield return PlayOut(app, true); FxCapture.Shot("chapter-reset-old-fight");
+            foreach (var p in new[] { app.Progress, new ChapterProgress() }) { Assert.IsFalse(p.Started); Assert.AreEqual(0, p.Stars); Assert.IsEmpty(p.Owned.Won); Assert.IsFalse(p.HasShown(line)); Assert.IsFalse(p.Open(1)); }
+            Press(app, "ResultsPrimary"); yield return FxCapture.Frames(3); Assert.IsTrue(app.ChapterPage.Visible, "that fight is closed: the path is the way on"); Assert.AreEqual(0, app.ChapterPage.Picked);
+            app.StartChapterFight(0, false); yield return FxCapture.Frames(5); yield return PlayOut(app, true); Assert.IsTrue(app.Progress.Of(0).Won, "the next fight counts again");
+        }
     }
 }
