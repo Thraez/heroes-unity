@@ -36,17 +36,20 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(10);
         }
 
+        /// <summary>The player can move again and no cast is on screen: "control back" in the log.</summary>
+        static bool Free(HeroesGame hg) => Rules.CanSwap(hg.Game) && Rules.BoardFree(hg.Game) && hg.Director.Cine.Shot == null;
+
         static IEnumerator Cast(string clip, bool fast, string[] rows, int n, int tail = 50, bool calm = false)
         {
-            yield return Load(fast, rows); var hg = FxCapture.Game; int got = -1, hit = -1, blast = -1, f = 0; Action<GameEvent> on = e => { if (e.T == "special") { got = e.Int("n"); hit = f; } if (e.T == "blast" && e.Int("kind") == 6) blast = f; };
+            yield return Load(fast, rows); var hg = FxCapture.Game; int got = -1, hit = -1, blast = -1, free = -1, f = 0; Action<GameEvent> on = e => { if (e.T == "special") { got = e.Int("n"); hit = f; } if (e.T == "blast" && e.Int("kind") == 6) blast = f; };
             hg.Seen += on; var feel = hg.Director.S.feel; bool was = feel.reducedMotion; feel.reducedMotion = calm;
             try
             {
                 yield return FxShowcase.Fire(Halda);
-                for (; f < 150 && (hit < 0 || f < hit + tail); f++) { FxCapture.ClipFrame(clip, f); yield return null; }
+                for (; f < 150 && (hit < 0 || f < hit + tail); f++) { FxCapture.ClipFrame(clip, f); if (free < 0 && blast >= 0 && Free(hg)) free = f; yield return null; }
             }
             finally { feel.reducedMotion = was; hg.Seen -= on; }
-            Debug.Log("[Clip] " + clip + ": event on frame " + hit + ", rows taken on " + blast); Assert.AreEqual(n, got); Assert.GreaterOrEqual(blast, 0, "the rows never went");
+            Debug.Log("[Clip] " + clip + ": event on frame " + hit + ", rows taken on " + blast + ", control back on " + free); Assert.AreEqual(n, got); Assert.GreaterOrEqual(blast, 0, "the rows never went");
         }
 
         [UnityTest, Timeout(600000)] public IEnumerator Full() { yield return Cast("epic-halda-full", false, Three, 3); }
@@ -57,9 +60,9 @@ namespace Heroes.Tests.PlayMode
 
         static IEnumerator Fang(string clip, string[] rows)
         {
-            yield return Load(true, rows, 16); var hg = FxCapture.Game; var g = hg.Game; int to = -2, f = 0; Action<GameEvent> on = e => { if (e.T == "hpiece" && e.Str("key") == "fang") { to = e.Has("to") ? e.Int("to") : -1; Debug.Log("[Clip] " + clip + ": the eel sets off on frame " + f); } };
-            hg.Seen += on; for (; f < 50; f++) { FxCapture.ClipFrame(clip, f); if (f == 5) Assert.IsTrue(Rules.SwapGems(g, 17, 22), "no swap"); yield return null; }
-            hg.Seen -= on; Assert.GreaterOrEqual(to, 0, "the eel never bit, or found no gem");
+            yield return Load(true, rows, 16); var hg = FxCapture.Game; var g = hg.Game; int to = -2, f = 0, free = -1; Action<GameEvent> on = e => { if (e.T == "hpiece" && e.Str("key") == "fang") { to = e.Has("to") ? e.Int("to") : -1; Debug.Log("[Clip] " + clip + ": the eel sets off on frame " + f); } };
+            hg.Seen += on; for (; f < 50; f++) { FxCapture.ClipFrame(clip, f); if (f == 5) Assert.IsTrue(Rules.SwapGems(g, 17, 22), "no swap"); if (free < 0 && to > -2 && Free(hg)) free = f; yield return null; }
+            hg.Seen -= on; Debug.Log("[Clip] " + clip + ": control back on " + free); Assert.GreaterOrEqual(to, 0, "the eel never bit, or found no gem");
         }
         [UnityTest, Timeout(600000)] public IEnumerator Eel() { yield return Fang("epic-halda-fang", Bite); }
     }

@@ -12,6 +12,7 @@ namespace Heroes.Presentation.Audio
         HeroHurt, ShieldBlock, HeroDown, Revive, Heal, BossBreak, BossDeath,
         Win, Loss, UiClick, UiBack, ScreenOpen, Star,
         WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
+        FathomBreak, FathomRise, FangBite,             // Halda: the floor slams into the deep, the deep comes up, her eel bites
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -75,7 +76,7 @@ namespace Heroes.Presentation.Audio
                 case SoundId.GemSwap: case SoundId.SwapFail: case SoundId.GemLand: case SoundId.SpecialBorn: case SoundId.Blast:
                 case SoundId.Prism: case SoundId.BoardClear: case SoundId.OrbArrive: return SoundGroup.Board;
                 case SoundId.AbilityReady: case SoundId.CastEmber: case SoundId.CastTide: case SoundId.CastGrove: case SoundId.CastSun:
-                case SoundId.CastDusk: return SoundGroup.Ability;
+                case SoundId.CastDusk: case SoundId.FathomBreak: case SoundId.FathomRise: case SoundId.FangBite: return SoundGroup.Ability;
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
                 case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
                 case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: return SoundGroup.Boss;
@@ -131,6 +132,9 @@ namespace Heroes.Presentation.Audio
                 case SoundId.WallCrack: return WallCrack(v, seed);
                 case SoundId.WallShatter: return WallShatter(seed);
                 case SoundId.WallBurst: return WallBurst(seed);
+                case SoundId.FathomBreak: return FathomBreak(seed);
+                case SoundId.FathomRise: return FathomRise(seed);
+                case SoundId.FangBite: return FangBite(seed);
             }
             return S.Finish(S.Buffer(0.05), 0.1);
         }
@@ -485,6 +489,48 @@ namespace Heroes.Presentation.Audio
         }
 
         // One splinter of ice: a short glassy ping.
+        // ---------------- single heroes: a step under BossBreak and MegaImpact ----------------
+
+        /// <summary>Halda: stone cracks, a held breath, then the floor drops into deep water, with a gurgle as it goes under.</summary>
+        static float[] FathomBreak(int seed)
+        {
+            var b = S.Buffer(1.1); var r = new Random(seed);
+            for (int i = 0; i < 3; i++) S.Noise(b, i * 0.018, 0.05, 0.4, S.Env.Ad(0.0008, 0.012), seed + i, 3600 - 700 * i, 900, 300);
+            S.Sine(b, 0.08, 0.7, 115, 38, 0.8, S.Env.Ad(0.004, 0.17));
+            S.Noise(b, 0.08, 0.6, 0.6, S.Env.Ad(0.004, 0.12), seed + 5, 2600, 260);
+            Body(b, 0.5, 170, 0.3, seed + 6);
+            for (int i = 0; i < 8; i++) { double f = 170 + r.NextDouble() * 210; S.Sine(b, 0.26 + i * 0.075 + r.NextDouble() * 0.03, 0.09, f, f * 1.7, 0.2 * (1 - i * 0.09), S.Env.Ad(0.006, 0.03)); }
+            S.Drive(b, 2); S.LowPass(b, 3800);
+            var o = S.Reverb(b, 0.7, 0.25, 1400);
+            return S.Finish(o, 0.66, 0.001, 0.2);
+        }
+
+        /// <summary>Halda: a heavy body of water hits the boss from below and rains back down.</summary>
+        static float[] FathomRise(int seed)
+        {
+            var b = S.Buffer(1.4);
+            S.Sine(b, 0, 0.8, 130, 42, 0.75, S.Env.Ad(0.004, 0.2));
+            S.Noise(b, 0, 0.5, 0.7, S.Env.Ad(0.003, 0.1), seed, 4200, 500, 120);
+            S.Noise(b, 0.1, 1.1, 0.34, S.Env.Ahd(0.12, 0.1, 0.28), seed + 1, 3200, 900, 300);
+            S.Crackle(b, 0.3, 0.9, 0.2, 60, seed + 2, 3000);
+            S.Tri(b, 0, 0.7, 196, 98, 0.16, S.Env.Ad(0.01, 0.2));
+            S.Drive(b, 2.2); S.LowPass(b, 4500);
+            var o = S.Reverb(b, 0.9, 0.3, 1800);
+            return S.Finish(o, 0.74, 0.001, 0.25);
+        }
+
+        /// <summary>Halda's eel: two rows of teeth shut, wet. Short and low on the ladder, since her piece goes off often.</summary>
+        static float[] FangBite(int seed)
+        {
+            var b = S.Buffer(0.32);
+            S.Noise(b, 0, 0.03, 0.5, S.Env.Ad(0.0008, 0.008), seed, 5200, 2400, 600);
+            S.Noise(b, 0.022, 0.03, 0.4, S.Env.Ad(0.0008, 0.007), seed + 1, 4200, 1900, 500);
+            S.Sine(b, 0.01, 0.22, 210, 80, 0.55, S.Env.Ad(0.003, 0.05));
+            S.Noise(b, 0.04, 0.24, 0.22, S.Env.Ad(0.01, 0.06), seed + 2, 1800, 500, 150);
+            S.LowPass(b, 5000);
+            return S.Finish(b, 0.5, 0.001, 0.05);
+        }
+
         static void Splinter(float[] b, double at, double f, double amp, double decay) { S.Fm(b, at, decay * 5, f, 2.76, 1.6, decay * 0.5, amp, S.Env.Ad(0.0008, decay)); }
 
         // ---------------- heroes ----------------
