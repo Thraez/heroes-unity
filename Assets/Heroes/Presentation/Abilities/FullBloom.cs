@@ -336,7 +336,7 @@ namespace Heroes.Presentation.Abilities
                 }
                 // the place of one that is used: a small shut bud in shadow
                 bool used = budding && !leaving && b.age < 0 && b.wait <= 0 || b.gone > 0.3f && !leaving; float was = Mathf.MoveTowards(b.spent.color.a, used ? 0.85f : 0, dt / 0.2f);
-                b.spent.Show(0); b.spent.color = new Color(0.5f, 0.42f, 0.5f, was);
+                b.spent.Show(2); b.spent.color = new Color(0.58f, 0.48f, 0.56f, was);
                 b.pic.Show(f); b.pic.color = new Color(1, 1, 1, a); b.pic.rectTransform.localScale = Vector3.one * size; b.pic.rectTransform.localRotation = Quaternion.Euler(0, 0, turn); b.light.color = Fx.Hdr(Spring.Pink, lit);
             }
         }
