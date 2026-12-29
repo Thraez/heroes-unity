@@ -10,7 +10,7 @@ namespace Heroes.Tests.EditMode
 {
     public class KitTrialsTests
     {
-        static readonly string[] Keys = { "rallyless", "tideheal", "twocolour", "bombonce", "bloomown", "countswap" };
+        static readonly string[] Keys = { "oskabite", "rallyless", "tideheal", "twocolour", "bombonce", "bloomown", "countswap" };
 
         // No match; swapping 17 and 22 lines up colour 0 in cells 20, 21 and 22.
         static readonly string[] Still = { "01234", "23401", "40123", "12040", "00312" };
@@ -355,7 +355,7 @@ namespace Heroes.Tests.EditMode
         public void EverySwitchReachesTheFight()
         {
             var s = new SettingsStore(HeroesSettings.I, "heroes.kittest."); s.DeleteSaved(); s.Load();
-            foreach (var k in new[] { "twocolour", "tideheal", "rallyless", "bombonce", "bloomown", "countswap" })
+            foreach (var k in Keys)
             {
                 Assert.IsNotNull(HeroesSettings.I.Info(k), k); var f = typeof(Lab).GetField(k);
                 Assert.IsFalse((bool)f.GetValue(s.BuildOptions(1).Lab), k); s.SetBool(k, true); Assert.IsTrue((bool)f.GetValue(s.BuildOptions(1).Lab), k + " reaches the fight");
@@ -653,6 +653,24 @@ namespace Heroes.Tests.EditMode
                 // a match of four leaves one only when they are not held back, and Linnea's bloom is not spent on a blast that cannot come
                 g = New("heropieces," + held, new[] { 1, 1, 3, 1, 1 }); Set(g, Fours); g.team[2].Blooms = 3; Assert.IsTrue(Rules.SwapGems(g, PlayA, PlayB)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "born"), held + ": a match of four");
                 Set(g, Fused); g.res = null; Assert.IsTrue(Rules.SwapGems(g, 6, 11)); ev = Step(g); Assert.AreEqual(held == "" ? 1 : 0, ev.Count(e => e.T == "bloomed"), held + ": Full Bloom"); Assert.AreEqual(held == "" ? 2 : 3, g.team[2].Blooms);
+            }
+        }
+
+        // ---- heroes the bots found under their Common (29 Dec, docs/hero-roster.md "The ladder by bots") ----
+
+        [Test]
+        public void OskaBitesThreeTimesAsHardAndStandsLonger()
+        {
+            foreach (var (lab, bite, big, hp) in new[] { ("", 1.0, 3.0, 120.0), ("oskabite", 3.0, 9.0, 150.0) })
+            {
+                double Shot(List<GameEvent> ev, bool isBig) => ev.Where(e => e.T == "bosshit" && e.Int("slot") == 1 && e.Bool("big") == isBig).Max(e => e.Num("d"));
+                var g = OskaIn("heropieces," + lab, null, Fours); Quiet(g); Assert.AreEqual(hp, g.team[1].Max, lab); Assert.AreEqual(hp, g.team[1].Hp, lab);
+                Wait(g); var ev = Swap(g, PlayA, PlayB); Assert.AreEqual(1, Shark(ev, "bite").Count, "test board"); Assert.AreEqual(g.team[1].Atk * big, Shot(ev, true), 1, "the big bite, '" + lab + "'");
+                // the first bite, as a Tide match through it clears his gem in cell 12
+                g = OskaIn("heropieces," + lab, null, new[] { "02134", "23401", "10123", "12140", "00312" }, (1, 12)); g.gems[7] = 4; g.gems[6] = 1; g.gems[2] = 1; Quiet(g); ev = Swap(g, 6, 7);
+                int at = ev.FindIndex(e => e.Str("key") == "ambush"); Assert.GreaterOrEqual(at, 0, "test board"); Assert.AreEqual(g.team[1].Atk * bite, ev.Skip(at).First(e => e.T == "bosshit").Num("d"), 1.01, "the first bite, '" + lab + "'");
+                Assert.AreEqual(120, Data.Heroes[1][2].Hp, "the data is never written");
+                Assert.AreSame(Data.Heroes[1][1], KitTrials.Of(Data.Heroes[1][1], Lab.Parse(lab)), "nobody else changes");
             }
         }
 

@@ -179,7 +179,7 @@ namespace Heroes.Logic.Bots
         }
 
         // Ambush: what the waiting shark's bite would do.
-        static double Bite(Game g, Hero h) => h.Atk * g.atkMul * KitTrials.AmbushBig * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
+        static double Bite(Game g, Hero h) => h.Atk * g.atkMul * KitTrials.BigBite(g.lab) * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
 
         // Hero pieces: what a piece is worth where it stands, for the moves after this one. Only the powers that pay for a good
         // place are here; everything a power does in the move itself is already in the numbers above.

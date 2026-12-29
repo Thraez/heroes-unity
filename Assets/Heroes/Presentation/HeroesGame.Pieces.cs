@@ -358,7 +358,7 @@ namespace Heroes.Presentation
                     {
                         // Ambush: the shark's second bite, or it leaves
                         string what = e.Str("what"); if (Director != null) Abilities.AmbushShark.Hear(Director, e);
-                        if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.AmbushBig.ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
+                        if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.BigBite(g.lab).ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
                         break;
                     }
                 case "step":

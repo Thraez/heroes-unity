@@ -63,7 +63,8 @@ namespace Heroes.Logic
         // bombonce: Tamsin's Short Fuse leaves a bomb once per boss attack, as Vessa's Anvil leaves her blast.
         // bloomown: only the matches the player's own swap makes get Linnea's Full Bloom and use it up.
         // countswap: Tamsin's Countdown repeats a third of the best whole swap, not the hardest hit.
-        public bool rallyless, tideheal, twocolour, bombonce, bloomown, countswap;
+        // oskabite: Oska's two Ambush bites do 3 and 9 attacks, not 1 and 3, and he has 150 health, not 120.
+        public bool rallyless, tideheal, twocolour, bombonce, bloomown, countswap, oskabite;
         public static Lab Parse(string list)
         {
             var l = new Lab();

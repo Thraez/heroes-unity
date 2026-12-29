@@ -20,6 +20,12 @@ namespace Heroes.Logic
 
         /// <summary>Ambush: Oska's two bites, in attacks.</summary>
         public static double AmbushBite = 1, AmbushBig = 3;
+        /// <summary>Lab 'oskabite': the two bites and his health (docs/hero-roster.md, "The ladder by bots"). One to three stays, so the
+        /// second bite is still the point.</summary>
+        public static double AmbushBiteMore = 3, AmbushBigMore = 9, OskaHp = 150;
+        const string Oska = "Oska Deepfang";
+        public static double Bite(Lab lab) => lab != null && lab.oskabite ? AmbushBiteMore : AmbushBite;
+        public static double BigBite(Lab lab) => lab != null && lab.oskabite ? AmbushBigMore : AmbushBig;
         /// <summary>The match size on the player's next swap that brings the second bite.</summary>
         public static int AmbushMatch = 4;
         const string Pell = "Pell Shoreling";
@@ -58,8 +64,10 @@ namespace Heroes.Logic
         /// <summary>The hero with its ability under these switches, or h itself when nothing changes.</summary>
         public static HeroDef Of(HeroDef h, Lab lab)
         {
-            var s = h != null ? Sp(h.Sp, lab) : null; if (s == null || ReferenceEquals(s, h.Sp)) return h;
-            h = h.Clone(); h.Sp = s; return h;
+            if (h == null || lab == null) return h;
+            var s = Sp(h.Sp, lab); double hp = lab.oskabite && h.Name == Oska ? OskaHp : h.Hp;
+            if (ReferenceEquals(s, h.Sp) && hp == h.Hp) return h;
+            h = h.Clone(); h.Sp = s; h.Hp = hp; return h;
         }
     }
 
@@ -121,7 +129,7 @@ namespace Heroes.Logic
         static void AmbushLay(Game g, int j, int s)
         {
             bool fresh = !AmbushWaits(g, s); g.hpAmbush |= 1 << s;   // laid before the bite, so a bite that beats the boss takes it away again
-            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBite, g.team[s].C, false, s);
+            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.Bite(g.lab), g.team[s].C, false, s);
         }
         // The player's swap has made its first matches (groups, after Longshot) or none at all (null).
         static void AmbushSwap(Game g, List<Group> groups)
@@ -134,7 +142,7 @@ namespace Heroes.Logic
                 if (top == null) { AmbushGone(g, s, "swap"); continue; }
                 g.hpAmbush &= ~(1 << s); g.hpFires[s]++;
                 Ev(g, Hp("ambush").Add("what", "bite").Add("slot", s).Add("n", top.Cells.Count).Add("cells", new List<int>(top.Cells)));
-                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBig, g.team[s].C, true, s);
+                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.BigBite(g.lab), g.team[s].C, true, s);
             }
         }
         // why: "swap" (the next swap made no match of four), "fell" (Oska fell) or "boss" (the next boss is here).
