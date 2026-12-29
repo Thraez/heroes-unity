@@ -117,7 +117,7 @@ namespace Heroes.Tests.PlayMode
             yield return FxShowcase.Fire(slot);
             yield return Until(() => cine.Shot != null && cine.Shot.slot == slot && cine.Shot.t > 0.3f, "the windup");
             Assert.AreEqual(HeroPose.Windup, Hg.HeroPoseNow(slot));
-            const float release = 0.62f;
+            float release = HeroesGame.PoseRelease(cine.Shot.kind);   // Gate Slam holds its fists up longer than the others
             float coiled = 0; bool seen = false;
             while (cine.Shot != null && cine.Shot.t < release)
             {
