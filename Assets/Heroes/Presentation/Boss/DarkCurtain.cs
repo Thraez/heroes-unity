@@ -204,7 +204,7 @@ namespace Heroes.Presentation
                 else if (age < Open / (k.fps.x / Pace)) { f = Mathf.Max(0, age * k.fps.x / Pace); solid = age < 0 ? 0 : 1; dark = Mathf.Clamp01(age * 3 / Pace); }
                 else { f = calm ? Sway : Sway + Mathf.PingPong(Mathf.Max(0, age - Open / (k.fps.x / Pace)) * k.fps.y * (last ? 1.6f : 1), Each - 1); dark = 1; }
                 float q = (Now - d.swungAt) / k.swing.y, swing = q < 1 && !calm ? Mathf.Sin(q * Mathf.PI * 2.5f) * (1 - q) : 0;
-                if (d.cloth != null) { d.cloth.Show(f); d.cloth.color = new Color(1, 1, 1, solid); d.cloth.rectTransform.localRotation = Quaternion.Euler(0, 0, d.side * swing * k.swing.x / 11f); d.cloth.rectTransform.localScale = new Vector3(1 - 0.10f * Mathf.Abs(swing), 1, 1); }
+                if (d.cloth != null) { d.cloth.Show(f); d.cloth.color = new Color(1, 1, 1, solid); d.cloth.rectTransform.localRotation = Quaternion.Euler(0, 0, d.side * swing * k.swing.x / 11f); d.cloth.rectTransform.localScale = new Vector3(1 - 0.10f * Mathf.Abs(swing), k.tall, 1); }
                 d.shade.color = new Color(0.03f, 0.0f, 0.05f, k.shade * dark * solid);
             }
             bool leaps = act == Act.Close && Now < leapAt; int behind = hang ? G.boss.Behind : leaps ? held : 0;

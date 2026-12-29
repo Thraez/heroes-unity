@@ -7,7 +7,8 @@ namespace Heroes.Presentation
     {
         [Header("The cloth")]
         [Tooltip("Width of a curtain; a square is 200 wide.")] public float width = 236;
-        [Tooltip("How far the cloth's middle is under the middle of the board.")] public float down = 6;
+        [Tooltip("How far the cloth is moved down, so it stays clear of the ability names over the board.")] public float down = 36;
+        [Tooltip("The cloth's height, as a part of the picture's own.")] public float tall = 0.97f;
         [Tooltip("How dark the squares behind it are.")] public float shade = 0.10f;
         [Tooltip("Frames a second: falling open, swaying, tearing down.")] public Vector3 fps = new Vector3(15, 7, 13);
         [Tooltip("Seconds after Void Verdict starts to charge that the first curtain falls, and between the two.")] public Vector2 start = new Vector2(0.35f, 0.18f);
