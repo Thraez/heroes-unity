@@ -17,6 +17,7 @@ namespace Heroes.Presentation
         [Tooltip("How much of a swing one step makes. 0.5 goes from side to side.")] public float turn = 0.36f;
         [Tooltip("Space above the first and under the last fight.")] public float pathEnds = 84;
         [Tooltip("Width of the words beside a picture, and the gap to it.")] public Vector2 words = new Vector2(430, 26);
+        [Tooltip("How far the words move up where the way on starts under them, and down where the way here ends over them, so the dots do not run through the stars.")] public Vector2 wordsOff = new Vector2(18, 8);
         public float nameFont = 36;
         public float star = 34;
         [Tooltip("The dots between two fights: their size and the space from one to the next.")] public Vector2 dot = new Vector2(12, 30);
@@ -63,10 +64,17 @@ namespace Heroes.Presentation
 
         [Header("Choose a hero (Screens/ChoiceScreen.cs)")]
         public float choiceGap = 18;
-        [Tooltip("Height of the picture on a card, and the side edge of the words.")] public float choicePicture = 640;
+        [Tooltip("Height of the picture on a card, and the side edge of the words.")] public float choicePicture = 800;
+        public float choiceFont = 32;
         public float choicePad = 22;
         [Tooltip("Tint of the heroes not picked, once one is.")] public Color choiceDim = new Color(0.45f, 0.45f, 0.5f, 1);
         [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 250;
+
+        [Header("The strip on the results of a won fight (Screens/ResultsScreen.cs)")]
+        [Tooltip("Size of the won fight, of the next one, and of the hero it brings.")] public Vector3 stripFace = new Vector3(92, 116, 80);
+        [Tooltip("Size of the check on the won fight.")] public float stripCheck = 44;
+        [Tooltip("Dots between the two.")] public int stripDots = 4;
+        [Tooltip("Seconds the check takes to land, after the last star, and how big it starts.")] public Vector2 stripStamp = new Vector2(0.28f, 2.2f);
 
         [Header("The line in the fight")]
         [Tooltip("Seconds the line stays after the thing it is about was done, or was on screen, before it fades.")] public float teachSeconds = 7f;

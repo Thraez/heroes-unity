@@ -155,7 +155,8 @@ namespace Heroes.Presentation
         public float bossCardGap = 22;
         [Tooltip("Share of the card's width the boss painting takes.")] [Range(0.2f, 1f)] public float bossCardPicture = 0.6f;
         [Tooltip("Which height of each boss painting stays in view, 0 the top, 1 the bottom. In the order of the bosses.")] public float[] bossCardFocus = { 0.28f, 0.3f, 0.2f, 0.28f };
-        [Range(0, 1), Tooltip("Strength of a boss card that is not open yet.")] public float lockedCard = 0.45f;
+        [Range(0, 1), Tooltip("Strength of the words on a boss card that is not open yet.")] public float lockedCard = 0.7f;
+        [Tooltip("Tint of the picture on that card.")] public Color lockedPicture = new Color(0.36f, 0.37f, 0.44f, 1);
         [Tooltip("Space from the left and top of a boss card to its text.")] public float bossCardPad = 36;
         public float bossCardPadTop = 26;
         [Tooltip("Width of the text on a boss card, kept off the bright part of the painting.")] public float bossCardTextWidth = 560;

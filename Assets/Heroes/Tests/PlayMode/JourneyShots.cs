@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using Heroes.Logic;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace Heroes.Tests.PlayMode
         public IEnumerator AHeroIsWonChosenAndPicked()
         {
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; ChapterShots.Win(app, 4);
-            app.StartChapterFight(4, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("journey-01-results-choice"); Assert.AreEqual(4, p.Owned.PendingFight);
+            app.StartChapterFight(4, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-01-results-choice"); Assert.AreEqual(4, p.Owned.PendingFight);
 
             // the way on goes over the choice, and nothing gets past it
             ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.IsTrue(app.ChoicePage.Visible); yield return Three("journey-02-choice");
@@ -43,11 +44,15 @@ namespace Heroes.Tests.PlayMode
             ChapterFlow.Press(app, "ChapterTab2"); yield return FxCapture.Frames(3); Assert.AreEqual(1, app.ChapterPage.Chapter); Assert.IsFalse(app.ChapterPage.FightButton.Interactable, "looked at, not played"); yield return Three("journey-12-locked");
             ChapterShots.Win(app, 7); app.OpenChapter(); yield return FxCapture.Frames(4); yield return Three("journey-13-halfway");
 
+            // Free play offers what was won so far: the Warden is not beaten yet, and heroes to be won stand greyed on its team page too
+            app.OpenBossSelect(); yield return FxCapture.Frames(4); yield return Three("journey-43-free-play-halfway"); app.ChooseBoss("0"); yield return FxCapture.Frames(4); Assert.IsNull(app.ChapterPickFor); yield return Three("journey-44-free-play-team");
+            app.TapHero(0, 2); Assert.AreNotEqual(2, app.PickTeam[0], "Brann is not won yet"); app.TapHero(0, 1); Assert.AreEqual(1, app.PickTeam[0], "Vessa is");
+
             // the last fight of chapter 1 goes on into chapter 2, over the hero it brings
-            ChapterShots.Win(app, 9); app.StartChapterFight(9, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("journey-14-results-chapter-won");
-            ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.AreEqual("mirel-tidecall", app.JoinPage.Hero); FxCapture.Shot("journey-15-join-mirel"); ChapterFlow.Press(app, "JoinLater"); yield return FxCapture.Frames(4); Assert.AreEqual(0, p.Team[1], "Later leaves the team alone"); Assert.IsNull(app.Seated);
+            ChapterShots.Win(app, 9); app.StartChapterFight(9, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); yield return Three("journey-14-results-chapter-won");
+            ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); Assert.AreEqual("mirel-tidecall", app.JoinPage.Hero); yield return Three("journey-15-join-mirel"); ChapterFlow.Press(app, "JoinLater"); yield return FxCapture.Frames(4); Assert.AreEqual(0, p.Team[1], "Later leaves the team alone"); Assert.IsNull(app.Seated);
             Assert.AreEqual("elements", app.ChapterPickFor?.id); app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(1, app.ChapterPage.Chapter); yield return Three("journey-16-chapter-2");
-            ChapterShots.Win(app, 20); app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("journey-17-all-won");
+            ChapterShots.Win(app, 20); app.OpenChapter(); yield return FxCapture.Frames(4); yield return Three("journey-17-all-won"); app.PickChapterFight(18); yield return FxCapture.Frames(3); FxCapture.Shot("journey-18-three-bosses"); app.PickChapterFight(9); yield return FxCapture.Frames(3); FxCapture.Shot("journey-19-two-bosses-hard");
         }
 
         /// <summary>Halda and Linnea, the last two star steps, join in the app like the others.</summary>
@@ -56,13 +61,45 @@ namespace Heroes.Tests.PlayMode
         {
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; for (int i = 0; i < 17; i++) { p.Record(i, true, 3, 12, false); ChapterShots.Settle(app); }
             Assert.AreEqual("halda-fathombell", p.NextStep.hero); app.OpenChapter(); yield return FxCapture.Frames(3); FxCapture.Shot("journey-20-halda-next");
-            foreach (var (fight, stars, slug) in new[] { (17, 3, "halda-fathombell"), (18, 3, "linnea-firstbloom") })
+            foreach (var (fight, stars, slug) in new[] { (17, 1, "halda-fathombell"), (18, 3, ""), (19, 1, "linnea-firstbloom") })
             {
-                p.Record(fight, true, stars, 12, false); app.OpenHome(); yield return FxCapture.Frames(3); var seen = "";
+                p.Record(fight, true, stars, 12, false); if (slug != "") Assert.AreEqual(app.Journey.starSteps.Find(s => s.hero == slug).stars, p.Stars, "at the step itself"); app.OpenHome(); yield return FxCapture.Frames(3); var seen = "";
                 for (int n = 0; n < 4 && app.JoinPage.Visible; n++) { seen += app.JoinPage.Hero + " "; if (app.JoinPage.Hero == slug) FxCapture.Shot("journey-21-" + slug); ChapterFlow.Press(app, "JoinAdd"); yield return FxCapture.Frames(3); }
+                if (slug == "") { StringAssert.DoesNotContain("linnea", seen, "55 stars are one too few"); continue; }
                 StringAssert.Contains(slug, seen); Assert.IsTrue(app.ChapterPage.Visible); Ownership.Find(slug, out int c, out int pick); Assert.AreEqual(pick, p.Team[c], slug);
             }
             Assert.IsNull(p.NextStep); app.PlayChapter(19); yield return FxCapture.Frames(3); app.StartFightNow(); yield return FxCapture.Frames(5); CollectionAssert.IsSubsetOf(new[] { "Halda Fathombell", "Linnea Firstbloom" }, app.Host.Game.team.Select(h => h.Name).ToArray());
+        }
+
+        /// <summary>The first launch of this version through the app itself. A device that has played before: a save written the way the version
+        /// before the journey wrote it, with stars, a best, a feat and a team. A new device: nothing saved.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator TheTwoStarts([Values] bool old)
+        {
+            SettingsStore.ClearSavedPlayerSettings(); var tutorial = TutorialGate.Snapshot(); TutorialGate.ResetFirstRun();
+            try
+            {
+                if (old)
+                {
+                    TutorialGate.Done = true; PlayerPrefs.SetString(SettingsStore.PrefLab, "{\"elements\":true,\"combo\":true,\"chapter\":true,\"defaults\":3}"); PlayerPrefs.SetString(SettingsStore.PrefTeam, "[2,1,2,1,2]"); PlayerPrefs.SetString(SettingsStore.PrefBoss, "\"3\"");
+                    PlayerPrefs.SetString(SettingsStore.PrefBest, "{\"b3|21212\":{\"score\":1234,\"stars\":2,\"moves\":31,\"hit\":456,\"chain\":5}}"); PlayerPrefs.SetString(SettingsStore.PrefFeats, "{\"" + Data.Heroes[0][1].Name + "\":true}");
+                    PlayerPrefs.SetString(ChapterProgress.Pref, "{\"fights\":{\"matches\":{\"stars\":3,\"moves\":14,\"easier\":false,\"losses\":0,\"tries\":2},\"blasts\":{\"stars\":2,\"moves\":19,\"easier\":false,\"losses\":0,\"tries\":1}},\"shown\":[\"teach.matches\"],\"team\":[1,1,1,1,1]}");
+                }
+                JourneyStart.ForceInTests = true; yield return FxCapture.Load(); HeroesApp app = null; for (int i = 0; i < 60 && app == null; i++) { app = Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
+                app.Init(); yield return FxCapture.Frames(4); var p = app.Progress; Assert.IsTrue(app.ChapterPage.Visible, "the journey is the first page"); FxCapture.Shot(old ? "journey-40-old-device" : "journey-41-new-device");
+                Assert.AreEqual(old, app.Store.GetBool(HeroesSettings.AllOpen)); Assert.AreEqual(old ? 5 : 0, p.Stars); Assert.AreEqual(old ? 2 : 0, p.Next); CollectionAssert.AreEqual(new int[5], p.Team, "the journey starts with the Commons on both");
+
+                app.OpenBossSelect(); yield return FxCapture.Frames(3); if (!old) FxCapture.Shot("journey-42-new-free-play"); for (int b = 0; b < Data.Bosses.Length; b++) Assert.AreEqual(old, app.BossOpen(b), Data.Bosses[b].Name);
+                for (int c = 0; c < 5; c++) for (int i = 0; i < Data.Offered(c); i++) { Assert.AreEqual(old || i == 0, app.Owns(c, i), Data.Heroes[c][i].Name); Assert.AreEqual(i == 0, p.Owned.Has(c, i), "not won: " + Data.Heroes[c][i].Name); }
+                var disk = new SettingsStore(HeroesSettings.I).Load(); var best = disk.GetBest("b3|21212"); Assert.AreEqual(old, best != null);
+                if (old)
+                {
+                    Assert.AreEqual(1234, best.Score); Assert.AreEqual(2, best.Stars); Assert.AreEqual(31, best.Moves); Assert.AreEqual(456, best.Hit); Assert.AreEqual(5, best.Chain); Assert.IsTrue(disk.HasFeat(Data.Heroes[0][1].Name));
+                    CollectionAssert.AreEqual(new[] { 2, 1, 2, 1, 2 }, app.PickTeam); CollectionAssert.AreEqual(new[] { 2, 1, 2, 1, 2 }, disk.Team.Select(t => t.Pick)); CollectionAssert.AreEqual(new[] { 3 }, disk.Bosses); Assert.AreEqual(14, p.Of(0).Moves); Assert.IsTrue(p.HasShown("teach.matches"));
+                }
+                else CollectionAssert.AreEqual(new int[5], app.PickTeam);
+            }
+            finally { JourneyStart.ForceInTests = false; TutorialGate.Restore(tutorial); }
         }
 
         /// <summary>The entrance as it moves, a picture every few frames.</summary>

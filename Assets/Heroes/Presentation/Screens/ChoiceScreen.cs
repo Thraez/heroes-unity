@@ -70,8 +70,8 @@ namespace Heroes.Presentation
             UiParts.Fitted(body, First(h), c.cardNameFont, k.white, true, TextAlignmentOptions.Left);
             var pill = UiParts.RowBox(body, "Pills", 8); UiParts.ElementPill(pill, col, Data.Cols[col].Name);
             UiParts.Fitted(body, UiKit.Tint(h.Sp.Name, e), k.heroAbilityFont, k.white, true, TextAlignmentOptions.Left);
-            UiParts.Text(body, MenuText.Ability(h), k.smallFont, k.ink);
-            var power = Data.PiecePowerOf(h.Name); if (power != null) { UiParts.Fitted(body, UiKit.Tint("Gem: " + power.Name, e), k.heroAbilityFont, k.white, true, TextAlignmentOptions.Left); UiParts.Text(body, power.Text, k.smallFont, k.ink2); }
+            UiParts.Text(body, MenuText.Ability(h), c.choiceFont, k.ink);
+            var power = Data.PiecePowerOf(h.Name); if (power != null) { UiParts.Fitted(body, UiKit.Tint("Gem: " + power.Name, e), k.heroAbilityFont, k.white, true, TextAlignmentOptions.Left); UiParts.Text(body, power.Text, c.choiceFont, k.ink2); }
             return card;
         }
     }

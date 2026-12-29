@@ -521,7 +521,7 @@ namespace Heroes.Presentation
         public bool OnToTeam { get; private set; }
         /// <summary>The hero takes the place of their colour in the journey's team.</summary>
         public void AddToJourneyTeam(string slug) { if (!Ownership.Find(slug, out int c, out int i)) return; var t = Progress.Team; if (t[c] == i) return;
-            Seated = Data.Heroes[c][i].Name.Split(' ')[0] + " takes " + Data.Heroes[c][t[c]].Name.Split(' ')[0] + "'s place."; seatedColour = c; t[c] = i; Progress.Team = t; }
+            Seated = Data.Heroes[c][i].Name.Split(' ')[0] + " takes " + Data.Heroes[c][t[c]].Name.Split(' ')[0] + "'s place."; seatedColour = SeatedColour = c; t[c] = i; Progress.Team = t; }
         int seatedColour = -1;
         /// <summary>The two pages of a new hero, for tests.</summary>
         public JoinScreen JoinPage => joinPage;
@@ -547,6 +547,8 @@ namespace Heroes.Presentation
 
         /// <summary>"Sola takes Dawn's place.", for the team page of the next fight. Null: nobody new was seated since the last fight.</summary>
         public string Seated { get; private set; }
+        /// <summary>The colour that line is about.</summary>
+        public int SeatedColour { get; private set; }
 
         void OpenChapterTeam(int i, bool easier)
         {

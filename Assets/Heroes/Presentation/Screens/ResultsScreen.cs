@@ -17,7 +17,7 @@ namespace Heroes.Presentation
     public sealed class ResultsScreen : MenuScreen
     {
         TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
-        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; ChapterOutcome chapter; string copyText; Image bossArt;
+        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
@@ -95,6 +95,7 @@ namespace Heroes.Presentation
             best = UiParts.Fitted(Card, "", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
             launcher = UiParts.Fitted(Card, "Launcher fight: bests and feats are not saved", k.smallFont, k.ink3, false, TextAlignmentOptions.Center);
 
+            way = UiParts.RowBox(Card, "Way", 14, TextAnchor.MiddleCenter);
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
             primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
@@ -241,7 +242,7 @@ namespace Heroes.Presentation
             bool next = on && o.Won && (o.NextOpen || o.Last);
             again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : o.Last ? "See the journey" : "Next fight");
-            best.gameObject.SetActive(!on); if (!on) return;
+            way.gameObject.SetActive(on && o.Won && o.NextOpen); best.gameObject.SetActive(!on); if (!on) return;
             var f = fights[o.Index];
             bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
             dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
@@ -257,11 +258,25 @@ namespace Heroes.Presentation
             if (o.Won && o.NextOpen)
             {
                 if (o.EndsChapter) nextLine.text = UiKit.Tint("Chapter " + (app.Journey.ChapterOf(o.Index) + 1) + " is won!", k.gold) + " " + nextLine.text;
-                string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += "\n" + UiKit.Tint(who, k.gold);
+                FillStrip(o.Index); string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += "\n" + UiKit.Tint(who, k.gold);
             }
             string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
             if (came.Length > 0) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
         }
+
+        // The way on, as the path shows it: the won fight with a check, the next one lit, and who can be won there.
+        void FillStrip(int won)
+        {
+            var c = Tuning<ChapterTuning>.I; var fights = app.Journey.Fights; UiKit.Clear(way); var next = fights[won + 1];
+            UiPortrait Boss(ChapterFight f, float size) { var p = UiParts.Portrait(way, size); p.SetBoss(Data.Bosses[f.bosses[f.bosses.Length - 1].boss]); return p; }
+            var was = Boss(fights[won], c.stripFace.x); was.SetGreyed(true); was.ring.color = c.dotDone;
+            var check = UiKit.Img(was.rt, "Check", Color.white, UiParts.IconSprite(UiIcon.Check)); check.type = Image.Type.Simple; stripCheck = check.rectTransform; Place(stripCheck, new Vector2(0.86f, 0.14f), c.stripCheck);
+            for (int i = 0; i < c.stripDots; i++) { var d = UiKit.Img(way, "Dot", c.dotDone, UiKit.Rounded(c.dot.x * 0.5f)); UiKit.Le(d.gameObject, minW: c.dot.x, minH: c.dot.x, prefW: c.dot.x, prefH: c.dot.x, flexW: 0, flexH: 0); }
+            var to = Boss(next, c.stripFace.y); to.ring.color = next.hard ? c.hard : K.gold;
+            var glow = UiKit.Img(to.rt, "Glow", c.glow, Heroes.VFX.FxTex.Get(FxShape.Glow)); glow.type = Image.Type.Simple; Place(glow.rectTransform, new Vector2(0.5f, 0.5f), c.stripFace.y + c.glowReach); glow.transform.SetAsFirstSibling();
+            foreach (var slug in app.Progress.Brings(won + 1).Heroes) { Ownership.Find(slug, out int col, out int pick); UiParts.Portrait(way, c.stripFace.z).SetHero(col, pick); }
+        }
+        static void Place(RectTransform r, Vector2 at, float size) { r.anchorMin = r.anchorMax = at; r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(size, size); }
 
         void Met(int i, bool yes) { ruleIcons[i].sprite = UiParts.IconSprite(yes ? UiIcon.Check : UiIcon.Cross); }
 
@@ -312,6 +327,8 @@ namespace Heroes.Presentation
             LayoutRebuilder.ForceRebuildLayoutImmediate(Card);
         }
 
+        static float StampFrom { get { var k = Tuning<UiKitTuning>.I; return k.starFirst + 2 * k.starStep + k.starPopTime; } }
+
         void Tick(float dt)
         {
             var k = Tuning<UiKitTuning>.I;
@@ -320,6 +337,7 @@ namespace Heroes.Presentation
             // one star sound as each won star appears (only the animated count-up gets here, so a held screen stays quiet)
             for (int i = 0; i < starsWon; i++) { float at = k.starFirst + i * k.starStep; if (before < at && t >= at) Heroes.Presentation.Audio.HeroesAudio.Star(i); }
             float end = Mathf.Max(k.countDelay + k.countTime + k.scorePunchTime, k.starFirst + 2 * k.starStep + Mathf.Max(k.starPopTime, k.starRayTime));
+            end = Mathf.Max(end, StampFrom + Tuning<ChapterTuning>.I.stripStamp.x);
             end = Mathf.Max(end, ChainFrom + K.resChainTime + K.resStampTime, K.resEmberTime.x + K.resEmberTime.y);
             if (t > end) { t = 1e6f; Apply(); ticker.enabled = false; }
         }
@@ -328,6 +346,10 @@ namespace Heroes.Presentation
         void Apply()
         {
             var k = Tuning<UiKitTuning>.I; bool reduced = MenuMotion.Reduced;
+            if (stripCheck != null)
+            {
+                var c = Tuning<ChapterTuning>.I; float s = Mathf.Clamp01((t - StampFrom) / Mathf.Max(0.01f, c.stripStamp.x)), z = s <= 0 ? 0 : reduced ? 1 : Mathf.Lerp(c.stripStamp.y, 1, Ease.OutCubic(s)); stripCheck.localScale = new Vector3(z, z, 1);
+            }
             for (int i = 0; i < 3; i++)
             {
                 bool won = i < starsWon;

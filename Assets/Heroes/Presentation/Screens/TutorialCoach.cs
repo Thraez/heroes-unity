@@ -561,10 +561,13 @@ namespace Heroes.Presentation
                 case "bosspiece":   // the line says "match beside it": true for these three, and one match is enough for the first two
                     foreach (var kind in new[] { "ember", "spike", "shell" }) for (int j = 0; j < g.piece.Length; j++) if (g.piece[j] != null && g.piece[j].K == kind) return Part(FightPart.Cell, j);
                     return null;
-                case "bars":   // the two fullest, once both could be filled on one move
+                case "bars":   // two neighbours whose bars could both be filled on one move, so the ring holds only those two; else the two fullest, once they are nearly there
                     {
+                        Hero l = null, r = null; foreach (var h in Rules.Living(g)) foreach (var o in Rules.Living(g))
+                            if (o.Slot == h.Slot + 1 && (l == null || System.Math.Min(Share(h), Share(o)) > System.Math.Min(Share(l), Share(r)))) { l = h; r = o; }
+                        if (l != null && System.Math.Min(Share(l), Share(r)) >= C.teachBars) { var p = HeroPart(l.Slot); var q = HeroPart(r.Slot); if (p != null && q != null) return TutorialOverlay.Union(p.Value, q.Value); }
                         Hero a = null, b = null; foreach (var h in Rules.Living(g)) if (a == null || Share(h) > Share(a)) { b = a; a = h; } else if (b == null || Share(h) > Share(b)) b = h;
-                        if (b == null || Share(b) < C.teachBars) return null;
+                        if (b == null || Share(b) < (1 + C.teachBars) / 2) return null;
                         var x = HeroPart(a.Slot); var y = HeroPart(b.Slot); return x == null || y == null ? null : (Rect?)TutorialOverlay.Union(x.Value, y.Value);
                     }
                 case "hurt":

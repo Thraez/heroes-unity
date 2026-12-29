@@ -177,7 +177,7 @@ namespace Heroes.Presentation
             for (int c = 0; c < tabs.Length; c++) ShowTab(c, free);
             lead.text = !free ? "<b>" + UiKit.Tint(Data.Cols[open].Name + " gems", UiParts.Element(open)) + "</b> power this hero. " + PickLine(open)
                 : !string.IsNullOrEmpty(app.FreeNote) ? UiKit.Tint(app.FreeNote, k.gold) : "Tap a hero to put it in slot " + (app.FreeCur + 1) + ", the one with the outer ring.";
-            if (app.ChapterPickFor != null && app.Seated != null) lead.text = "<b>" + UiKit.Tint(app.Seated, k.gold) + "</b> " + lead.text;
+            if (app.ChapterPickFor != null && app.Seated != null && open == app.SeatedColour) lead.text = "<b>" + UiKit.Tint(app.Seated, k.gold) + "</b> " + lead.text;
             ShowStrip(free);
 
             var chosen = Store.Contracts(); contractRows.Refresh();

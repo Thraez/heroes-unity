@@ -94,14 +94,15 @@ namespace Heroes.Presentation
             var k = K; var d = Data.Bosses[i]; var art = HeroArtLibrary.BossArt(d.Name);
             var card = UiParts.Card(list, "Boss" + i, k.bossCardHeight, app.BossOpen(i) ? () => Pick(BossSet.Toggle(picked, i)) : (System.Action)null);
             var picture = art == null ? null : art.splash != null ? art.splash : art.bg;
-            UiParts.CardPicture(card, picture, k.bossCardPicture, i < k.bossCardFocus.Length ? k.bossCardFocus[i] : 0.28f);
+            var scene = UiParts.CardPicture(card, picture, k.bossCardPicture, i < k.bossCardFocus.Length ? k.bossCardFocus[i] : 0.28f);
             card.SetEdge(UiParts.Element(d.El)); card.SetSelected(chosen, k.gold);
             var body = Body(card, k.bossCardTextWidth);
             UiParts.ElementPill(UiParts.RowBox(body, "Pills"), d.El, Data.Cols[d.El].Name + " boss", elements ? "weak to " + MenuText.Weak(d) : null);
             Words(body, d.Name, MenuText.BossHard(d));
             if (app.BossOpen(i)) { BestLine(card, Store.BestForBoss(i)); Mark(card, chosen); return; }
             // not beaten in the journey yet: the card stays, darkened, and says where the boss is met
-            card.content.gameObject.AddComponent<CanvasGroup>().alpha = k.lockedCard;
+            // (the picture is tinted, not made see-through: its fade to the card would show a hard edge)
+            if (scene != null) scene.color = k.lockedPicture; body.gameObject.AddComponent<CanvasGroup>().alpha = k.lockedCard;
             var f = app.Progress.Journey.Fights.Find(x => System.Array.Exists(x.bosses, b => b.boss == i));
             var row = UiParts.RowBox(card.content, "Locked", 0, TextAnchor.MiddleLeft); UiParts.Place(row, Vector2.zero, new Vector2(k.bossCardPad, 20)); row.sizeDelta = new Vector2(620, k.miniStar + 4);
             UiParts.Text(row, f == null ? "Not in the journey yet" : "Win " + f.name + " in the journey", k.bodyFont, k.gold, true, oneLine: true);

@@ -116,6 +116,13 @@ namespace Heroes.Presentation
             return new Vector2(-c.swing * Mathf.Cos(i * c.turn * 2 * Mathf.PI * 0.5f + 0.3f), -c.pathEnds - i * step);
         }
 
+        // The dots leave a fight under its words or arrive over them where the path turns to that side: the words make room.
+        float WordsOff(int i, int n, bool right)
+        {
+            float x = Spot(i, n).x, near = C.face * 0.7f; bool Side(int j) => j >= 0 && j < n && (right ? Spot(j, n).x - x : x - Spot(j, n).x) > near;
+            return Side(i + 1) == Side(i - 1) ? 0 : Side(i + 1) ? C.wordsOff.x : -C.wordsOff.y;
+        }
+
         void DrawPath(ChapterData data)
         {
             var c = C; int n = data.fights.Count, from = J.Start(chapter), next = P.Next; UiKit.Clear(path); stops.Clear();
@@ -170,7 +177,7 @@ namespace Heroes.Presentation
 
             // the words stand on the side the path leaves free
             bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); w.anchoredPosition = new Vector2(right ? c.words.y : -c.words.y, 0);
+            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); w.anchoredPosition = new Vector2(right ? c.words.y : -c.words.y, WordsOff(i - J.Start(chapter), J.chapters[chapter].fights.Count, right));
             var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
             var line = UiParts.Text(w, f.name, c.nameFont, isNext ? k.gold : open ? k.white : k.ink2, true, right ? TextAlignmentOptions.Left : TextAlignmentOptions.Right, true); UiKit.Le(line.gameObject, flexW: 1);
             if (open || f.hard)
@@ -199,8 +206,10 @@ namespace Heroes.Presentation
             UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
             name.text = J.Number(picked) + ". " + f.name;
             UiKit.Clear(pills); if (f.hard) HardPill(pills);
-            foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
-            if (f.freeTeam) UiParts.Pill(pills, "Your team", k.ink2);
+            // a long row of bosses is named by its pictures: their names would not fit beside them
+            if (f.bosses.Length > 2) UiParts.Pill(pills, f.bosses.Length + " bosses", k.ink2);
+            else foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
+            if (f.freeTeam && f.bosses.Length <= 2) UiParts.Pill(pills, "Your team", k.ink2);
             var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
             rules.text = "Stars: win, no hero down, " + f.starMoves + " moves or fewer.";
@@ -209,7 +218,7 @@ namespace Heroes.Presentation
             bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);
             foreach (var h in who) Face(joinFaces, h, c.joinCardFace, true);
             joinLine.text = here ? Names(who, "") + " joined you here." : WhoLine(b0);
-            fight.Interactable = open; fight.SetLabel(f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : open ? "Fight" : "Locked");
+            fight.Interactable = open; fight.SetLabel(!open ? "Locked" : f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : "Fight");
             bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
         }
 

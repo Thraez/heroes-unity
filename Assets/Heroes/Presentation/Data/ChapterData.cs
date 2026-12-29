@@ -171,7 +171,7 @@ namespace Heroes.Presentation
             on.Add("elements");
             Add("elements", "The Weak Spot", 20, "Every boss is weak to one colour. That colour hits it 50% harder.", "weak", "This boss is weak to Ember. Ember hits it 50% harder.", B(Colossus, 8000, 5.8));
             on.Add("break");
-            Add("daze", "Seeing Stars", 19, "Fill the daze meter and the boss stops to reel, open to harder hits.", "daze", "Abilities fill this meter. Full, it dazes the boss.", B(Swarm, 9000, 6));
+            Add("daze", "Seeing Stars", 19, "Fill the daze meter and the boss stops to reel, open to harder hits.", "daze", "Its weak colour and abilities fill this. Full, it dazes.", B(Swarm, 9000, 6));
             held.Remove("nochill");
             Add("chill", "First Frost", 21, "The Warden's chill freezes gems between its attacks.", "iced", "An iced gem cannot be swapped. It thaws in two moves.", B(Warden, 8000, 6.8));
             on.Add("teamup");
