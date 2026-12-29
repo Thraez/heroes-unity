@@ -1536,7 +1536,7 @@ namespace Heroes.Logic
                     {
                         G[j] = NextGem(g, c); S[j] = 0; I[j] = 0; P[j] = null; Q[j] = false; fall[j] = fresh;
                         if (H == null) continue;
-                        int s = PieceDue(g, c); H[j] = s; if (s >= 0) { G[j] = g.team[s].C; (came ??= new List<int>()).Add(j); }
+                        int s = PieceDueIn(g, c); H[j] = s; if (s >= 0) { G[j] = g.team[s].C; (came ??= new List<int>()).Add(j); }
                     }
                 }
             }

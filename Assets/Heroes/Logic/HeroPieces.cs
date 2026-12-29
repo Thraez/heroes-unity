@@ -550,10 +550,12 @@ namespace Heroes.Logic
         static bool ComeBack(Game g, int slot)
         {
             if (g.hpIn[slot] > 0) return false;   // it is on its way down
-            int c = g.team[slot].C; var cand = new List<int>();
-            for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && g.sg[j] == 0 && !g.prime[j] && g.hpc[j] < 0 && g.ice[j] == 0 && g.piece[j] == null && !BehindCurtain(g, j)) cand.Add(j);
+            int c = g.team[slot].C; var cand = new List<int>(); bool kept = CurtainsUp(g) && (g.boss.Behind >> slot & 1) != 0;   // Lab 'curtain': on the side of the curtain where the hero was
+            for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == c && g.sg[j] == 0 && !g.prime[j] && g.hpc[j] < 0 && g.ice[j] == 0 && g.piece[j] == null && BehindCurtain(g, j) == kept) cand.Add(j);
             // Pell's glow comes with her piece: she does not come back where her glow would line up Tide at rest (the board stays still; she waits for the next rest)
             if (cand.Count > 0 && PowerOf(g.team[slot])?.Key == "tidepool") { int all = cand.Count; cand.RemoveAll(j => { g.hpc[j] = slot; bool hit = FindGroups(g).Count > 0; g.hpc[j] = -1; return hit; }); if (cand.Count == 0 && all > 0) return false; }
+            // nothing of its colour behind the curtain: a plain gem there takes it, so the hero can still be brought out
+            for (int j = 0; kept && cand.Count == 0 && j < g.gems.Length; j++) if (BehindCurtain(g, j) && Paintable(g, j) && g.hpc[j] < 0 && !g.prime[j] && g.ice[j] == 0) { int was = g.gems[j]; g.gems[j] = c; if (FindGroups(g).Count == 0) cand.Add(j); else g.gems[j] = was; }
             if (cand.Count == 0) { g.hpIn[slot] = 1 + Pick(g, Math.Max(1, PieceWithin)); return false; }
             int at = cand[Pick(g, cand.Count)]; g.hpc[at] = slot; g.hpLow[slot] = at / Gemc == g.GR - 1; Ev(g, Hp("back").Add("j", at).Add("slot", slot).Add("fall", false));
             return true;
@@ -561,18 +563,23 @@ namespace Heroes.Logic
         // Gravity asks this for every new gem: the slot of the hero whose piece this gem is, or -1. Two pieces due at once come
         // one after the other; a downed hero's piece waits where its count stands, and so does the piece of a banned colour
         // (the owner, 18 Dec: a ban stops that colour falling, hero pieces too).
-        static int PieceDue(Game g, int col)
+        static int PieceDue(Game g)
         {
-            int due = -1; bool shut = BehindCurtain(g, col);
-            // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it; every other piece waits for an open column
-            if (shut) foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
+            int due = -1;
             foreach (int s in g.hpq)
             {
                 if (g.hpIn[s] <= 0 || g.team[s].Hp <= 0 || (g.ban != null && g.team[s].C == g.ban.C)) continue;
-                if (g.hpIn[s] > 1) g.hpIn[s]--; else if (due < 0 && !shut) due = s;
+                if (g.hpIn[s] > 1) g.hpIn[s]--; else if (due < 0) due = s;
             }
             if (due >= 0) { g.hpIn[due] = 0; g.hpq.Remove(due); }
             return due;
+        }
+        // Lab 'curtain': a hero matched behind a curtain falls straight back in behind it; every other piece waits for an open column.
+        static int PieceDueIn(Game g, int col)
+        {
+            if (!BehindCurtain(g, col)) return PieceDue(g);
+            foreach (int s in g.hpq) if ((g.boss.Behind >> s & 1) != 0 && g.team[s].Hp > 0) { g.hpIn[s] = 0; g.hpq.Remove(s); return s; }
+            return -1;
         }
     }
 }

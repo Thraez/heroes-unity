@@ -12,6 +12,7 @@ namespace Heroes.Presentation.Audio
         HeroHurt, ShieldBlock, HeroDown, Revive, Heal, BossBreak, BossDeath,
         Win, Loss, UiClick, UiBack, ScreenOpen, Star,
         WallRise, WallCrack, WallShatter, WallBurst,   // the Rime Warden's ice wall
+        CurtainDrop, CurtainTear, HeroOut,   // the Veil Tyrant's dark curtains
     }
 
     /// <summary>Music loops. None stops the music.</summary>
@@ -79,6 +80,7 @@ namespace Heroes.Presentation.Audio
                 case SoundId.TelegraphTick: case SoundId.BossHitLight: case SoundId.BossHitNormal: case SoundId.BossHitHeavy:
                 case SoundId.MegaWarning: case SoundId.MegaImpact: case SoundId.BossBreak: case SoundId.BossDeath:
                 case SoundId.WallRise: case SoundId.WallCrack: case SoundId.WallShatter: case SoundId.WallBurst: return SoundGroup.Boss;
+                case SoundId.CurtainDrop: case SoundId.CurtainTear: case SoundId.HeroOut: return SoundGroup.Boss;
                 case SoundId.HeroHurt: case SoundId.ShieldBlock: case SoundId.HeroDown: case SoundId.Revive: case SoundId.Heal: return SoundGroup.Hero;
                 case SoundId.UiClick: case SoundId.UiBack: case SoundId.ScreenOpen: return SoundGroup.Ui;
                 default: return SoundGroup.Result;
@@ -131,6 +133,9 @@ namespace Heroes.Presentation.Audio
                 case SoundId.WallCrack: return WallCrack(v, seed);
                 case SoundId.WallShatter: return WallShatter(seed);
                 case SoundId.WallBurst: return WallBurst(seed);
+                case SoundId.CurtainDrop: return CurtainDrop(seed);
+                case SoundId.CurtainTear: return CurtainTear(seed);
+                case SoundId.HeroOut: return HeroOut(seed);
             }
             return S.Finish(S.Buffer(0.05), 0.1);
         }
@@ -435,6 +440,32 @@ namespace Heroes.Presentation.Audio
         // ---------------- the ice wall ----------------
 
         /// <summary>Ice pushing up: a low groan that climbs, with creaks and a rush of crystals, and a small knock as it stands.</summary>
+        /// <summary>Heavy cloth drops: a rush of air, then the hem thumps down.</summary>
+        static float[] CurtainDrop(int seed)
+        {
+            var b = S.Buffer(0.8);
+            S.Noise(b, 0, 0.36, 0.5, S.Env.Swell(0.36), seed, 500, 1900, 140);
+            S.Sine(b, 0.30, 0.3, 105, 52, 0.7, S.Env.Ad(0.004, 0.08)); S.Noise(b, 0.30, 0.2, 0.3, S.Env.Ad(0.003, 0.05), seed + 1, 1100, 300, 90);
+            var o = S.Reverb(b, 0.6, 0.22, 2600); return S.Finish(o, 0.5, 0.01, 0.15);
+        }
+
+        /// <summary>The curtains tear: two long rips, one after the other, and the cloth falling.</summary>
+        static float[] CurtainTear(int seed)
+        {
+            var b = S.Buffer(1.2);
+            for (int i = 0; i < 2; i++) { S.Noise(b, 0.12 * i, 0.38, 0.5, S.Env.Swell(0.38), seed + i, 1400, 6800, 900); S.Crackle(b, 0.12 * i, 0.4, 0.6, 130, seed + 5 + i, 5200); }
+            S.Sine(b, 0.42, 0.4, 130, 46, 0.6, S.Env.Ad(0.003, 0.1)); S.Noise(b, 0.42, 0.4, 0.3, S.Env.Ad(0.004, 0.1), seed + 9, 1500, 300, 90);
+            var o = S.Reverb(b, 0.7, 0.24, 5000); return S.Finish(o, 0.65, 0.002, 0.2);
+        }
+
+        /// <summary>A hero comes out into the light: a flick of cloth and two rising notes.</summary>
+        static float[] HeroOut(int seed)
+        {
+            var b = S.Buffer(0.7); S.Noise(b, 0, 0.14, 0.35, S.Env.Swell(0.14), seed, 900, 4200, 300);
+            S.Tri(b, 0.05, 0.25, G5, G5, 0.35, S.Env.Ad(0.004, 0.10)); S.Tri(b, 0.13, 0.4, C6, C6, 0.4, S.Env.Ad(0.004, 0.16)); S.Sine(b, 0.13, 0.4, E6, E6, 0.14, S.Env.Ad(0.004, 0.18));
+            var o = S.Reverb(b, 0.6, 0.2, 6500); return S.Finish(o, 0.5, 0.002, 0.15);
+        }
+
         static float[] WallRise(int seed)
         {
             var b = S.Buffer(0.9);

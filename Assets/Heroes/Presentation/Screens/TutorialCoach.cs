@@ -552,6 +552,12 @@ namespace Heroes.Presentation
                         var l = new List<int>(); for (int j = 0; j < g.gems.Length; j++) foreach (int o in new[] { j + 1, j + 5 }) if (o < g.gems.Length && Rules.Across(g.boss.Wall, j, o)) { l.Add(j); l.Add(o); }
                         return Cells(l);
                     }
+                case "curtain":
+                    {
+                        if (!Rules.CurtainsUp(g)) return null;
+                        var l = new List<int>(); for (int j = 0; j < g.gems.Length; j++) if (Rules.HeroAt(g, j) >= 0 && Rules.BehindCurtain(g, j)) l.Add(j);
+                        return l.Count > 0 ? Cells(l) : null;
+                    }
                 case "weak": return g.lab.elements && g.boss != null ? Part(FightPart.BossElement, 0) : null;
                 case "daze": return g.lab.@break && g.boss != null && g.boss.Brk > 0 ? Part(FightPart.BreakBar, 0) : null;   // once a cast put something in it
                 case "next": return g.boss != null ? Part(FightPart.BossLine, 0) : null;
@@ -611,6 +617,7 @@ namespace Heroes.Presentation
                 case "special": return TutorialTuning.Now(k.hintSpecial);
                 case "mega": return SettingsStore.I.GetBool("counter") ? "Mega soon! Clear the marked squares to stop it." : TutorialTuning.Now(k.hintMega);
                 case "icewall": return "Mega soon! Swap gems across the ice to break it.";   // Lab 'icewall'
+                case "curtain": return "Mega soon! Swap your heroes sideways, out of the dark.";   // Lab 'curtain'
                 case "down": return TutorialTuning.Now(k.hintDown);
                 case "break": return TutorialTuning.Now(k.hintBreak);
                 case "blocked": return TutorialTuning.Now(k.hintBlocked);
@@ -636,7 +643,7 @@ namespace Heroes.Presentation
 
         void TickHints(Game g, float dt)
         {
-            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint(Rules.WallOn(g.lab, g.boss.D) ? "icewall" : "mega"); }
+            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint(Rules.WallOn(g.lab, g.boss.D) ? "icewall" : Rules.CurtainOn(g.lab, g.boss.D) ? "curtain" : "mega"); }
             if (hintLine != null)
             {
                 hintT -= dt;

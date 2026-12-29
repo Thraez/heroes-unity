@@ -125,6 +125,8 @@ namespace Heroes.VFX
             { "flip-orb", new FlipSheet(4, 4, 16, 20, true, 0) },                  // 180 x 128 cells: a ball of energy with two rings (not played yet)
             { "flip-fathom-deep", new FlipSheet(4, 2, 8, 11, true, 0) }, { "flip-fathom-rise", new FlipSheet(4, 3, 12, 17, false, 6, true) }, { "flip-fang", new FlipSheet(2, 4, 8, 14, true, 0, true) },   // Halda: black water 240 x 100, the deep under the boss 160 x 232, her eel 512 x 80 (6 frames swim, 2 with its jaw open)
             // a piece of the Rime Warden's ice wall, 208 x 128: it grows to frame 7, then loses a layer on 8 to 14, 15 to 21 and 22 to 29 (Boss/IceWall.cs steps through it)
+            // a dark curtain of the Veil Tyrant, 144 x 672: it falls open on 0 to 7, sways on 8 to 15 and tears down on 16 to 23 (Boss/DarkCurtain.cs steps through it)
+            { "flip-dark-curtain", new FlipSheet(12, 2, 24, 14, false, 7, true) },
             { "flip-ice-wall", new FlipSheet(5, 6, 30, 20, false, 7) },
             // Lab 'fuselink': two special gems fused, simulated in Blender (Tools/flipbooks/fuse_sim.py, fuse_pack.py), played by FusionFx
             { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right

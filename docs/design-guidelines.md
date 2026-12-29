@@ -169,6 +169,7 @@ No new mechanics until these are played and the next section has its answers.
 | Casts read the board | Vessa hits harder for each blast on the board, Thorne shields more the lower his piece sits. Mirel stays out: her heal already counts Tide gems. | Heroes | You held back a blast, or moved a piece, for a cast |
 | Hero and blast combos | A hero piece caught in a blast or prism does something extra of its own. | Heroes, chain | You aimed a blast at a hero on purpose |
 | Colossus roots | The Hollow Colossus raises its arm and roots creep over the board. Clear them all and the arm drops. Replaces its spikes. | Boss | You changed your plan because of the roots |
+| Dark curtains | The Veil Tyrant hides. While he charges, two curtains fall over two columns and hide two or three heroes. Swap each one out sideways and he is dazed. Each hero still in the dark is hit and silenced. Replaces his pieces. | Boss, heroes | You looked for a match that also brings a hero out, and did not feel you were only fetching |
 | Boss breaks at half health | One big break at half health, and the damage stays visible. | Boss, juice | You noticed it without being told |
 | Loudness ladder | Puts every effect on the ladder above. | Juice | Big moments felt bigger, and nothing felt dead |
 | Leftover specials go off | After the last boss falls, the blasts and prisms still on the board go off one by one. Looks and sound only. | Juice, the player did it | You felt the finish was yours, and did not look for more damage |
