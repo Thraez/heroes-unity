@@ -66,7 +66,7 @@ namespace Heroes.Presentation
         // ---- typed access ----
 
         // The player version answers with the default for every setting it does not offer (PlayerVersion). What a test build saved
-        // stays in memory and on the phone as it was: Save writes the Saved values, so going back to a test build finds them again.
+        // stays in memory and on the phone as it was: Save writes the Saved values, so going back to a test build finds them again (not a Free picks team: the first Free play fight saves the new team).
         public bool GetBool(string key) => Fixed(key) ? Defaults.DefaultBool(key) : SavedBool(key);
         public int GetInt(string key) => Fixed(key) ? Defaults.DefaultInt(key) : SavedInt(key);
         public string GetString(string key) => Fixed(key) ? Defaults.DefaultString(key) : SavedString(key);

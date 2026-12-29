@@ -21,7 +21,7 @@ namespace Heroes.Tests.PlayMode
         {
             SettingsStore.ClearSavedPlayerSettings(); PlayerVersion.ForceInTests = false;
             // what a tester left on this phone
-            var s = SettingsStore.I; foreach (var k in new[] { HeroesSettings.AllOpen, HeroesSettings.TestButtons, "freepick", "rallyless" }) s.SetBool(k, true); s.SetBool(HeroesSettings.Chapter, false); s.SetInt(HeroesSettings.Level, 50); s.SetString(HeroesSettings.AbilityKey("Thorne Mossback"), "livingwall"); s.SetString(HeroesSettings.Mode, "timed");
+            var s = SettingsStore.I; foreach (var k in new[] { HeroesSettings.AllOpen, HeroesSettings.TestButtons, "freepick", "rallyless" }) s.SetBool(k, true); s.SetBool(HeroesSettings.Chapter, false); s.SetInt(HeroesSettings.Level, 50); s.SetString(HeroesSettings.AbilityKey("Thorne Mossback"), "livingwall"); s.SetString(HeroesSettings.Mode, "timed"); s.Team = Enumerable.Range(0, 5).Select(n => TeamPick.Pair(0, n % 4)).ToArray();   // Free picks: five of one colour
             PlayerVersion.ForceInTests = true; yield return FxCapture.Load();
             HeroesApp app = null; for (int i = 0; i < 60 && app == null; i++) { app = Object.FindFirstObjectByType<HeroesApp>(); yield return null; }
             app.Init(); yield return FxCapture.Frames(3); app.OpenHome(); yield return FxCapture.Frames(4); got(app);
@@ -48,9 +48,9 @@ namespace Heroes.Tests.PlayMode
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator SavedLabSwitchesChangeNothing()
         {
-            HeroesApp app = null; yield return Open(a => app = a); Assert.IsFalse(app.AllOpen); Assert.IsFalse(app.FreePickOn); ChapterShots.Win(app, 7); app.ChooseBoss("0"); yield return FxCapture.Frames(4); FxCapture.Shot("player-03-team");
+            HeroesApp app = null; yield return Open(a => app = a); Assert.IsFalse(app.AllOpen); Assert.IsFalse(app.FreePickOn); ChapterShots.Win(app, 7); app.ChooseBoss("0"); yield return FxCapture.Frames(4); FxCapture.Shot("player-03-team"); app.OpenBossPreview(0); yield return FxCapture.Frames(3); app.CloseBossInfo();
             app.StartFightNow(); yield return FxCapture.Frames(6); var g = app.Host.Game; Assert.IsTrue(app.MidFight); Assert.AreEqual(1, g.level); Assert.AreEqual("moves", g.mode); Assert.IsFalse(g.lab.freepick); Assert.IsFalse(g.lab.rallyless);
-            foreach (var h in g.team) Assert.AreEqual(Data.Heroes[h.C][h.Pick].Sp.Kind, h.Sp.Kind);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, g.team.Select(h => h.C).OrderBy(c => c).ToArray(), "one hero of each colour"); foreach (var h in g.team) Assert.AreEqual(Data.Heroes[h.C][h.Pick].Sp.Kind, h.Sp.Kind);
         }
     }
 }
