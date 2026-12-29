@@ -183,8 +183,8 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(bossSel.gameObject.activeSelf); Assert.IsFalse(team.gameObject.activeSelf);
             Assert.IsNotNull(EventSystem.current, "HeroesApp did not build an EventSystem");
 
-            // The first button inside the boss list is the first boss.
-            var first = bossSel.GetComponentInChildren<Button>(false);
+            // The first boss; the card of today's fight stands above the list.
+            var first = System.Array.Find(bossSel.GetComponentsInChildren<Button>(false), b => b.name == "Boss0");
             Assert.IsNotNull(first, "no button on the boss select screen");
             // It starts on the first three; a tap takes the first one out, and the gold button goes on with the two left.
             Click(first.gameObject);
