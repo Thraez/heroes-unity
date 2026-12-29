@@ -618,7 +618,7 @@ namespace Heroes.Presentation
         public void ResetFight()
         {
             Cine.Abort();
-            Abilities.BarkPlates.Clear(); Abilities.OrrinShield.Clear();
+            Abilities.BarkPlates.Clear(); Abilities.OrrinShield.Clear(); Abilities.ShortFuse.Clear();
             Abilities.ShatterSig.Clear();   // a Banish cut short lets go of its thread and shells
             Cine.ResetHold();
             Fuse.Reset();
