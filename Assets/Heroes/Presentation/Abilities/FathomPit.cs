@@ -17,7 +17,7 @@ namespace Heroes.Presentation.Abilities
         sealed class Stone { public int cell; public RectTransform slab, gem; public CanvasGroup slabA, gemA; public Image light, streak; public bool tide, stays; public float at, turn; public Vector2 home; }
         readonly List<Stone> stones = new List<Stone>(); readonly List<(RectTransform rt, int j)> fresh = new List<(RectTransform, int)>();
         FxItem item; CanvasGroup all; ShieldMesh water; Image lip; HeroesFx fx; BoardFx board; Vector2 mid, size; bool calm, full; int shutFrames;
-        float age, giveAt = -1, shutAt = -1, crackAt = -1, drag = 0.4f, hush; bool slammed; Image core; int down, tides;
+        float age, giveAt = -1, shutAt = -1, crackAt = -1, drag = 0.4f, hush; bool slammed; Image core; int down, tides, rim;
         static readonly Color Back = new Color(0.055f, 0.058f, 0.105f);   // the board between its cells
         public bool Alive => item != null && item.Alive;
 
@@ -39,6 +39,7 @@ namespace Heroes.Presentation.Abilities
             }
             // what the deep has swallowed glows in the middle of the hole, a step brighter with each Tide gem
             p.core = KindsBKit.Child(root, FxShape.Glow, p.mid, new Vector2(420, 210), Color.clear, FxMat.Add(1f));
+            p.rim = root.childCount - 1;   // under the glow, over the stones
             var edge = FxArt.Pick("fathom-lip");
             if (edge != null) { p.lip = KindsBKit.Child(root, null, new Vector2(p.mid.x, p.mid.y + p.size.y / 2 - 26), new Vector2(p.size.x, 74), Color.clear, FxMat.Alpha()); p.lip.sprite = edge; }
             foreach (var st in p.stones)
@@ -92,9 +93,10 @@ namespace Heroes.Presentation.Abilities
         {
             slammed = true; if (calm) return;
             var S = FxStage.I; S.Shake(full ? 4 : 3, Vector2.down); Vector2 foot = mid - new Vector2(0, size.y * 0.46f); float k = tides / 10f;
+            // it rises along the edge of the hole, over the stones and under the gems, so the Tide gems are seen going round inside it;
             // it stands only as high as the row above and is gone in half a second, so the gems over the hole stay readable
-            var crown = Fx.Flip(FxLayer.Impact, FathomDrop.Crown, foot, size.x * 1.12f, ElementFx.Life(0.56f), Color.white, 0, 1, 0, true, (it, g, p) => it.rt.localScale = new Vector3(1, Mathf.Lerp(0.72f, 0.92f, k), 1));
-            if (crown != null) crown.rt.pivot = new Vector2(0.5f, 0.1f);
+            var crown = Fx.Flip(FxLayer.Impact, FathomDrop.Crown, foot, size.x * 1.55f, ElementFx.Life(0.56f), Color.white, 0, 1, 0, true, (it, g, p) => it.rt.localScale = new Vector3(1, Mathf.Lerp(0.55f, 0.68f, k), 1));
+            if (crown != null) { crown.rt.pivot = new Vector2(0.5f, 0.12f); crown.rt.SetParent(item.rt, false); crown.rt.SetSiblingIndex(rim); }
             var rock = new FxBurst { count = ElementFx.Bits(16), lifeMin = 0.4f, lifeMax = 0.75f, speedMin = 420, speedMax = 980, sizeMin = 18, sizeMax = 52, angle = 90, arc = 110, radius = 260, gravity = 2600, spin = 420, additive = false, real = true }.Cols(new Color(0.5f, 0.58f, 0.7f), new Color(0.24f, 0.29f, 0.4f)).Art("fx-dust", 1f);
             Fx.Emit(FxLayer.Impact, mid, rock);
             var drops = new FxBurst { count = ElementFx.Bits(20 + 2 * tides), lifeMin = 0.4f, lifeMax = 0.75f, speedMin = 500, speedMax = 1250, sizeMin = 14, sizeMax = 40, angle = 90, arc = 90, radius = 320, gravity = 2800, upright = true, additive = false, real = true }.Cols(new Color(0.85f, 0.98f, 1f), new Color(0.3f, 0.6f, 0.72f)).Art("tide-drop", 1f);

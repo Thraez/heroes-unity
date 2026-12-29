@@ -58,6 +58,9 @@ The other ids go through `Play(SoundId.X)`:
 | `Heal` | A heal lands. |
 | `BossBreak` | The boss is broken (BROKEN stamp). |
 | `BossDeath` | A boss dies. |
+| `FathomBreak`, `FathomRise`, `FangBite` | Halda: the floor slams into the deep, the column hits the boss (a bit louder with each Tide gem), her eel bites. |
+| `BloomBurst`, `BudOpen`, `PetalShield` | Linnea: the knot of petals bursts on the boss, one flower opens (a bud, a bloomed match, a sprouted seed), a flower stands in front of a hero. |
+| `IronClap`, `FuseTick`, `FuseBurn`, `PowderBlast` | Tamsin: the bomb claps on, one more attack is counted into it, a Short Fuse burns down, the bomb goes off (louder and lower with the hit). |
 | `Win`, `Loss` | The fight is won or lost (before the results screen). |
 
 ## How it behaves

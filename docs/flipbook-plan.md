@@ -396,12 +396,13 @@ Scripts in `Tools/flipbooks/blender/` (the ink in `Tools/flipbooks/ink.py`), raw
 | `briar-snap` | 224 px, 16 frames | 0.49 | Thorns shut round a gem or the boss and burst; Graft too |
 | `ink-burst` | 224 px, 16 frames, grey | 0.49 | Quill, Reread and Ditto: ink breaks on the boss, the tint is the copied hero's colour |
 | `ink-rise` | 128 x 160, 12 frames, grey | 0.15 | Ink wells up at a hero's feet for a copied heal or shield |
-| `bomb` | 160 x 192, 16 parts | 0.30 | Tamsin, first pass: the charge and its fuse (`BombProp`) |
+| `bomb` | 160 x 192, 16 parts | 0.30 | Tamsin: the charge and its fuse (`BombProp`) |
 | `powder` | 232 px, 10 frames | 0.33 | Tamsin, first pass: the powder blast |
-| `fathom-deep` | 240 x 100, a loop of 8 | 0.12 | Halda, first pass: black water in the broken floor |
-| `fathom-rise` | 160 x 232, 12 frames | 0.27 | Halda, first pass: the deep comes up under the boss |
+| `fathom-deep` | 240 x 100, a loop of 8 | 0.12 | Halda: black water in the broken floor |
+| `fathom-rise` | 232 x 336, 12 frames | 0.57 | Halda: the deep comes up under the boss, pale foam on its top (`FathomDrop`) |
+| `fathom-crown` | 384 x 208, 12 frames | 0.59 | Halda: the splash out of the hole when the floor drops in (`FathomPit`) |
 | `fang` | 512 x 80, 8 frames | 0.20 | Halda, first pass: her eel |
-| `spring-bloom` | 136 px, 20 frames | 0.23 | Linnea, first pass: a flower opens |
+| `spring-bloom` | 136 px, 20 frames | 0.23 | Linnea: a flower opens, and one stands for each match that will still bloom |
 | `spring-burst` | 184 px, 12 frames | 0.25 | Linnea, first pass: petals burst on the boss |
 | `spring-twig` | 200 x 56, 8 frames | 0.05 | Linnea, first pass: the twig round the board |
 | `seedpod` | 144 x 96, 8 frames | 0.07 | Linnea's piece Seedpod |

@@ -90,7 +90,7 @@ def pack(out=OUT):
         soft = np.asarray(im.getchannel("A").filter(ImageFilter.GaussianBlur(3.5))).astype("f4") / 255
         rim = np.clip((0.9 - soft) / 0.4, 0, 1) * al; rgb = a[..., :3] * (1 - rim[..., None] * 0.5) + np.array([0.5, 0.85, 0.86]) * rim[..., None] * 0.5
         # the foot melts into the black water, and nothing ends in a cut at the sides
-        y = np.linspace(0, 1, im.height)[:, None]; k = 1 - np.clip((y - 0.80) / 0.16, 0, 1); x = np.abs(np.linspace(-1, 1, im.width))[None, :]
+        y = np.linspace(0, 1, im.height)[:, None]; k = 1 - np.clip((y - 0.62 - 0.12 * (1 - i / 11)) / 0.24, 0, 1); x = np.abs(np.linspace(-1, 1, im.width))[None, :]
         al = al * k * k * (3 - 2 * k) * np.clip((1 - x) / 0.06, 0, 1) * np.clip(y / 0.06, 0, 1) * FADE[i]
         pm = np.dstack([rgb * al[..., None], al]).reshape(H, 3, W, 3, 4).mean((1, 3)); al2 = pm[..., 3:]; c = np.where(al2 > 0.003, pm[..., :3] / np.maximum(al2, 0.003), 0.1)
         sheet.paste(Image.fromarray((np.clip(np.dstack([c, al2]), 0, 1) * 255 + 0.5).astype("u1"), "RGBA"), ((i % COLS) * W, (i // COLS) * H))
