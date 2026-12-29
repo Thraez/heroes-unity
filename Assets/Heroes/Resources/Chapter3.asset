@@ -295,7 +295,7 @@ MonoBehaviour:
       boss:
         boss: 3
         hp: 20000
-        dmg: 3.9
+        dmg: 3.2
         pattern:
         - strike
         - sweep
@@ -309,7 +309,7 @@ MonoBehaviour:
       boss:
         boss: 2
         hp: 19000
-        dmg: 4
+        dmg: 3.2
         pattern:
         - strike
         - silence

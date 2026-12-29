@@ -160,19 +160,19 @@ What the bots measured with all four boss rules on, 29 December, 200 fights a ro
 | 4 | Colossus | 91% | 99% | 92% | 30 / 25 | 68 / 82% |
 | 4 | Tyrant | 86% | 99% | 87% | 36 / 29 | 40 / 44% |
 | 5 | Warden, Swarm | 71% | 93% | 73% | 41 / 27 | 44 / 57% |
-| 6 | Swarm | 56% | 74% | 64% | 35 / 24 | 42 / 50% |
-| 6 | Tyrant | 51% | 71% | 57% | 38 / 29 | 37 / 25% |
+| 6 | Swarm | 68% | 91% | 72% | 36 / 26 | 41 / 52% |
+| 6 | Tyrant | 67% | 79% | 71% | 40 / 29 | 32 / 33% |
 | 7 | Tyrant | 74% | 99% | 93% | 37 / 27 | 34 / 76% |
 | 8 | Colossus | 79% | 100% | 80% | 35 / 25 | 47 / 85% |
 | 8 | Warden | 71% | 99% | 80% | 34 / 24 | 47 / 79% |
 | 9, hard | Colossus, Tyrant | 56% | 97% | 71% | 48 / 33 | 23 / 54% |
 | 10 | All four, each of the eight orders | 52 to 80% | 98 to 100% | | 55 to 61 / 38 to 40 | 17 to 29 / 78 to 88% |
 
-- The two ways of a fork are within 8 points of each other in wins for every kind of team. In stars the largest gap is 38 points (step 4, Dearest: the
-  Colossus side gives three stars more often). When `lure` and `curtain` came in, only the Swarm's hits at two forks were lowered: step 2 from 4.3 to 2, step 6 from
-  4.7 to 3.9. What Wildfire and Void Verdict take is a share of health, so `dmg` does not change it.
-- Step 6 is now the hardest fight for the Commons (51 to 56%), harder than step 9, which carries the Hard mark. Left as it is.
-- The strongest teams win most fights (71 to 100%), and those are 23 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
+- The two ways of a fork are within 8 points of each other in wins for every kind of team, but for step 6, Dearest (12 points). In stars the largest gap is 38 points (step 4, Dearest: the
+  Colossus side gives three stars more often). When `lure` and `curtain` came in, the Swarm's hits at two forks were lowered: step 2 from 4.3 to 2, step 6 from
+  4.7 to 3.2. What Wildfire and Void Verdict take is a share of health, so `dmg` does not change it.
+- Step 6 had become harder than step 9, which carries the Hard mark, so the Tyrant's hits there went down too, from 4 to 3.2. Step 9 (56%) is the harder one again.
+- The strongest teams win most fights (79 to 100%), and those are 23 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
   moves for the Commons.
 - The move star of step 10 is hard for the Commons: 54 moves, where their median win takes 55 to 61. Bring stronger heroes.
 - In step 10 the order matters a little for the Commons: the Warden first is 52 to 68%, the Swarm first 75 to 80%.
