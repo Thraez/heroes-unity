@@ -85,6 +85,11 @@ namespace Heroes.Logic.Bots
         /// <summary>Two swaps as one plan while the first is free (Sola's Double Step and Light Feet): this many of the best first swaps are
         /// each judged by the best swap that can follow. 0, the default: one swap at a time, as every report before 29 Dec was made.</summary>
         public int Pair;
+        /// <summary>What Pair plans: 1 a free match and the move after it, 2 a free step and the move after it, 4 also two paid moves in a row,
+        /// for every hero alike. Added up.</summary>
+        public int PairWhat = 3;
+        /// <summary>The share of those chances it takes the time to plan. A person does not plan every swap.</summary>
+        public double PairOdds = 1;
         public Action<Game> BeforeStep;  // sees the board as the step will find it
         public Action<Game> AfterStep;   // sees g.ev after each step, before the bot clears it
         public int Locks;
@@ -258,13 +263,13 @@ namespace Heroes.Logic.Bots
         Act PairBest(Game g, int[] seeds, out double top)
         {
             var plain = new List<(Act a, double v)>(); foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v != null) plain.Add((a, v.Value)); }
-            bool match = Rules.FreeSwapReady(g); Act best = default; top = double.NegativeInfinity; int looked = 0;
+            bool match = Rules.FreeSwapReady(g) ? (PairWhat & 1) != 0 : (PairWhat & 4) != 0 && !((PairWhat & 2) != 0 && Rules.FreeStepReady(g)); bool steps = (PairWhat & 2) != 0; Act best = default; top = double.NegativeInfinity; int looked = 0;
             foreach (var (a, one) in plain.OrderByDescending(x => x.v))
             {
                 double v = one; var c = GameCopy.Of(g, new Rng(seeds[0])); if (!Do(c, a)) continue;
                 bool free = c.made == g.made, step = free && c.pair == g.pair;   // a step opens no pair, a free match does
-                if (step) { Rest(c); var w = Second(c, seeds); if (w != null) v = w.Value; }
-                else if (free && match)
+                if (step) { if (steps) { Rest(c); var w = Second(c, seeds); if (w != null) v = w.Value; } }
+                else if (match && free == Rules.FreeSwapReady(g))
                 {
                     if (looked++ >= Pair) continue;
                     double sum = 0; int n = 0;
@@ -316,7 +321,7 @@ namespace Heroes.Logic.Bots
                 next = 0;
                 if (g.lab.tapfire && Fire(g)) continue;
                 var seeds = Seeds(Samples); Act best = default; double top = double.NegativeInfinity;
-                if (Pair > 0 && (Rules.FreeSwapReady(g) || Rules.FreeStepReady(g))) best = PairBest(g, seeds, out top);
+                if (Pair > 0 && ((PairWhat & 1) != 0 && Rules.FreeSwapReady(g) || (PairWhat & 2) != 0 && Rules.FreeStepReady(g) || (PairWhat & 4) != 0) && (PairOdds >= 1 || brng.Next() < PairOdds)) best = PairBest(g, seeds, out top);
                 else foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
                 if (double.IsNegativeInfinity(top) || !Do(g, best)) { if (Locks++ > 100) break; }
             }
