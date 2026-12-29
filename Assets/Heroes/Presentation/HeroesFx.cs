@@ -781,7 +781,7 @@ namespace Heroes.Presentation
                 case "drainall": Boss.DrainAll(Mathf.Max(0, attackLand - Now)); break;
                 case "megabreak":
                     if (e.Bool("wall")) { var hit = G.boss; S.After(Wall.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the wall is seen to go first
-                    else if (e.Bool("lure")) { var hit = G.boss; S.After(Lure.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the swarm is seen to drown first
+                    else if (e.Bool("lure")) { var hit = G.boss; Boss.HoldTag(Lure.BossBreaksAfter + 0.9f); S.After(Lure.BossBreaksAfter, () => { if (!G.over && G.boss.D == hit.D) Boss.MegaBreak(); }, true); }   // the swarm is seen to drown first
                     else Boss.MegaBreak();
                     break;
                 case "megafizz": Boss.Fizz(); break;

@@ -5,6 +5,7 @@ using Heroes.Logic.Bots;
 using Heroes.Presentation;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 
 namespace Heroes.Tests.PlayMode
@@ -61,7 +62,7 @@ namespace Heroes.Tests.PlayMode
         /// <summary>From the boss coming loose to the water, one real swap after another: what a player sees who follows the rule.</summary>
         static IEnumerator Whole(string clip, bool fast = false, bool calm = false)
         {
-            yield return Begin(7, fast, calm); filmed = 0; int at = 6, well = 18; Loose(at, well); yield return Film(clip, 100); Assert.AreEqual(at, Fx.At); Assert.AreEqual(well, Fx.Well);
+            yield return Begin(7, fast, calm); filmed = 0; int at = 15, well = 8; Loose(at, well); yield return Film(clip, 100); Assert.AreEqual(at, Fx.At); Assert.AreEqual(well, Fx.Well);
             for (int move = 0; move < 8 && !G.boss.Broken; move++)
             {
                 G.boss.Timer = 4; int a = -1, b = -1; for (int seed = 1; seed < 400 && !Best((x, y) => Rules.Steps(G.boss.Swarm, well) - Rules.Steps(Rules.SwarmStep(G.boss.Swarm, x, y), well), out a, out b); seed++) Deal(seed);
@@ -75,5 +76,71 @@ namespace Heroes.Tests.PlayMode
         }
 
         [UnityTest] public IEnumerator FromTheBossToTheWater() { yield return Whole("lure_whole"); }
+        [UnityTest] public IEnumerator Fast() { yield return Whole("lure_fast", true); }
+        [UnityTest] public IEnumerator Calm() { yield return Whole("lure_calm", false, true); }
+
+        /// <summary>The swarm has flown over these squares, last one first in the list it stands on.</summary>
+        static IEnumerator Burnt(int well, params int[] path)
+        {
+            Loose(path[0], well); yield return Down();
+            for (int i = 1; i < path.Length; i++)
+            {
+                Hg.Director.Play(new GameEvent("swap").Add("a", path[i]).Add("b", path[i])); Hg.Director.Play(new GameEvent("swarm").Add("op", "fly").Add("from", path[i - 1]).Add("at", path[i]).Add("left", 1));
+                G.boss.Swarm = path[i]; G.boss.Fires.Add(path[i - 1]); yield return FxCapture.Frames(30);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheRulesLetItLoose()
+        {
+            yield return Begin(7); var b = G.boss; b.N = 2; b.NN = 2; b.Kind = "strike"; b.Alt = null; b.Frost = null; b.Timer = 1; b.Target = 1; G.pendTick = 1; filmed = 0;
+            yield return Film("lure_rise", 190); Assert.IsTrue(Rules.SwarmOut(G), "the rules planned Wildfire and let the swarm loose"); Assert.AreEqual(G.boss.Swarm, Fx.At); Assert.AreEqual(G.boss.Well, Fx.Well);
+        }
+
+        /// <summary>Not drowned: only the heroes over a burning column are hit, by fire that runs up from the board.</summary>
+        [UnityTest]
+        public IEnumerator WildfireLands()
+        {
+            yield return Begin(7); foreach (var h in G.team) { h.Hp = h.Max; h.Shield = 0; } yield return Burnt(4, 21, 16, 17, 18); Assert.AreEqual(3, Fx.Burning);
+            G.boss.Timer = 1; filmed = 0; yield return Film("lure_lands", 12); G.pendTick = 1; yield return Film("lure_lands", 120);
+            for (int s = 0; s < 5; s++) if (s >= 1 && s <= 3) Assert.Less(G.team[s].Hp, G.team[s].Max, "burnt " + s); else Assert.AreEqual(G.team[s].Max, G.team[s].Hp, "spared " + s);
+            Assert.IsFalse(Fx.Shown); Assert.AreEqual(0, Fx.Burning); Assert.AreEqual(-1, Fx.Well);
+        }
+
+        /// <summary>A held swap: it leans that way and an arrow shows its next square, and it goes back when the finger does.</summary>
+        [UnityTest]
+        public IEnumerator ItLeansToAHeldSwap()
+        {
+            yield return Begin(7); SettingsStore.I.SetBool(HeroesSettings.Landing, true); Loose(15, 8); yield return Down(); int a = -1, b = -1; for (int seed = 1; seed < 400 && !Best((x, y) => 3 - Rules.Steps(Rules.SwarmStep(15, x, y), 8), out a, out b); seed++) Deal(seed);
+            var cell = Hg.CellRect(a).parent.gameObject; var e = new PointerEventData(EventSystem.current) { pointerId = 0, button = PointerEventData.InputButton.Left, position = new Vector2(500, 500), pressPosition = new Vector2(500, 500) };
+            var rest = Fx.Middle; filmed = 0; ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerDownHandler); e.position += b - a == 1 ? new Vector2(150, 0) : new Vector2(0, -150); ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler);
+            yield return Film("lure_hold", 30); Assert.IsTrue(Hg.HeldSwap(out _, out _)); Assert.AreEqual(15, Fx.At, "it has not flown yet"); Assert.Greater(Vector2.Dot(Fx.Middle - rest, HeroesFx.Cell(Rules.SwarmStep(15, a, b)) - HeroesFx.Cell(15)), 0, "it leans");
+            e.position = e.pressPosition; ExecuteEvents.Execute(cell, e, ExecuteEvents.dragHandler); yield return Film("lure_hold", 20); ExecuteEvents.Execute(cell, e, ExecuteEvents.pointerUpHandler);
+        }
+
+        /// <summary>A swap that lands before the swarm is down, and one right where it is: it comes down at once, and it stays.</summary>
+        [UnityTest]
+        public IEnumerator ASwapBeforeItIsDown()
+        {
+            yield return Begin(7); int a = -1, b = -1; for (int seed = 1; seed < 400 && !Best((x, y) => 3 - Rules.Steps(Rules.SwarmStep(15, x, y), 8), out a, out b); seed++) Deal(seed);
+            Loose(15, 8); yield return null; int want = Rules.SwarmStep(15, a, b); Assert.IsTrue(Rules.SwapGems(G, a, b)); yield return FxCapture.Frames(20); Assert.AreEqual(want, Fx.At); Assert.AreEqual(8, Fx.Well); Assert.AreEqual(1, Fx.Burning);
+            for (int i = 0; i < 300 && !Rules.CanSwap(G); i++) yield return null;
+            int at = G.boss.Swarm; Hg.Director.Play(new GameEvent("swarm").Add("op", "stay").Add("from", at).Add("at", at).Add("left", 2)); yield return FxCapture.Frames(20); Assert.AreEqual(at, Fx.At); Assert.AreEqual(1, Fx.Burning);
+            // the fight lets go of it: everything goes out by itself
+            G.boss.Kind = "strike"; G.boss.Swarm = G.boss.Well = -1; G.boss.Fires = null; yield return FxCapture.Frames(60); Assert.IsFalse(Fx.Shown); Assert.AreEqual(0, Fx.Burning); Assert.AreEqual(-1, Fx.Well);
+        }
+
+        /// <summary>A still of a full board: hero pieces, frozen gems and specials under the swarm, in fire and in the water, every gem colour once in each.</summary>
+        [UnityTest]
+        public IEnumerator BesideEverything()
+        {
+            for (int c = 0; c < 5; c++)
+            {
+                yield return Begin(7); if (c == 1) foreach (int j in new[] { 10, 11, 13, 7 }) if (G.hpc[j] < 0) G.ice[j] = 9;
+                if (c == 2) foreach (int j in new[] { 10, 11, 13, 7 }) if (G.hpc[j] < 0) G.sg[j] = 1;
+                yield return Burnt(7, 10, 16, 11, 12, 13); foreach (int j in new[] { 10, 16, 11, 12, 13, 7 }) if (G.hpc[j] < 0) G.gems[j] = (c + j) % 5;
+                yield return FxCapture.Frames(40); FxCapture.Shot("lure_beside_" + c);
+            }
+        }
     }
 }

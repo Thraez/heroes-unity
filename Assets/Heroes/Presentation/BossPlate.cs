@@ -677,8 +677,8 @@ namespace Heroes.Presentation
                 }
             if (D.Mega != null && mega)
             {
-                string what = lure ? "the swarm flies over the board and follows your swaps, one square each. Lead it into the water to stop it. It leaves fire behind, and the heroes over a burning column lose " + Pct(Data.FireHit) + "% of their health" : (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
-                if (lure) { Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: " + what); return list; }
+                string what = lure ? "The swarm follows your swaps. Lead it into the water. Heroes over fire lose " + Pct(Data.FireHit) + "% health" : (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
+                if (lure) { Add("mega", D.Mega.Name ?? "Mega", what); return list; }
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
                 Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (spread ? "Every ember left on the board adds " + Pct(Data.SpreadHit) + "% of every hero's health; put them all out and it fizzles" : wall ? "An ice wall rises with it. Swap across the ice: each link of that chain breaks one of its " + Data.WallLayers + " layers. Each layer left adds damage" : roots ? "Break every rooted gem to stop it. Each root left adds damage" : counter ? "Break the gem on every marked square to stop it. Each one left adds damage" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to stop it"));

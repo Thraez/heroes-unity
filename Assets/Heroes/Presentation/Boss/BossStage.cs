@@ -427,6 +427,9 @@ namespace Heroes.Presentation
         /// <summary>The DAZED tag over the boss waits while the cast's number and then the DAZED stamp stand in its place.</summary>
         public bool TagWaits { get { float w = tagFrom - HeroesFx.Now; return w > 0 && w < 2; } }
 
+        /// <summary>Lab 'lure': the DAZED tag waits until the swarm is seen to drown and BROKEN has been read.</summary>
+        public void HoldTag(float seconds) { tagFrom = HeroesFx.Now + seconds; }
+
         void Reel()
         {
             View?.OnBreak(); HeroesAudio.Play(SoundId.BossBreak, 1.1f, 0.7f); Haptics.Hit(6);

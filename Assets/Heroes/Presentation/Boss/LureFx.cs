@@ -34,7 +34,7 @@ namespace Heroes.Presentation
         sealed class Square { public FlipGraphic back, front; public int cell = -1, first; public float on, lit = float.MaxValue, outAt = float.MaxValue; public bool water; }
         sealed class Moth { public Image body, glow; public float a, r, spin, wob, size, k, phase, up, leave, goes = -1; public Vector2 at, dir = Vector2.up; public bool scout; }
 
-        readonly Square[] fires = new Square[25]; Square well; readonly List<Moth> moths = new List<Moth>(); FxItem root; Image halo, stepBack, stepArrow;
+        readonly Square[] fires = new Square[25]; Square well; readonly List<Moth> moths = new List<Moth>(); FxItem root; Image stepBack, stepArrow, heat, cooling;
         int waiting = -1, waitingWell = -1, at = -1; float openAt = -1, landAt = -1, flyAt = -9, flyFor = 1, scoutsTo = -1, sinkAt = -1, leaveAt = -1, goneAt = -1, orphan, seen = 1, flareAt = -9, held;
         Vector2 from, to, bait; int leaveCol = -1;
 
@@ -59,8 +59,9 @@ namespace Heroes.Presentation
         void Clear()
         {
             if (root != null && root.Alive) { root.go.SetActive(false); root.life = Mathf.Min(root.life, root.age); }
-            root = null; moths.Clear(); halo = stepBack = stepArrow = null; at = leaveCol = -1; sinkAt = leaveAt = goneAt = scoutsTo = -1; orphan = held = 0; seen = 1;
+            root = null; moths.Clear(); stepBack = stepArrow = null; at = leaveCol = -1; sinkAt = leaveAt = goneAt = scoutsTo = -1; orphan = held = 0; seen = 1;
             foreach (var q in fires) Hide(q); Hide(well);
+            foreach (var im in new[] { heat, cooling }) if (im != null) im.gameObject.SetActive(false);
         }
 
         static void Hide(Square q) { if (q == null) return; q.on = 0; q.lit = q.outAt = float.MaxValue; if (q.back != null) q.back.gameObject.SetActive(false); if (q.front != null) q.front.gameObject.SetActive(false); }
@@ -125,25 +126,25 @@ namespace Heroes.Presentation
             if (Now >= openAt && waitingWell >= 0)
             {
                 Water(waitingWell); var w = HeroesFx.Cell(waitingWell); waitingWell = -1;
-                Fx.Ring(FxLayer.BoardFx, w, Foam, 40, 170, 0.45f, 1.6f); if (!Calm) Fx.Emit(FxLayer.BoardFx, w, Drops(10, 420)); HeroesAudio.Play(SoundId.SwarmDrown, 1.5f, 0.35f, HeroesAudio.PanFor((w.x - 140) / 800f));
+                Fx.Ring(FxLayer.BoardFx, w, Foam, 40, 130, 0.35f, 1.2f, true); if (!Calm) Fx.Emit(FxLayer.BoardFx, w, Drops(10, 420)); HeroesAudio.Play(SoundId.SwarmDrown, 1.5f, 0.35f, HeroesAudio.PanFor((w.x - 140) / 800f));
             }
             if (Now < landAt) return;
             int j = waiting; waiting = -1; Build(j, true); var v = fx.Boss.View; if (v != null) { if (v.Posed) v.Player.Attack(BossPoseId.Rage, 0.25f * Pace, true, 0); else v.Key(new BossPose { dy = 26, sy = 0.05f }, 0.25f, 0.08f, 0.3f); }
-            HeroesAudio.Play(SoundId.SwarmFly, 0.85f, 1); fx.game.Say("The swarm follows your swaps. Lead it into the water!", 2.8f);
+            HeroesAudio.Play(SoundId.SwarmFly, 0.85f, 1); fx.game.Say("It follows your swaps. Lead it into the water!", 2.6f);
         }
 
         /// <summary>The player swapped: the swarm sees it and goes that way.</summary>
         void Follow(string op, int was, int now)
         {
-            var k = K; bool drown = op == "drown"; from = Center; to = HeroesFx.Cell(now); at = now; flyAt = Now; flyFor = (drown ? k.sink.x : k.fly) * Pace; flareAt = Now; held = 0;
+            var k = K; bool drown = op == "drown"; from = Center; to = HeroesFx.Cell(now); if (now != at) Warm(now); at = now; flyAt = Now; flyFor = (drown ? k.sink.x : k.fly) * Pace; flareAt = Now; held = 0;
             scoutsTo = Now + k.scouts.y * Pace; for (int i = 0; i < moths.Count; i++) moths[i].scout = !Calm && i < k.scouts.x;
             HeroesAudio.Play(SoundId.SwarmFly, drown ? 1.1f : Fx.Rand(0.96f, 1.06f), op == "stay" ? 0.4f : 0.75f, HeroesAudio.PanFor((to.x - 140) / 800f));
             // what it saw: a spark on the swap, and arrows running there from the swarm
-            Fx.Ring(FxLayer.BoardFx, bait, k.light, 30, 120, 0.35f, 2f, true); Fx.Glow(FxLayer.BoardFx, bait, k.light, 190, 0.3f, 1.6f);
-            var d = bait - from; float len = d.magnitude; int n = Mathf.FloorToInt((len - 90) / k.arrows.x); float turn = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180;
+            Fx.Ring(FxLayer.BoardFx, bait, k.light, 24, 84, 0.3f, 2.2f); Fx.Glow(FxLayer.BoardFx, bait, k.light, 170, 0.3f, 1.2f);
+            var d = bait - from; float len = d.magnitude; int n = Mathf.FloorToInt((len - 40) / k.arrows.x); float turn = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             for (int i = 0; i < n; i++)
             {
-                var p = from + d / len * (90 + (i + 0.5f) * k.arrows.x);
+                var p = from + d / len * (40 + (i + 0.5f) * k.arrows.x);
                 foreach (bool edge in new[] { true, false })
                 {
                     var it = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Chevron), p, Vector2.one * (edge ? 74 : 52), Color.clear, FxMat.Alpha(edge ? 1 : 1.4f), k.arrows.y * Pace, (x, q) =>
@@ -161,7 +162,7 @@ namespace Heroes.Presentation
         {
             var q = fires[j] ??= new Square(); if (q.cell == j && q.lit < float.MaxValue && q.outAt == float.MaxValue) return;
             Place(q, j, false); q.lit = Now + 0.05f; var c = HeroesFx.Cell(j);
-            Fx.Glow(FxLayer.BoardFx, c, K.light, 330, 0.35f, 1.4f); if (!Calm) Fx.Emit(FxLayer.BoardFx, c, Fx.Embers(K.light, new Color(1, 0.3f, 0.05f)).Count(14));
+            if (!Calm) Fx.Emit(FxLayer.BoardFx, c, Fx.Embers(K.light, new Color(1, 0.3f, 0.05f)).Count(14));
         }
 
         void Water(int j) { well ??= new Square { water = true }; Place(well, j, true); well.lit = Now; }
@@ -182,11 +183,11 @@ namespace Heroes.Presentation
                 if (r == null || !r.Alive) return;
                 HeroesAudio.Play(SoundId.SwarmDrown, 1, 1, HeroesAudio.PanFor((c.x - 140) / 800f)); S.Shake(k.loud.x); S.HitStop(k.loud.y); S.PostPulse(0.6f);
                 Fx.Flip(FxLayer.BoardFx, "flip-water-burst", c + new Vector2(0, k.splash * 0.12f), k.splash, 0.6f * Pace, Color.white, 0, 1.15f, 0, true);
-                Fx.Glow(FxLayer.BoardFx, c, Foam, 520, 0.3f, 1.8f);
+                Fx.Glow(FxLayer.BoardFx, c, Foam, 420, 0.22f, 1.3f);
                 // the wave that puts the fires out
-                for (int i = 0; i < 3; i++) Fx.Ring(FxLayer.BoardFx, c, i == 0 ? Color.white : Foam, 60, 1000 - 160 * i, 0.75f * Pace, i == 0 ? 1.6f : 1.2f, i > 0, i * 0.07f * Pace);
+                for (int i = 0; i < 3; i++) Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(Foam, 0.75f - 0.2f * i), 60, 900 - 170 * i, 0.6f * Pace, 1.1f, true, i * 0.08f * Pace);
                 if (!Calm) Fx.Emit(FxLayer.BoardFx, c, Drops(34, 1150));
-                fx.Numbers.Pop("DROWNED!", new Vector2(Mathf.Clamp(c.x, 370, 710), Mathf.Min(c.y + 150, HeroesFx.Cell(0).y)), Foam, 120, k.word * Pace, 60);
+                fx.Numbers.Pop("DROWNED!", new Vector2(Mathf.Clamp(c.x, 370, 710), c.y > HeroesFx.Cell(10).y - 10 ? c.y - 190 : c.y + 270), Color.white, 124, k.word * Pace, 60);
             }, true);
         }
 
@@ -230,7 +231,7 @@ namespace Heroes.Presentation
         void Build(int j, bool dive)
         {
             var k = K; at = j; from = to = HeroesFx.Cell(j); flyAt = Now - 9; flyFor = 0.01f; root = S.Group(FxLayer.BoardFx, Vector2.zero, 99999f, null, 0, true); root.go.name = "Swarm"; root.rt.SetAsFirstSibling();
-            halo = Kid(FxTex.Get(FxShape.Glow), FxMat.Add(1.2f)); halo.rectTransform.sizeDelta = Vector2.one * 340;
+            Warm(j);
             stepBack = Kid(FxTex.Get(FxShape.Chevron), FxMat.Alpha(1)); stepArrow = Kid(FxTex.Get(FxShape.Chevron), FxMat.Alpha(1.4f));
             var outline = FxArt.Usable("cinder-moth-glow") ? FxArt.Get("cinder-moth-glow") : FxTex.Get(FxShape.Glow); float tall = FxArt.Usable("cinder-moth-glow") ? 1 / FxArt.Aspect("cinder-moth-glow") : 1;
             for (int i = 0; i < k.moths; i++)
@@ -240,10 +241,18 @@ namespace Heroes.Presentation
                     a = share * Mathf.PI * 2 + Fx.Rand(-0.25f, 0.25f), r = Fx.Rand(k.orbit.x, k.orbit.y), spin = Fx.Rand(k.turns.x, k.turns.y) * Mathf.PI * 2 * (i % 5 == 4 ? -1 : 1), wob = Fx.Rand(0, 6.28f),
                     size = Mathf.Lerp(k.size.x, k.size.y, Mathf.Pow(Fx.Rand(0, 1), 1.5f)), k = Fx.Rand(k.follow.x, k.follow.y), phase = Fx.Rand(0, 4), leave = dive ? Now + share * k.dive.x * Pace : 0
                 };
-                m.glow = Kid(outline, FxMat.Add(1.3f)); m.body = Kid(null, FxMat.Alpha(1.15f)); m.glow.rectTransform.sizeDelta = new Vector2(m.size * 1.22f, m.size * 1.22f * tall);
+                m.glow = Kid(outline, FxMat.Add(k.bright.y)); m.body = Kid(null, FxMat.Alpha(k.bright.x)); m.glow.rectTransform.sizeDelta = new Vector2(m.size * 1.22f, m.size * 1.22f * tall);
                 float cell = m.size * 1.1f; m.body.rectTransform.sizeDelta = new Vector2(cell, cell / FxArt.Aspect("cinder-moth", 4)); m.body.rectTransform.pivot = new Vector2(0.5f, 0.73f);
                 m.at = dive && !Calm ? fx.BossCentre + new Vector2(Fx.Rand(-130, 130), Fx.Rand(-60, 110)) : from + Place(m, 1); m.up = dive && !Calm ? 0 : 1; moths.Add(m);
             }
+        }
+
+        /// <summary>The ground under the gem on this square turns hot: that is where the swarm is. The square before it cools down.</summary>
+        void Warm(int j)
+        {
+            (heat, cooling) = (cooling, heat); var gem = fx.game.CellRect(j); var cell = (RectTransform)gem.parent;
+            if (heat == null) { var go = new GameObject("heat", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); heat = go.GetComponent<Image>(); heat.sprite = UiKit.Rounded(28); heat.type = Image.Type.Sliced; heat.material = FxMat.Alpha(1.1f); heat.raycastTarget = false; heat.rectTransform.sizeDelta = Vector2.one * 184; }
+            heat.transform.SetParent(cell, false); heat.rectTransform.anchoredPosition = Vector2.zero; heat.transform.SetSiblingIndex(gem.GetSiblingIndex()); heat.color = Color.clear; heat.gameObject.SetActive(true);
         }
 
         Image Kid(Sprite sp, Material mat)
@@ -285,10 +294,11 @@ namespace Heroes.Presentation
                 int f = calm ? 1 : Flap[(int)(Now * 15 + m.phase) & 3]; float size = (1 - 0.65f * down) * (sent ? 1.12f : 1);
                 var br = m.body.rectTransform; br.anchoredPosition = m.at; br.localRotation = rot; br.localScale = Vector3.one * size; m.body.sprite = FxArt.Get("cinder-moth", f);
                 var gr = m.glow.rectTransform; gr.anchoredPosition = m.at; gr.localRotation = rot; gr.localScale = new Vector3(WingShare[f] * size, size, 1);
-                var c = Color.Lerp(Color.white, new Color(0.25f, 0.45f, 0.75f), down); c.a = show; m.body.color = c; var l = Color.Lerp(k.light, Foam, down); l.a = show * Mathf.Clamp01(k.glow.x * (0.75f + 0.5f * flare)); m.glow.color = l;
+                var c = Color.Lerp(k.tint, new Color(0.25f, 0.45f, 0.75f), down); c.a = show; m.body.color = c; var l = Color.Lerp(k.light, Foam, down); l.a = show * Mathf.Clamp01(k.glow * (0.75f + 0.5f * flare)); m.glow.color = l;
             }
             bool last = G.boss.Timer <= 1 && sinkAt < 0; float beat = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(Now * (last ? 10 : 3)); int up = 0; foreach (var m in moths) if (m.leave <= Now) up++;
-            var h = k.light; h.a = seen * k.glow.y * (0.7f + 0.5f * beat + (last ? 0.4f : 0) + 0.8f * flare) * up / Mathf.Max(1, moths.Count) * (1 - down) * (1 - off); halo.color = h; halo.rectTransform.anchoredPosition = mid;
+            var h = k.heat; float there = Mathf.Clamp01((Now - flyAt) / flyFor); h.a *= seen * (0.75f + 0.25f * beat + (last ? 0.1f : 0)) * up / Mathf.Max(1, moths.Count) * (1 - down) * (1 - off) * there; heat.color = h;
+            if (cooling != null) { var o = cooling.color; o.a = Mathf.MoveTowards(o.a, 0, dt * 3); cooling.color = o; if (o.a <= 0) cooling.gameObject.SetActive(false); }
         }
 
         // ---- a swap is held: it leans that way and an arrow shows the square it would go to
@@ -301,7 +311,7 @@ namespace Heroes.Presentation
             leanBy = Calm ? Vector2.zero : Vector2.Lerp(leanBy, d * k.lean, 1 - Mathf.Exp(-14 * dt));
             if (goes)
             {
-                var rot = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180); var p = here + (HeroesFx.Cell(next) - here) * 0.62f + d * (Calm ? 0 : 7 * Mathf.Sin(Now * 9));
+                var rot = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg); var p = here + (HeroesFx.Cell(next) - here) * 0.62f + d * (Calm ? 0 : 7 * Mathf.Sin(Now * 9));
                 foreach (var im in new[] { stepBack, stepArrow }) { im.rectTransform.anchoredPosition = p; im.rectTransform.localRotation = rot; }
                 stepBack.rectTransform.sizeDelta = Vector2.one * 104; stepArrow.rectTransform.sizeDelta = Vector2.one * 78; stepArrow.color = next == Well ? Foam : Color.Lerp(k.light, Color.white, 0.4f); stepBack.color = Ink;
             }
