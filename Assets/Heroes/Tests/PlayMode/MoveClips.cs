@@ -28,14 +28,14 @@ namespace Heroes.Tests.PlayMode
         bool wasCalm;
         [SetUp] public void Keep() { wasCalm = SettingsStore.I.GetBool(HeroesSettings.ReducedMotion); }
 
-        static string Tag => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HEROES_MOVE")) ? "now" : Environment.GetEnvironmentVariable("HEROES_MOVE");
+        internal static string Tag => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HEROES_MOVE")) ? "now" : Environment.GetEnvironmentVariable("HEROES_MOVE");
         static TeamPick[] Team() => new[] { TeamPick.Of(1), TeamPick.Of(1), TeamPick.Of(1), TeamPick.Of(1), TeamPick.Of(1) };
-        static GameOptions Fight(int seed, string lab) => new GameOptions { Seed = seed, Boss = 0, Mode = "moves", Lab = Lab.Parse(lab), Team = Team() };
+        static GameOptions Fight(int seed, string lab, int boss) => new GameOptions { Seed = seed, Boss = boss, Mode = "moves", Lab = Lab.Parse(lab), Team = Team() };
 
-        sealed class Seen { public bool Ok, Cast, Piece; public int Links; public readonly List<GameEvent> Matches = new List<GameEvent>(); public int Fall; }
+        internal sealed class Seen { public bool Ok, Cast, Piece; public int Links; public readonly List<GameEvent> Matches = new List<GameEvent>(); public int Fall; }
 
         /// <summary>What a swap does, played out on a copy.</summary>
-        static Seen Play(Game g, int a, int b)
+        internal static Seen Play(Game g, int a, int b)
         {
             var s = new Seen(); var c = GameCopy.Of(g); if (!Rules.SwapGems(c, a, b)) return s;
             s.Ok = true;
@@ -54,11 +54,11 @@ namespace Heroes.Tests.PlayMode
         }
 
         /// <summary>The first fight whose opening swap fits; a swap across (1) or down (5).</summary>
-        static (int seed, int a, int b) Find(Func<Seen, bool> fits, string lab)
+        internal static (int seed, int a, int b) Find(Func<Seen, bool> fits, string lab, int boss = 0)
         {
             for (int seed = 1; seed < 3000; seed++)
             {
-                var g = Rules.NewGame(Fight(seed, lab));
+                var g = Rules.NewGame(Fight(seed, lab, boss));
                 for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
                     if (j + d < 25 && !(d == 1 && j % 5 == 4) && fits(Play(g, j, j + d))) return (seed, j, j + d);
             }
@@ -93,7 +93,7 @@ namespace Heroes.Tests.PlayMode
             Assert.LessOrEqual(freeAt - swapAt, refused ? 1 : 1 + 20 * g.links, "the player waits longer for the next swap than on 29 December 2026");
         }
 
-        static bool One(Seen s, int size) => s.Ok && !s.Cast && s.Links == 1 && s.Matches.Count == 1 && s.Matches[0].Ints("cells").Count == size;
+        internal static bool One(Seen s, int size) => s.Ok && !s.Cast && s.Links == 1 && s.Matches.Count == 1 && s.Matches[0].Ints("cells").Count == size;
 
         [UnityTest, Timeout(600000)] public IEnumerator Fail() { yield return Film("fail", s => !s.Ok); }
         [UnityTest, Timeout(600000)] public IEnumerator Three() { yield return Film("three", Row); }

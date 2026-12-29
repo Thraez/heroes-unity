@@ -740,6 +740,18 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
         }
 
+        /// <summary>He rings: quick small swings that die away. Chips of ice fly.</summary>
+        protected override BossPose PlainPose(PlainHitTuning k, float t, float side)
+        {
+            float s = -side * Mathf.Sin(t * k.ringBeat.x * 2 * Mathf.PI) * Mathf.Exp(-t * k.ringBeat.y);
+            return new BossPose { rot = s * k.ringSwing.x, dx = -s * k.ringSwing.y };
+        }
+        protected override void PlainChips(PlainHitTuning k, Vector2 at, float share)
+        {
+            var b = Fx.Shards(Frost, Glacier).Count(Mathf.Max(1, Mathf.RoundToInt(PlainHitTuning.Of(k.ice, PlainSize) * share))); b.sizeMin = 10; b.sizeMax = 22; b.speedMin *= 0.5f; b.speedMax *= 0.6f;
+            Fx.Emit(FxLayer.Impact, at, Ice(b));
+        }
+
         public override void Hit(double d, bool big, int c)
         {
             base.Hit(d, big, c);

@@ -66,6 +66,14 @@ namespace Heroes.Tests.PlayMode
             Assert.AreEqual(0, Dark.Shown); for (int s = 0; s < 5; s++) Assert.AreEqual((behind >> s & 1) != 0, G.team[s].Hp < G.team[s].Max);
         }
 
+        /// <summary>A match of five lands while he hides: he sways where he is and stays in the dark.</summary>
+        [UnityTest]
+        public IEnumerator HitInTheDark()
+        {
+            yield return Begin(7); yield return Stand(); yield return Film("dark_hit", 4); Hg.Director.Boss.View.PlainHit(5, HeroesFx.Card(1), HeroesFx.BossHome);
+            yield return Film("dark_hit", 30, 4); Assert.AreEqual(2, Dark.Shown);
+        }
+
         /// <summary>Stills on several boards: hero pieces in every colour, blasts and prisms behind the cloth.</summary>
         [UnityTest]
         public IEnumerator Boards()

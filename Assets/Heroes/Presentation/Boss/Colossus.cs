@@ -658,6 +658,15 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge); megaSeen = time; chargeGoal = charge; splitGoal = cracks;
         }
 
+        /// <summary>Heavy: down and back, a moment there, and slowly up again. Chips of bark drop.</summary>
+        protected override BossPose PlainPose(PlainHitTuning k, float t, float side) =>
+            new BossPose { dx = side * k.heavyPush.x, dy = -k.heavyPush.y, sx = k.heavyGive.x * 0.4f, sy = -k.heavyGive.x, rot = -side * k.heavyGive.y } * Push(t, k.heavyTime);
+        protected override void PlainChips(PlainHitTuning k, Vector2 at, float share)
+        {
+            var b = Fx.Shards(Bark, Moss).Count(Mathf.Max(1, Mathf.RoundToInt(PlainHitTuning.Of(k.bark, PlainSize) * share))); b.speedMin *= 0.5f; b.speedMax *= 0.6f; b.radius = 70; b.sizeMax *= 0.75f;
+            Fx.Emit(FxLayer.Impact, at, Wood(b));
+        }
+
         public override void Hit(double d, bool big, int c)
         {
             base.Hit(d, big, c);

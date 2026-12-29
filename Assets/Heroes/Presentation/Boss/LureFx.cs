@@ -39,6 +39,8 @@ namespace Heroes.Presentation
         Vector2 from, to, bait; int leaveCol = -1;
 
         /// <summary>The square the swarm is drawn over, -1 when it is not on the board (read by tests).</summary>
+        /// <summary>The moths are drawn over the board: from the dive out of the boss until the last one is gone.</summary>
+        public bool Out => root != null && root.Alive;
         public int At => root != null && root.Alive && sinkAt < 0 && leaveAt < 0 ? at : -1;
         /// <summary>The square with the water in the picture, or -1.</summary>
         public int Well => well != null && well.on > 0 && well.outAt == float.MaxValue ? well.cell : -1;
