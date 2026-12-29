@@ -102,15 +102,15 @@ MonoBehaviour:
       boss:
         boss: 3
         hp: 17000
-        dmg: 4.3
+        dmg: 2
         pattern:
         - sweep
         - strike
         - sweep
         - sweep
-        rule: 
-      ask: Can you keep up with fire that never waits?
-      twist: Lights more embers
+        rule: lure
+      ask: The swarm follows your swaps. Lead it into the water.
+      twist: Hits the whole team
       contract: 
     wayOrder: 0
   - id: quiet
@@ -127,7 +127,7 @@ MonoBehaviour:
       - silence
       - sweep
       - strike
-      rule: 
+      rule: curtain
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -207,8 +207,8 @@ MonoBehaviour:
         - drain
         - silence
         - drain
-        rule: 
-      ask: Can you fight on when it takes your heroes' charge?
+        rule: curtain
+      ask: The Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.
       twist: Drains every bar
       contract: 
     wayOrder: 0
@@ -235,7 +235,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
-      rule: 
+      rule: lure
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -262,7 +262,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
   - id: fork3
-    name: Embers or Eyes
+    name: Flame or Dark
     news: The path forks. Face one of the two.
     teach: 
     point: 
@@ -295,14 +295,14 @@ MonoBehaviour:
       boss:
         boss: 3
         hp: 20000
-        dmg: 4.7
+        dmg: 3.9
         pattern:
         - strike
         - sweep
         - strike
         - sweep
-        rule: 
-      ask: Can you keep up with fire that never waits?
+        rule: lure
+      ask: The swarm follows your swaps. Lead it into the water.
       twist: Heals do half
       contract: halfheal
     - id: fork3eyes
@@ -315,8 +315,8 @@ MonoBehaviour:
         - silence
         - drain
         - strike
-        rule: 
-      ask: Can you fight on when it takes your heroes' charge?
+        rule: curtain
+      ask: The Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.
       twist: Acts a move sooner
       contract: sooner
     wayOrder: 0
@@ -335,7 +335,7 @@ MonoBehaviour:
       - drain
       - strike
       - silence
-      rule: 
+      rule: curtain
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -443,7 +443,7 @@ MonoBehaviour:
       - drain
       - strike
       - veil
-      rule: 
+      rule: curtain
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -501,7 +501,7 @@ MonoBehaviour:
       - drain
       - strike
       - veil
-      rule: 
+      rule: curtain
     - boss: 3
       hp: 7500
       dmg: 10.5
@@ -510,7 +510,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
-      rule: 
+      rule: lure
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:

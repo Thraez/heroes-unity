@@ -51,7 +51,7 @@ namespace Heroes.Tests.PlayMode
         {
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; ChapterShots.Win(app, 20);
             foreach (int side in new[] { 1, 0, 0, 1 }) { while (!app.Journey.Fights[p.Next].IsFork) p.Record(p.Next, true, 2, 30, false); p.Record(p.Next, true, 3, 31, false, true, side); } p.Record(28, true, 1, 40, false); ChapterShots.Settle(app); p.Record(Fork1, true, 1, 33, false, true, 0);
-            app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(29, app.ChapterPage.Picked); yield return Three("fork-20-last"); app.PickChapterFight(25); yield return FxCapture.Frames(3); FxCapture.Shot("fork-21-won-fork");
+            app.OpenChapter(); yield return FxCapture.Frames(4); Assert.AreEqual(29, app.ChapterPage.Picked); yield return Three("fork-20-last"); app.PickChapterFight(25); yield return FxCapture.Frames(3); yield return Three("fork-21-won-fork"); app.PickChapterFight(23); yield return FxCapture.Frames(3); yield return Three("fork-25-stone-or-shadow");
             app.PlayChapter(29); yield return FxCapture.Frames(4); FxCapture.Shot("fork-22-last-team"); app.StartFightNow(); yield return FxCapture.Frames(5); CollectionAssert.AreEqual(new[] { 3, 0, 1, 2 }, app.Host.Game.fights); Assert.AreEqual(Data.Bosses[3].Name, app.Host.Game.boss.D.Name);
             yield return ChapterFlow.PlayOut(app, true); Assert.IsTrue(p.Finished); FxCapture.Shot("fork-23-journey-won"); ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(4); yield return Three("fork-24-all-won");
         }

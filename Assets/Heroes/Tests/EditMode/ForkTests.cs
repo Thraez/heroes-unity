@@ -41,7 +41,7 @@ namespace Heroes.Tests.EditMode
             {
                 Assert.AreEqual(2, f.sides.Count); var a = f.Side(0); var b = f.Side(1); Assert.AreNotEqual(a.bosses[0].boss, b.bosses[0].boss, f.id); Assert.AreNotEqual(f.sides[0].twist, f.sides[1].twist);
                 Assert.AreEqual(a.starMoves, b.starMoves); Assert.AreEqual(a.hard, b.hard); CollectionAssert.AreEqual(a.on, b.on);
-                foreach (var s in f.sides) { Assert.That(s.ask.Length, Is.InRange(10, 60), s.ask); StringAssert.IsMatch("[?.]$", s.ask); Assert.That(s.twist.Length, Is.InRange(5, 22), s.twist); Assert.IsFalse((s.ask + s.twist).Contains("\u2014")); }
+                foreach (var s in f.sides) { Assert.That(s.ask.Length, Is.InRange(10, 80), s.ask); StringAssert.IsMatch("[?.]$", s.ask); Assert.That(s.twist.Length, Is.InRange(5, 22), s.twist); Assert.IsFalse((s.ask + s.twist).Contains("\u2014")); }
             }
         }
 
