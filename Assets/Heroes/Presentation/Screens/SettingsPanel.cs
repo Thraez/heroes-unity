@@ -16,9 +16,10 @@ namespace Heroes.Presentation
 
         public SettingsPanel(HeroesApp app) : base(app) { }
 
-        /// <summary>The settings this panel shows: favourites and the Settings group, first MaxRows of them.</summary>
+        /// <summary>The settings this panel shows: favourites and the Settings group, first MaxRows of them. The player version has its own rows.</summary>
         public static List<SettingInfo> Entries(HeroesSettings s)
         {
+            if (PlayerVersion.On) return new List<SettingInfo>(System.Array.ConvertAll(PlayerVersion.Rows, k => { var i = s.Info(k); if (k == HeroesSettings.Gate) { i = i.Copy(); i.help = "Your swaps wait while a boss hit plays."; } return i; }));   // no Lab there, so what stands in it for a player is here
             var l = s.ShortPanel();
             if (l.Count > MaxRows) l = l.GetRange(0, MaxRows);
             return l;
@@ -26,10 +27,10 @@ namespace Heroes.Presentation
 
         public override void Build(RectTransform frame)
         {
-            MakePanel(frame, "SettingsPanel", "Settings", "The switches that change the fight most.");
+            MakePanel(frame, "SettingsPanel", "Settings", PlayerVersion.On ? "Sound, motion and pace." : "The switches that change the fight most.");
             rows = new SettingRowSet(app);
             foreach (var info in Entries(Store.Defaults)) rows.Add(Card, info);
-            UiParts.LinkRow(Card, "Lab and advanced", "Every other switch, sound and test tools", UiIcon.Flask, () => app.OpenLab());
+            if (!PlayerVersion.On) UiParts.LinkRow(Card, "Lab and advanced", "Every other switch, sound and test tools", UiIcon.Flask, () => app.OpenLab());
             share = UiParts.LinkRow(Card, ShareLabel, ShareHelp, UiIcon.Copy, () => share.help.text = PlayLogShare.Press() ?? ShareHelp);
             share.rt.name = "SharePlayLogs";
             // two taps, since stars cannot be brought back

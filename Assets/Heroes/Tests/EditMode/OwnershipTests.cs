@@ -160,9 +160,9 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void AGreyedHeroSaysWhereTheyJoin()
         {
-            var p = P(); Assert.AreEqual("Can join after chapter 1, fight 2", p.WhereJoins(Vessa)); Assert.AreEqual("Joins after chapter 1, fight 3", p.WhereJoins("sola-brightstep")); Assert.AreEqual("Joins at 4 stars", p.WhereJoins("brann-ashward"));
-            p.Record(0, true, 1, 9, false); p.Record(1, true, 1, 9, false); p.Choose(Wren); Assert.AreEqual("Can join after chapter 2, fight 1", p.WhereJoins(Vessa)); Assert.AreEqual("", p.WhereJoins(Wren));
-            var all = new ChapterProgress(() => JourneyData.I, Pre + "x."); for (int c = 0; c < 5; c++) for (int i = 1; i < Data.Offered(c); i++) StringAssert.IsMatch("^(Can join|Joins) (after chapter [12], fight \\d+|at \\d+ stars)$", all.WhereJoins(HeroArtLibrary.Slug(Data.Heroes[c][i].Name)), Data.Heroes[c][i].Name);
+            var p = P(); Assert.AreEqual("Choice after fight 2 of chapter 1", p.WhereJoins(Vessa)); Assert.AreEqual("Win fight 3 of chapter 1", p.WhereJoins("sola-brightstep")); Assert.AreEqual("4 stars, you have 0", p.WhereJoins("brann-ashward"));
+            p.Record(0, true, 1, 9, false); p.Record(1, true, 1, 9, false); p.Choose(Wren); Assert.AreEqual("Choice after fight 1 of chapter 2", p.WhereJoins(Vessa)); Assert.AreEqual("", p.WhereJoins(Wren));
+            var all = new ChapterProgress(() => JourneyData.I, Pre + "x."); for (int c = 0; c < 5; c++) for (int i = 1; i < Data.Offered(c); i++) StringAssert.IsMatch("^((Choice after|Win) fight \\d+ of chapter [12]|\\d+ stars, you have \\d+)$", all.WhereJoins(HeroArtLibrary.Slug(Data.Heroes[c][i].Name)), Data.Heroes[c][i].Name);
         }
 
         [Test]

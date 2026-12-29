@@ -78,15 +78,16 @@ namespace Heroes.Presentation
             b.Heroes = left.ToArray(); b.Choice = rest > 1; return b;
         }
 
-        /// <summary>Where a hero not won yet comes from, as a short line. "Can join" where the player chooses between several.</summary>
+        /// <summary>How a hero not won yet joins, as a short line for the team page and the Heroes page. A "choice" where the player picks one of several.</summary>
         public static string Where(JourneyData j, string slug, Func<int, int> stars, Owned o)
         {
             for (int i = 0; i < j.Count; i++)
             {
                 var b = Brings(j, i, stars, o); if (Array.IndexOf(b.Heroes, slug) < 0) continue;
-                return (b.Choice ? "Can join after " : "Joins after ") + "chapter " + (j.ChapterOf(i) + 1) + ", fight " + j.Number(i);
+                return (b.Choice ? "Choice after fight " : "Win fight ") + j.Number(i) + " of chapter " + (j.ChapterOf(i) + 1);
             }
-            var s = j.starSteps.Find(x => x.hero == slug); return s != null ? "Joins at " + s.stars + " stars" : "";
+            var s = j.starSteps.Find(x => x.hero == slug); if (s == null) return "";
+            int have = 0; for (int i = 0; i < j.Count; i++) have += stars(i); return s.stars + " stars, you have " + have;
         }
 
         /// <summary>The next hero that stars bring, or null when there is none left.</summary>
