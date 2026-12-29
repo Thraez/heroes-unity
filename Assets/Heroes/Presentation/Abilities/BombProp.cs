@@ -30,7 +30,7 @@ namespace Heroes.Presentation.Abilities
         internal static readonly Color Hot = new Color(1f, 0.55f, 0.2f), Heat = new Color(1f, 0.35f, 0.08f);
 
         static readonly List<BombProp> live = new List<BombProp>();
-        HeroesFx fx; Hero hero; int slot; RectTransform rt, spark; Image glow, sparkGlow; SheetCells body, fuse, fire, star; ShieldMesh gauge; TextMeshProUGUI digit, plate; string held; bool plateLined; float count = 9, gauged; ParticleSystem bits;
+        HeroesFx fx; Hero hero; int slot; RectTransform rt, spark; Image glow, sparkGlow; SheetCells body, fuse, fire, star; ShieldMesh gauge; TextMeshProUGUI digit, plate; string held; bool plateLined; float count = 9, gauged, countAt; ParticleSystem bits;
         Vector2 from; float flyFor, age, heldTo, len = 6, size = 9, punch, tick, flare, swing, swingV, blowAge = -1, blowFor, dropAge = -1; int left = 3, shown = 9, coming, fedAt, fed; bool landed, fast, lined; string said;
 
         static bool Calm => ElementFx.Calm;
@@ -88,6 +88,13 @@ namespace Heroes.Presentation.Abilities
         void Gauge(VertexHelper vh)
         {
             if (gauged <= 0.01f) return;
+            // shade behind the number, so it reads on any boss
+            var mid = new Vector2(-(Arc + 78), -6); int o = vh.currentVertCount; var dark = new Color(0.05f, 0.02f, 0.03f, 0.72f * gauged); var clear = dark; clear.a = 0; vh.AddVert(mid, dark, Vector4.zero);
+            for (int i = 0; i <= 20; i++)
+            {
+                float w = i * Mathf.PI / 10; var way = new Vector2(Mathf.Cos(w) * 78, Mathf.Sin(w) * 44); vh.AddVert(mid + way * 0.5f, dark, Vector4.zero); vh.AddVert(mid + way, clear, Vector4.zero); if (i == 0) continue;
+                int q = o + 1 + i * 2; vh.AddTriangle(o, q - 2, q); vh.AddTriangle(q - 2, q - 1, q + 1); vh.AddTriangle(q - 2, q + 1, q);
+            }
             for (int i = 0; i < Embers; i++)
             {
                 float on = Mathf.Clamp01(count - 8 - i), fresh = on > 0 && count < shown - 0.02f && count - 8 - i < 1.6f ? 1 : 0, w = Mathf.Lerp(236, 112, i / (Embers - 1f)) * Mathf.Deg2Rad, tall = 15 + 6 * on + 7 * fresh, half = 0.078f + 0.02f * fresh;
@@ -112,7 +119,7 @@ namespace Heroes.Presentation.Abilities
             {
                 coming = Mathf.Max(0, coming - 1); if (frame == fedAt && n < fed) return;   // several hits of one moment: only the hardest shows
                 if (this == null || rt == null || blowAge >= 0 || dropAge >= 0 || n < shown || (n == shown && !whole)) return;
-                shown = n; flare = 1; punch = Calm ? 0 : 1; swingV += 160; float t = Share(n); var at = At;
+                shown = n; countAt = HeroesFx.Now + (fast ? 0.2f : 0.45f); flare = 1; punch = Calm ? 0 : 1; swingV += 160; float t = Share(n); var at = At;
                 var behind = Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 300 + 170 * t, ElementFx.Life(0.45f), null, 30 * n, 0.8f, 0, true); if (behind != null) { fx.BehindFigures(behind); rt.SetAsLastSibling(); }
                 if (!Calm)
                 {
@@ -162,9 +169,9 @@ namespace Heroes.Presentation.Abilities
             else if (HeroesFx.Now > heldTo) Drop();
             // the fuse burns down a move at a time, fast, then smoulders
             float want = blowAge >= 0 ? 0 : Mathf.Min(6, left * 2); len = Calm ? want : Mathf.MoveTowards(len, want, dt * (blowAge >= 0 ? Mathf.Max(6, 2.4f / blowFor) : fast ? 7 : 4.6f));
-            // the count runs up to the hit it holds, so a better swap is seen going in
-            int whole = Mathf.FloorToInt(count + 0.001f); count = Calm || blowAge >= 0 || count > shown ? shown : Mathf.MoveTowards(count, shown, dt * Mathf.Max(fast ? 30 : 20, (shown - count) * 5)); gauged = landed ? Mathf.MoveTowards(gauged, 1, dt / 0.2f) : 0;
-            if (Mathf.FloorToInt(count + 0.001f) > whole && blowAge < 0) HeroesAudio.Play(SoundId.FuseTick, 0.9f + 0.05f * (count - 9), 0.7f);
+            // once the fire of that hit has cleared the count runs up to it, so a better swap is seen going in
+            int whole = Mathf.FloorToInt(count + 0.001f); count = Calm || blowAge >= 0 || count > shown ? shown : HeroesFx.Now < countAt ? count : Mathf.MoveTowards(count, shown, dt * (fast ? 30 : 18)); gauged = landed ? Mathf.MoveTowards(gauged, 1, dt / 0.2f) : 0;
+            if (Mathf.FloorToInt(count + 0.001f) > whole && blowAge < 0) { flare = Mathf.Max(flare, 0.55f); HeroesAudio.Play(SoundId.FuseTick, 0.9f + 0.05f * (count - 9), 0.7f); }
             size = Mathf.Lerp(size, count, 1 - Mathf.Exp(-dt * 14)); punch = Mathf.Max(0, punch - dt / 0.34f); tick = Mathf.Max(0, tick - dt / 0.4f); flare = Mathf.Max(0, flare - dt / 0.6f);
             if (Calm) swing = 0; else { swingV += (-150 * swing - 7 * swingV) * dt; swing += swingV * dt; }
             Draw(dt);
