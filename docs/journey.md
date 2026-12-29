@@ -145,8 +145,8 @@ choose which of two bosses to face. It serves the boss ("each boss asks its own 
 - The last fight needs the rules to take bosses in a given order: `GameOptions.InOrder`, off everywhere else.
 
 **Giving a boss its own rule later.** One line in `ChapterData.Asks`: the Lab key and the question. Then Heroes, Data, Reset journey to code values
-(batchmode `HeroesDataMenu.ResetChapter`), and one bot run of the steps with that boss: `dotnet _run/jb/jb.dll 200 22,26,30 commons,best` for the Swarm,
-`23,24,26,27,29,30` for the Tyrant. If a fork is no longer even, change that side's `dmg`.
+(batchmode `HeroesDataMenu.ResetChapter`), and one bot run of the steps with that boss: `sh Tools/journeybots/build.sh _run/jb`, then
+`dotnet _run/jb/jb.dll 200 22,25,26,30 commons,best` for the Swarm, `23,24,26,27,29,30` for the Tyrant. If a fork is no longer even, change that side's `dmg`.
 
 What the bots measured, 29 December, 200 fights a row (100 for step 10). "Dearest" is the rarest hero in each colour on a first run.
 
@@ -168,9 +168,11 @@ What the bots measured, 29 December, 200 fights a row (100 for step 10). "Deares
 | 10 | All four, each of the eight orders | 68 to 82% | 98 to 100% | | 60 to 62 / 38 to 40 | 7 to 21 / 76 to 83% |
 
 - The two ways of a fork are within 8 points of each other in wins for every kind of team. In stars the largest gap is 30 points (step 4, Dearest: the Colossus side
-  gives three stars more often). Numbers were changed once and left.
+  gives three stars more often). Numbers were changed once and left, but for step 10: it was redesigned
+  to hold all four bosses, and its hits (10.5) and move star (54) were set after that.
 - The strongest teams win nearly always, and their fights are 23 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
   moves for the Commons.
+- The move star of step 10 is hard for the Commons: 54 moves, where their median win takes 60. Bring stronger heroes.
 - In step 10 the order matters a little for the Commons: the Warden first is 68 to 72%, the Swarm first 77 to 82%.
 
 - All 20 heroes can be won before this, so no hero stands on this path. Its stars count toward the Legendaries still missing. The star steps stay.

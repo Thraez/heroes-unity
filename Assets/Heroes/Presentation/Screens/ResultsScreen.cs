@@ -99,8 +99,8 @@ namespace Heroes.Presentation
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
             primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && !app.Journey.Fights[chapter.Index + 1].IsFork && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
-            other = UiParts.Button(Card, "", UiStyle.Secondary, () => Leave(app.FaceOther, true)); other.rt.name = "ResultsOther";
             easierNote = UiParts.Text(Card, ChapterScreen.EasierNote, k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
+            other = UiParts.Button(Card, "", UiStyle.Secondary, () => Leave(app.FaceOther, true)); other.rt.name = "ResultsOther";
             var foot = UiParts.RowBox(Card, "Foot");
             again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => Leave(app.FightAgain), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
             team = UiParts.Button(foot, "Change team", UiStyle.Secondary, () => Leave(app.OpenTeamPick, true), UiIcon.Team, small: true);
