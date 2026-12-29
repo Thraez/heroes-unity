@@ -75,6 +75,14 @@ namespace Heroes.Tests.PlayMode
             Assert.IsTrue(G.boss.Broken, "it drowned"); yield return Film(clip, 110); Assert.IsFalse(Fx.Shown, "gone"); Assert.AreEqual(0, Fx.Burning, "every fire is out"); Assert.AreEqual(-1, Fx.Well);
         }
 
+        /// <summary>A match of five lands while its moths are over the board: the cloud takes it, and no second flock leaves it.</summary>
+        [UnityTest]
+        public IEnumerator HitWhileLoose()
+        {
+            filmed = 0; yield return Begin(7); Loose(15, 8, 0); yield return Down(); yield return Film("lure_hit", 4); Hg.Director.Boss.View.PlainHit(5, HeroesFx.Card(1), HeroesFx.BossHome);
+            for (int i = 0; i < 30; i++) { yield return Film("lure_hit", 1); Assert.AreEqual(0, ((Heroes.Presentation.Bosses.CinderSwarm)Hg.Director.Boss.View).MothsOut); }
+        }
+
         [UnityTest] public IEnumerator FromTheBossToTheWater() { yield return Whole("lure_whole"); }
         [UnityTest] public IEnumerator Fast() { yield return Whole("lure_fast", true); }
         [UnityTest] public IEnumerator Calm() { yield return Whole("lure_calm", false, true); }

@@ -292,7 +292,7 @@ namespace Heroes.Presentation.Bosses
             float underPlate = HeroesFx.Now - vortexAt < 0.1f ? vortexA : 0;
             float jitAmp = (1 - 0.6f * tight) * (1 + stun + 0.6f * buzz), k = 320f, damp = 22f;
             float sdt = Mathf.Min(dt, 1f / 30f);   // explicit spring: a long frame would fling the moths
-            bool mothArt = MothArt;
+            bool mothArt = MothArt; var pk = Tuning<PlainHitTuning>.I; MothsOut = 0;
             for (int i = 0; i < N; i++)
             {
                 var m = moth[i]; var gl = mothGlow[i];
@@ -311,6 +311,7 @@ namespace Heroes.Presentation.Bosses
                 jit[i] = Vector2.Lerp(jit[i], jitGoal[i], 1 - Mathf.Exp(-dt * 25));
                 var goal = Form(i, t) + jit[i] * jitAmp;
                 var outward = (goal - CoreAt).sqrMagnitude > 1 ? (goal - CoreAt).normalized : Vector2.up;
+                float peel = Peel(pk, i); if (peel > 0) { MothsOut++; goal += outward * (peel * PlainHitTuning.Of(pk.mothReach, PlainSize) * (Calm ? pk.calm : 1)); }
                 goal += outward * scatter * 220 + Vector2.down * 90 * stun;
                 if (dying) goal = CoreAt + outward * (300 + 900 * dieT);
                 mv[i] += (goal - mp[i]) * k * sdt - mv[i] * damp * sdt;
@@ -336,7 +337,7 @@ namespace Heroes.Presentation.Bosses
                 float fade = dying ? Mathf.Clamp01(1 - dieT / 0.9f) : 1;
                 // painted: the painting already has the resting moths, so code moths only show as the swarm crushes into the sun
                 // or gathers into a wind-up shape (the strike knot, the sweep sheet)
-                float paintA = painted ? Mathf.Clamp01(tight + scatter + leanW + sheetW) : 1;
+                float paintA = painted ? Mathf.Clamp01(tight + scatter + leanW + sheetW + peel * 2) : 1;
                 // under Wildfire's painted vortex the crushed moths would pile up as dark shapes on the sun: the plate is the swarm there
                 paintA *= 1 - underPlate;
                 m.color = new Color(1, 1, 1, fade * paintA);
@@ -702,6 +703,50 @@ namespace Heroes.Presentation.Bosses
         }
 
         // ------------------------------------------------------------------ reactions
+
+        /// <summary>The cloud opens as the moths leave and draws together as they come back.</summary>
+        protected override BossPose PlainPose(PlainHitTuning k, float t, float side)
+        {
+            float s = Mathf.Clamp01(t / 0.05f) * Mathf.Cos(t * 1.8f * 2 * Mathf.PI) * Mathf.Exp(-t * 5);
+            return new BossPose { sx = s * k.cloudOpen, sy = s * k.cloudOpen, dx = side * 10 * Mathf.Max(0, s) };
+        }
+
+        /// <summary>Its moths are bunched to strike or crushed into the sun, so none can leave the cloud.</summary>
+        bool Bunched => tight > 0.1f || leanW > 0.1f || sheetW > 0.1f;
+        /// <summary>The moths are loose over the board (Lab 'lure').</summary>
+        bool Loose => G != null && G.boss != null && G.boss.Swarm >= 0 || fx.Lure != null && fx.Lure.Out;
+
+        /// <summary>Bunched, or in a painted pose, its own moths are busy: painted ones fly off the cloud and back in their place.</summary>
+        protected override void PlainChips(PlainHitTuning k, Vector2 at, float share)
+        {
+            if (!Bunched && !PoseMoved || dying || Loose || !FxArt.Usable("cinder-moth")) return;
+            int n = Mathf.Max(1, Mathf.RoundToInt(PlainHitTuning.Of(k.moths, PlainSize) * 0.6f * share)); float reach = PlainHitTuning.Of(k.mothReach, PlainSize) * share, turn = R(0, 360);
+            for (int i = 0; i < n; i++)
+            {
+                var dir = BossPaint.Rot(Vector2.up, turn + i * 137.5f); float size = R(46, 64), far = reach * R(0.7f, 1f); int cell = i & 3;
+                S.Sprite(FxLayer.Impact, FxArt.Get("cinder-moth", cell), BodyToPlay(CoreAt), new Vector2(size, size / FxArt.Aspect("cinder-moth", 4)), Color.clear, FxMat.Alpha(1.3f), k.mothTime.y, (it, p) =>
+                {
+                    float t = p * k.mothTime.y; bool back = t > k.mothTime.x; if (body == null) return;
+                    float o = back ? 1 - Ease.InOutSine((t - k.mothTime.x) / (k.mothTime.y - k.mothTime.x)) : Ease.OutCubic(t / k.mothTime.x);
+                    it.rt.anchoredPosition = BodyToPlay(CoreAt + dir * (120 + far * o)); it.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - (back ? -90 : 90));
+                    it.img.sprite = FxArt.Get("cinder-moth", (cell + (Calm ? 0 : (int)(t * 18))) & 3); it.img.color = new Color(1, 1, 1, Mathf.Clamp01(o * 3));
+                });
+            }
+        }
+
+        /// <summary>Moths out after a plain match, this frame.</summary>
+        public int MothsOut { get; private set; }
+        /// <summary>
+        /// How far moth <paramref name="i"/> is out after a plain match: 0 in the cloud, 1 where it turns. Every fifth or so goes for a
+        /// three, half of them for a five. None while the swarm is needed elsewhere: gathered to strike, in its sun, loose over
+        /// the board, dazed.
+        /// </summary>
+        float Peel(PlainHitTuning k, int i)
+        {
+            float t = PlainAge - 0.004f * (i % 7); if (t <= 0 || t >= k.mothTime.y || i * 13 % N >= Mathf.RoundToInt(PlainHitTuning.Of(k.moths, PlainSize))) return 0;
+            if (PoseMoved || dying || Bunched || Loose) return 0;
+            return t < k.mothTime.x ? Ease.OutCubic(t / k.mothTime.x) : 1 - Ease.InOutSine((t - k.mothTime.x) / (k.mothTime.y - k.mothTime.x));
+        }
 
         public override void Hit(double d, bool big, int c)
         {

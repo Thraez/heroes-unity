@@ -627,7 +627,7 @@ namespace Heroes.Presentation
             Boss.Reset();
             foreach (var c in cards) { c.shoveT = c.flashT = c.tintT = c.glowT = c.flareT = c.downK = c.heroFlashT = 0; c.shoveAge = c.flashAge = c.pulseAge = -1; }
             shown.Snap(G);
-            matchesThisFrame.Clear(); linkHits.Clear(); linkPending = 0; linkHoldTo = LinkLand = -1;
+            matchesThisFrame.Clear(); blastThisFrame = false; linkHits.Clear(); linkPending = 0; linkHoldTo = LinkLand = -1;
             lossStarted = false; lossSeenAt = -1; attackKind = null;
             // an attack in flight when the fight restarts must not delay or stagger the new fight's first beat
             attackLand = -1; attackStagger = 0; attackSweep = false; attackTarget = -1; attackWeight = 1;
@@ -675,6 +675,8 @@ namespace Heroes.Presentation
             public Vector2[] pts; public bool alive; public float cardAt;
         }
         readonly List<MatchInfo> matchesThisFrame = new List<MatchInfo>();
+        /// <summary>A special went off in this frame: its hits on the boss count as a special, above a match of five.</summary>
+        bool blastThisFrame;
         /// <summary>When the current boss attack lands (real time) and the per-card stagger for sweeps.</summary>
         string attackKind; bool lossStarted; float lossSeenAt = -1;
         float attackLand = -1, attackStagger; bool attackSweep; int attackTarget = -1, attackWeight = 1;
@@ -705,7 +707,7 @@ namespace Heroes.Presentation
                         S.After(burst, () => { HeroesAudio.Match(mi.n, link, pan); Haptics.Match(mi.n, link); }, true);
                         break;
                     }
-                case "blast": if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
+                case "blast": blastThisFrame = true; if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
                 case "spell": Board.Spell(e); break;
                 case "primed": Board.Primed(e.Ints("cells")); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
@@ -948,7 +950,7 @@ namespace Heroes.Presentation
             if (big && Cine.Active) Numbers.BigOffset = FeatureFx.BonusNumber();   // a team-up's extra hits: beside the caster's own number, not over it
             var plain = BossCentre + new Vector2(Fx.Rand(-tk.plainJitter, tk.plainJitter), 0);
             Numbers.BossHit(d, c, big, plain, el, -1, pot);
-            if (Boss.View != null) Boss.View.Hit(d, big, c);
+            if (Boss.View != null) { if (blastThisFrame && !big) Boss.View.PlainHit(PlainHitTuning.Special, slot >= 0 && slot < 5 ? Card(slot) : plain, plain); else Boss.View.Hit(d, big, c); }
             if (big && d > 0) Boss.Flinch();   // an ability or piece hit with no scene of its own
             Boss.OnHit(d);
         }
@@ -997,6 +999,7 @@ namespace Heroes.Presentation
             var h = linkHits[lead]; linkHits.RemoveAt(lead); linkHits.Add(h);   // last, so the total ends in its colour
             var hits = linkHits.ToArray(); linkHits.Clear();
             var m = matchesThisFrame[Mathf.Min(mi, matchesThisFrame.Count - 1)];
+            int size = 3; foreach (var x in matchesThisFrame) size = Mathf.Max(size, x.n); if (blastThisFrame) size = PlainHitTuning.Special;
             double sum = 0, heavy = 0, heavyPot = 0; foreach (var x in hits) { sum += x.d; if (x.big) { heavy += x.d; heavyPot += System.Math.Max(0, x.pot); } }
             // heroes.html: the match's light reaches the hero first, then the shot leaves the hero for the boss
             bool viaCard = m.cardAt >= 0 && m.alive;
@@ -1015,13 +1018,14 @@ namespace Heroes.Presentation
                 // the bar steps down with each link's shot: held to the end of the chain it dropped all at once, after it
                 if (G != null && G.boss != null && G.boss.D == shown.bossDef && !Cine.Active && shown.bossHold <= linkHoldTo + 0.001f)
                     shown.SetBoss(System.Math.Min(shown.bossHp, G.boss.Hp + linkPending), G.boss.Max);
-                if (Boss.View != null) Boss.View.Hit(sum, heavy > 0, h.c);
+                var pk = Tuning<PlainHitTuning>.I; bool plain = heavy <= 0;
+                if (Boss.View != null) { if (plain) Boss.View.PlainHit(size, from, to); else Boss.View.Hit(sum, true, h.c); }
                 // no ring: the painted one stood round the boss as a clear bubble
                 // the element's own hit in place of the plain glow; water's hit is its drops, so it needs no sparks on top
                 var ek = Tuning<ElementFxTuning>.I; bool moves = Abilities.ElementFx.Live(h.c);
-                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (heavy > 0 ? ek.orbHeavy : 1) * (h.el > 1.01f ? 1.35f : h.el < 0.99f ? 0.75f : 1), null, 0, false);
-                else Fx.Glow(FxLayer.Impact, to, glow, heavy > 0 ? tk.orbGlowBig : tk.orbGlowSmall, tk.orbGlowLife, tk.orbGlowBright);
-                if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(heavy > 0 ? tk.orbSparksBig : tk.orbSparksSmall));
+                if (moves) Abilities.ElementFx.Hit(h.c, to, ek.orbHit * (plain ? PlainHitTuning.Of(pk.impact, size) : ek.orbHeavy) * (h.el > 1.01f ? 1.35f : h.el < 0.99f ? 0.75f : 1), null, 0, false);
+                else Fx.Glow(FxLayer.Impact, to, glow, plain ? tk.orbGlowSmall * PlainHitTuning.Of(pk.impact, size) : tk.orbGlowBig, tk.orbGlowLife, tk.orbGlowBright);
+                if (!moves || h.c != Abilities.ElementFx.Water) Fx.Emit(FxLayer.Impact, to, Fx.Sparks(HeroesPalette.Core(h.c), glow).Count(plain ? Mathf.RoundToInt(tk.orbSparksSmall * PlainHitTuning.Of(pk.sparks, size)) : tk.orbSparksBig));
                 if (heavy > 0) { S.Shake(tk.bigShake, Vector2.up); S.HitStop(1); }
             });
         }
@@ -1166,7 +1170,7 @@ namespace Heroes.Presentation
                 if (c.glowT > 0) c.glowT = Mathf.Max(0, c.glowT - rdt);
             }
             SendLinkHits();
-            matchesThisFrame.Clear();
+            matchesThisFrame.Clear(); blastThisFrame = false;
             Cine.Tick();
             // while a fusion gathers, the board, the boss and the bars still show the moment before it (FusionFx)
             game.DrawAs(Fuse.Shown, () => { Board.Tick(rdt); Boss.Tick(rdt); Wall.Tick(rdt); Lure.Tick(rdt); Curtain.Tick(rdt); Rares.Tick(rdt); Abilities.BarkPlates.Tick(this, rdt); Abilities.OrrinShield.Tick(this, rdt); UpdateShown(rdt); });

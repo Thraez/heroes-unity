@@ -509,6 +509,13 @@ namespace Heroes.Presentation.Bosses
             megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
         }
 
+        /// <summary>The robe swings under a crown that stays nearly still: a turn about the feet, with the feet carried the other way.</summary>
+        protected override BossPose PlainPose(PlainHitTuning k, float t, float side)
+        {
+            float s = side * Mathf.Sin(t * k.swayBeat.x * 2 * Mathf.PI) * Mathf.Exp(-t * k.swayBeat.y), a = s * k.swayDegrees;
+            return new BossPose { rot = a, sx = Mathf.Abs(s) * k.swayFlare, dx = a * Mathf.Deg2Rad * (Size / 2 + HeadLocal.y) * k.swayCrown };
+        }
+
         public override void Hit(double d, bool big, int c)
         {
             base.Hit(d, big, c);
