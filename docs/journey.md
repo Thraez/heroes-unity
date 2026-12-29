@@ -128,7 +128,7 @@ choose which of two bosses to face. It serves the boss ("each boss asks its own 
 | 7 | Behind the Veil | Tyrant | One colour stops falling for a while |
 | 8, fork | Root or Frost | Colossus, or Warden | Hits the whole team, or freezes whole columns |
 | 9, hard | Stone and Silence | Colossus, then Tyrant | Marked hard |
-| 10 | The Way You Came | The player's own | The forks decide who comes back |
+| 10 | The Way You Came | All four | In the order the player first chose them at the forks; those never chosen come last |
 
 - **A fork is one step.** Both sides have the same star rules and count toward the same three stars: the best result of either side. So a chapter is
   still 30 stars, a page still shows three stars a step, and nobody has to play both sides to fill it. The other side stays open, keeps
@@ -139,9 +139,40 @@ choose which of two bosses to face. It serves the boss ("each boss asks its own 
   plainly easier is a mistake.
 - **Each boss brings its own rule** (`ChapterBoss.rule`, a Lab key): `roots` for the Colossus, `icewall` for the Warden. The Swarm and the Tyrant keep the marked
   squares until their rules are ready. The rule and the question of each boss stand in one table, `ChapterData.Asks`.
-- **Full fights.** One boss here is meant to take 35 to 50 moves, near the health it has in Free play. Chapter 2 was shorter because it taught.
-  That is for length; how hard a fight is comes from its attacks and hits.
+- **Full fights.** One boss here takes the five Commons about 30 to 37 moves (chapter 2: about 20, because it taught). Its health is above the one in Free
+  play, because by now the player has stronger heroes and charge, elements and team-up on. That is for length only; how hard a fight is comes from its attacks and hits.
 - The side first won at a fork is saved (`ways`). It draws the gold trail and decides the last fight, and playing the other side later does not change it.
+- The last fight needs the rules to take bosses in a given order: `GameOptions.InOrder`, off everywhere else.
+
+**Giving a boss its own rule later.** One line in `ChapterData.Asks`: the Lab key and the question. Then Heroes, Data, Reset journey to code values
+(batchmode `HeroesDataMenu.ResetChapter`), and one bot run of the steps with that boss: `dotnet _run/jb/jb.dll 200 22,26,30 commons,best` for the Swarm,
+`23,24,26,27,29,30` for the Tyrant. If a fork is no longer even, change that side's `dmg`.
+
+What the bots measured, 29 December, 200 fights a row (100 for step 10). "Dearest" is the rarest hero in each colour on a first run.
+
+| Step | Boss | Commons | Dearest | Any | Moves, median, Commons / Dearest | Three stars, Commons / Dearest |
+|---|---|---|---|---|---|---|
+| 1 | Colossus | 92% | 95% | 91% | 29 / 27 | 79 / 68% |
+| 2 | Warden | 94% | 95% | 88% | 34 / 29 | 55 / 48% |
+| 2 | Swarm | 91% | 88% | 86% | 30 / 26 | 72 / 61% |
+| 3 | Tyrant | 89% | 93% | 89% | 32 / 25 | 59 / 54% |
+| 4 | Colossus | 91% | 99% | 92% | 30 / 25 | 68 / 82% |
+| 4 | Tyrant | 89% | 98% | 96% | 35 / 26 | 44 / 52% |
+| 5 | Warden, Swarm | 77% | 95% | 82% | 44 / 31 | 39 / 45% |
+| 6 | Swarm | 80% | 97% | 87% | 34 / 23 | 48 / 71% |
+| 6 | Tyrant | 77% | 94% | 83% | 37 / 25 | 37 / 73% |
+| 7 | Tyrant | 95% | 100% | 99% | 36 / 25 | 39 / 88% |
+| 8 | Colossus | 79% | 100% | 80% | 35 / 25 | 47 / 85% |
+| 8 | Warden | 71% | 99% | 80% | 34 / 24 | 47 / 79% |
+| 9, hard | Colossus, Tyrant | 67% | 97% | 77% | 49 / 33 | 23 / 55% |
+| 10 | All four, each of the eight orders | 68 to 82% | 98 to 100% | | 60 to 62 / 38 to 40 | 7 to 21 / 76 to 83% |
+
+- The two ways of a fork are within 8 points of each other in wins for every kind of team. In stars the largest gap is 30 points (step 4, Dearest: the Colossus side
+  gives three stars more often). Numbers were changed once and left.
+- The strongest teams win nearly always, and their fights are 23 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
+  moves for the Commons.
+- In step 10 the order matters a little for the Commons: the Warden first is 68 to 72%, the Swarm first 77 to 82%.
+
 - All 20 heroes can be won before this, so no hero stands on this path. Its stars count toward the Legendaries still missing. The star steps stay.
 
 ## Out of scope

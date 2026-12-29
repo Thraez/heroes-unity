@@ -35,7 +35,7 @@ namespace Heroes.Tests.EditMode
                 foreach (var s in j.starters.Concat(j.starSteps.Select(x => x.hero)).Concat(j.Fights.SelectMany(f => f.joins))) Assert.IsNotNull(Ownership.Def(s), s);
                 CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, j.starters.Select(s => { Ownership.Find(s, out int c, out _); return c; }), "one starter per colour");
                 Assert.IsTrue(j.starters.All(s => Ownership.Def(s).R == 0)); Assert.IsTrue(j.starSteps.All(x => Ownership.Def(x.hero).R == 3), "stars open the Legendaries");
-                Assert.AreEqual(j.Count, j.Fights.Select(f => f.id).Distinct().Count(), "stars of both chapters share one table");
+                var ids = j.Fights.Select(f => f.id).Concat(j.Fights.SelectMany(f => f.sides).Select(s => s.id)).ToList(); Assert.AreEqual(ids.Count, ids.Distinct().Count(), "every chapter and both ways of a fork share one table");
             }
         }
 
@@ -177,7 +177,7 @@ namespace Heroes.Tests.EditMode
         public void EveryLessonPointIsKnownToTheCoach()
         {
             string coach = File.ReadAllText(Path.Combine(Application.dataPath, "Heroes/Presentation/Screens/TutorialCoach.cs")).Split(new[] { "Rect? LessonSpot(" }, 0)[1];
-            foreach (var f in JourneyData.I.Fights) if (f.point != "") StringAssert.Contains("case \"" + f.point + "\"", coach, f.id);
+            foreach (var (_, f) in JourneyData.I.Playable) if (f.point != "") StringAssert.Contains("case \"" + f.point + "\"", coach, f.id);
         }
 
         /// <summary>The check is only worth something while it is the only way in.</summary>

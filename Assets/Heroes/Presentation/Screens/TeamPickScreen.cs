@@ -95,7 +95,7 @@ namespace Heroes.Presentation
             var words = UiKit.VBox(bar, "Words", 2, 0, TextAnchor.MiddleLeft); UiKit.Le(words.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             vsName = UiParts.Fitted(words, "", k.vsNameFont, k.white, true, TextAlignmentOptions.Left);
             vsLine = UiParts.Text(words, "", k.smallFont, k.ink2, oneLine: true);
-            change = UiParts.Button(bar, "Change", UiStyle.Secondary, () => { if (app.ChapterPickFor != null) app.OpenChapter(app.Journey.Fights.IndexOf(app.ChapterPickFor)); else app.OpenBossSelect(); }, null, true, k.vsChangeWidth);
+            change = UiParts.Button(bar, "Change", UiStyle.Secondary, () => { if (app.ChapterPickFor != null) app.OpenChapter(app.ChapterPickAt); else app.OpenBossSelect(); }, null, true, k.vsChangeWidth);
         }
 
         void BuildTabs()
@@ -225,7 +225,7 @@ namespace Heroes.Presentation
                 bossOf[i] = set[i];
                 bosses[i].SetBoss(Data.Bosses[bossOf[i]]);
             }
-            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(app.Journey.Chapter(app.Journey.Fights.IndexOf(app.ChapterPickFor))); return; }
+            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(app.Journey.Chapter(app.ChapterPickAt)); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
             if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);

@@ -279,7 +279,7 @@ namespace Heroes.Presentation
         public void OpenTeamPick()
         {
             if (!InChapterFight) { OpenPlainTeamPick(); return; }
-            if (Journey.Fights[chapterAt].freeTeam) OpenChapterTeam(chapterAt, chapterEasy); else OpenChapter();
+            if (chapterFight.freeTeam) { Progress.PickSide(chapterAt, chapterSide); OpenChapterTeam(chapterAt, chapterEasy); } else OpenChapter();
         }
         void OpenPlainTeamPick() { LeaveChapterPick(); PlayLog.Note("team"); HoldFight(true); ShowOnly(teamPick); }
         /// <summary>Runs a Lab preview. With no fight running, a quiet stand-in fight is started behind the panel first (it closes with the Lab).</summary>
@@ -371,7 +371,7 @@ namespace Heroes.Presentation
             infoWasPaused = Host != null && Host.Paused;
             if (chapterPick >= 0)
             {
-                var f = Journey.Fights[chapterPick]; int at = Array.FindIndex(f.bosses, b => b.boss == boss); if (at < 0) return;
+                var f = Progress.Fight(chapterPick); int at = Array.FindIndex(f.bosses, b => b.boss == boss); if (at < 0) return;
                 var d = Data.Bosses[f.bosses[at].boss].Clone(); d.Pat = f.bosses[at].pattern;
                 info.Present(d, Journey.Chapter(chapterPick).Options(f, TeamPick.Picks(PickTeam), chapterPickEasy, 1), f.bosses.Length == 1 ? 0 : at + 1, f.bosses.Length); info.Show(); return;
             }
@@ -386,7 +386,7 @@ namespace Heroes.Presentation
         public void StartDaily() { Launch(DailyFight.Today()); }
         // A Fight Launcher fight plays the same launcher fight again, still saving nothing; any other fight is built anew from
         // the menus (or the day's recipe).
-        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (InChapterFight) StartChapterFight(chapterAt, chapterEasy && MidFight); else if (launcher != null) LaunchOptions(launcher, FightKind.Launcher, false); else Launch(daily); }
+        public void RestartFight() { PlayLog.Note("restart"); PlayLog.NextEndReason = "restart"; if (InChapterFight) { Progress.PickSide(chapterAt, chapterSide); StartChapterFight(chapterAt, chapterEasy && MidFight); } else if (launcher != null) LaunchOptions(launcher, FightKind.Launcher, false); else Launch(daily); }
         public void FightAgain() { RestartFight(); }
         GameOptions launcher;
         /// <summary>False for a fight whose bests and feats are not saved (a Fight Launcher fight, or one a test button changed).</summary>
@@ -488,18 +488,20 @@ namespace Heroes.Presentation
         public JourneyData Journey => Progress.Journey;
         public bool ChapterOn => Store.GetBool(HeroesSettings.Chapter);
         public ChapterScreen ChapterPage => chapterPage;
-        int chapterAt = -1, chapterPick = -1; bool chapterEasy, chapterPickEasy; BossTweak[] chapterMark; ChapterOutcome outcome;
+        int chapterAt = -1, chapterSide = -1, chapterPick = -1; ChapterFight chapterFight; bool chapterEasy, chapterPickEasy; BossTweak[] chapterMark; ChapterOutcome outcome;
 
         /// <summary>The fight on now (or the last one, while its results show) is a chapter fight. Told by the fight itself: it carries the tweaks this app gave it.</summary>
         public bool InChapterFight => chapterMark != null && Host != null && Host.Game != null && ReferenceEquals(Host.Game.tweaks, chapterMark);
         /// <summary>The chapter fight on now, or null.</summary>
-        public ChapterFight ChapterFightOn => InChapterFight ? Journey.Fights[chapterAt] : null;
+        public ChapterFight ChapterFightOn => InChapterFight ? chapterFight : null;
+        /// <summary>The step of the journey the team screen is open for, or -1.</summary>
+        public int ChapterPickAt => chapterPick;
         /// <summary>The chapter fight the team screen is open for, or null: then it is the normal team screen.</summary>
-        public ChapterFight ChapterPickFor => chapterPick >= 0 ? Journey.Fights[chapterPick] : null;
+        public ChapterFight ChapterPickFor => chapterPick >= 0 ? Progress.Fight(chapterPick) : null;
         /// <summary>The team screen is open for the Easier version of its chapter fight.</summary>
         public bool ChapterPickEasier => chapterPick >= 0 && chapterPickEasy && Progress.OfferEasier(chapterPick);
         /// <summary>Whether a rules switch is on for the fight the team screen is open for.</summary>
-        public bool SwitchOn(string key) => chapterPick >= 0 ? Array.IndexOf(Journey.Fights[chapterPick].on, key) >= 0 : Store.GetBool(key);
+        public bool SwitchOn(string key) => chapterPick >= 0 ? Progress.Fight(chapterPick).Has(key) : Store.GetBool(key);
 
         /// <summary>The path of fights. pick: the fight its card shows, below 0 the next one to win.</summary>
         public void OpenChapter(int pick = -1) { LeaveChapterPick(); PlayLog.Note("chapter"); HoldFight(true); chapterPage.Pick(pick < 0 && InChapterFight && MidFight ? chapterAt : pick); ShowOnly(chapterPage); }
@@ -531,7 +533,8 @@ namespace Heroes.Presentation
         bool MayStart(int i, Action again)
         {
             if (Progress.CanStart(i)) return true;
-            if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
+            if (Progress.Owned.PendingFight < 0 && Progress.Open(i)) OpenChapter(i);   // a fork: the player says whom they face first
+            else if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
             return false;
         }
 
@@ -565,9 +568,9 @@ namespace Heroes.Presentation
             if (!MayStart(i, () => StartChapterFight(i, easier))) return;   // before anything of the new fight is written down
             LeaveChapterPick();
             Seated = null; seatedColour = -1;
-            var data = Journey.Chapter(i); var f = Journey.Fights[i]; string line = "teach." + f.id;
+            var data = Journey.Chapter(i); var f = Progress.Fight(i); string line = "teach." + f.id;
             var o = data.Options(f, TeamPick.Picks(Progress.Team), easier && Progress.OfferEasier(i), ChapterData.SeedOf(f, Progress.Of(i).Tries == 0));
-            chapterAt = i; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
+            chapterAt = i; chapterSide = Progress.Side(i); chapterFight = f; chapterEasy = easier && Progress.OfferEasier(i); outcome = null; TutorialGate.Done = true;
             coach.BeginLesson(Progress.HasShown(line) ? null : f.teach, f.point, () => Progress.MarkShown(line));
             PlayLog.NextKind = "chapter";
             LaunchOptions(o, FightKind.Journey);
@@ -575,10 +578,17 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The results' Easier button: the same fight at once, with less boss health.</summary>
-        public void RetryEasier() { if (InChapterFight) StartChapterFight(chapterAt, true); }
+        public void RetryEasier() { if (!InChapterFight) return; Progress.PickSide(chapterAt, chapterSide); StartChapterFight(chapterAt, true); }
+
+        /// <summary>The other boss of the fork the last fight was at, or -1.</summary>
+        public int OtherBoss => InChapterFight && chapterSide >= 0 ? Journey.Fights[chapterAt].sides[1 - chapterSide].boss.boss : -1;
+        /// <summary>The results after a loss at a fork: the team page for the other boss.</summary>
+        public void FaceOther() { if (OtherBoss < 0) return; Progress.PickSide(chapterAt, 1 - chapterSide); PlayChapter(chapterAt); }
+        /// <summary>One way of a fork was tapped on the path or on its card.</summary>
+        public void PickChapterSide(int i, int side) { Progress.PickSide(i, side); chapterPage.Pick(i); }
 
         /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
-        public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) PlayChapter(chapterAt + 1); else OpenChapter(chapterAt); }
+        public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) { if (Journey.Fights[chapterAt + 1].IsFork) OpenChapter(chapterAt + 1); else PlayChapter(chapterAt + 1); } else OpenChapter(chapterAt); }
 
         /// <summary>Forget the journey's stars, lines, won heroes and team (Settings).</summary>
         public void ResetChapter() { Progress.Reset(); Seated = null; seatedColour = -1; if (chapterPage.Visible) OpenChapter(); }
@@ -652,7 +662,7 @@ namespace Heroes.Presentation
         {
             resultsPending = true; resultsAt = Time.unscaledTime;
             // written down at once, so a game closed during the cheer keeps the win
-            if (InChapterFight) outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults);
+            if (InChapterFight) outcome = Progress.Record(chapterAt, g.won, g.stars, g.made, chapterEasy, saveResults, chapterSide);
         }
 
         /// <summary>

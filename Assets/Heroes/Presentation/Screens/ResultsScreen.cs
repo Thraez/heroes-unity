@@ -17,7 +17,7 @@ namespace Heroes.Presentation
     public sealed class ResultsScreen : MenuScreen
     {
         TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
-        UiPill dayPill, bossPill; UiButton copy, primary, easier, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; Image bossArt;
+        UiPill dayPill, bossPill; UiButton copy, primary, easier, other, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
         UiBar bossLeft; UiSection damageHead; UiStat moves, hit, chain;
@@ -97,8 +97,9 @@ namespace Heroes.Presentation
 
             way = UiParts.RowBox(Card, "Way", 14, TextAnchor.MiddleCenter);
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
-            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
+            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && !app.Journey.Fights[chapter.Index + 1].IsFork && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
+            other = UiParts.Button(Card, "", UiStyle.Secondary, () => Leave(app.FaceOther, true)); other.rt.name = "ResultsOther";
             easierNote = UiParts.Text(Card, ChapterScreen.EasierNote, k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
             var foot = UiParts.RowBox(Card, "Foot");
             again = UiParts.Button(foot, "Fight again", UiStyle.Secondary, () => Leave(app.FightAgain), UiIcon.Restart, small: true); again.rt.name = "ResultsAgain";
@@ -240,12 +241,12 @@ namespace Heroes.Presentation
         {
             bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last);
-            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); bool swap = on && !o.Won && app.OtherBoss >= 0; other.SetActive(swap); if (swap) other.SetLabel("Face the " + Data.Bosses[app.OtherBoss].Name.Replace("The ", "") + " instead"); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             // the pages of new heroes come before the way on (HeroesApp.AfterNews), so the button names the first of them
             var unmet = on ? app.Progress.Unmet : null;
-            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last ? "See the journey" : "Next fight");
+            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last ? "See the journey" : o.NextOpen && fights[o.Index + 1].IsFork ? "Choose a boss" : "Next fight");
             way.gameObject.SetActive(on && o.Won && o.NextOpen); best.gameObject.SetActive(!on); if (!on) return;
-            var f = fights[o.Index];
+            var f = app.ChapterFightOn ?? fights[o.Index];
             bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
             dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
             if (o.Won && o.WithEasier) { ruleRow.gameObject.SetActive(false); summary.text = "A win on easier counts one star. Win it without for up to three."; }
@@ -271,11 +272,16 @@ namespace Heroes.Presentation
         // The way on, as the path shows it: the won fight with a check, the next one lit, and who can be won there.
         void FillStrip(int won)
         {
-            var c = Tuning<ChapterTuning>.I; var fights = app.Journey.Fights; UiKit.Clear(way); var next = fights[won + 1];
+            var c = Tuning<ChapterTuning>.I; var fights = app.Journey.Fights; UiKit.Clear(way); var next = fights[won + 1].IsFork ? fights[won + 1] : app.Progress.Fight(won + 1);
             UiPortrait Boss(ChapterFight f, float size) { var p = UiParts.Portrait(way, size); p.SetBoss(Data.Bosses[f.bosses[f.bosses.Length - 1].boss]); return p; }
-            var was = Boss(fights[won], c.stripFace.x); was.SetGreyed(true); was.ring.color = c.dotDone;
+            var was = Boss(app.ChapterFightOn ?? fights[won], c.stripFace.x); was.SetGreyed(true); was.ring.color = c.dotDone;
             var check = UiKit.Img(was.rt, "Check", Color.white, UiParts.IconSprite(UiIcon.Check)); check.type = Image.Type.Simple; stripCheck = check.rectTransform; Place(stripCheck, new Vector2(0.86f, 0.14f), c.stripCheck);
             for (int i = 0; i < c.stripDots; i++) { var d = UiKit.Img(way, "Dot", c.dotDone, UiKit.Rounded(c.dot.x * 0.5f)); UiKit.Le(d.gameObject, minW: c.dot.x, minH: c.dot.x, prefW: c.dot.x, prefH: c.dot.x, flexW: 0, flexH: 0); }
+            if (next.IsFork)
+            {
+                for (int i = 0; i < next.sides.Count; i++) { if (i > 0) UiParts.Text(way, "or", K.bodyFont, K.ink, true, oneLine: true); var p = UiParts.Portrait(way, c.stripFace.y); p.SetBoss(Data.Bosses[next.sides[i].boss.boss]); p.ring.color = K.gold; }
+                return;
+            }
             var to = Boss(next, c.stripFace.y); to.ring.color = next.hard ? c.hard : K.gold;
             var glow = UiKit.Img(to.rt, "Glow", c.glow, Heroes.VFX.FxTex.Get(FxShape.Glow)); glow.type = Image.Type.Simple; Place(glow.rectTransform, new Vector2(0.5f, 0.5f), c.stripFace.y + c.glowReach); glow.transform.SetAsFirstSibling();
             foreach (var slug in app.Progress.Brings(won + 1).Heroes) { Ownership.Find(slug, out int col, out int pick); UiParts.Portrait(way, c.stripFace.z).SetHero(col, pick); }

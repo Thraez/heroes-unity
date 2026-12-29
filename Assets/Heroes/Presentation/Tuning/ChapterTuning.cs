@@ -32,6 +32,14 @@ namespace Heroes.Presentation
         [Tooltip("The colour of the hard fight's mark and ring.")] public Color hard = H(0xff6e5a);
         [Range(0, 1), Tooltip("Strength of the words of a fight that is not open yet.")] public float lockedInk = 0.55f;
 
+        [Header("A fork: two bosses, one to choose")]
+        [Tooltip("How far each of the two bosses sits from the middle, and where a plain fight sits on a page with forks.")] public Vector2 forkX = new Vector2(280, 0);
+        [Tooltip("Size of the check on a boss that was beaten.")] public float forkCheck = 44;
+        [Range(0, 1), Tooltip("Strength of the trail through the way not taken.")] public float forkPassed = 0.45f;
+        [Tooltip("The two halves of the card: the picture, the question, the space between them and inside, and the least height of the question.")] public float forkFace = 104;
+        public float forkFont = 32;
+        public float forkGap = 18, forkPad = 20, forkAsk = 120;
+
         [Header("The card of the picked fight")]
         public float cardPad = 30;
         public float cardFace = 132;

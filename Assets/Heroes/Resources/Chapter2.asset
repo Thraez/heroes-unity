@@ -29,6 +29,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -55,6 +56,8 @@ MonoBehaviour:
     - vessa-coalheart
     - thorne-mossback
     - wren-gloamweaver
+    sides: []
+    wayOrder: 0
   - id: daze
     name: Seeing Stars
     news: Fill the daze meter and the boss stops to reel, open to harder hits.
@@ -69,6 +72,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -96,6 +100,8 @@ MonoBehaviour:
     - vessa-coalheart
     - thorne-mossback
     - wren-gloamweaver
+    sides: []
+    wayOrder: 0
   - id: chill
     name: First Frost
     news: The Warden's chill freezes gems between its attacks.
@@ -110,6 +116,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -134,6 +141,8 @@ MonoBehaviour:
     hard: 0
     joins:
     - tamsin-slowfuse
+    sides: []
+    wayOrder: 0
   - id: teamup
     name: All Together
     news: Heroes who attack on the same move hit harder together.
@@ -148,6 +157,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -172,6 +182,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: bosspieces
     name: Hot Coals
     news: Bosses put their own pieces on the board. Match beside them.
@@ -186,6 +198,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -212,6 +225,8 @@ MonoBehaviour:
     hard: 0
     joins:
     - oska-deepfang
+    sides: []
+    wayOrder: 0
   - id: halfheal
     name: Slow to Heal
     news: Heals do half here. Stop the big hits instead of healing them.
@@ -226,6 +241,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -252,6 +268,8 @@ MonoBehaviour:
     hard: 0
     joins:
     - lio-briarshot
+    sides: []
+    wayOrder: 0
   - id: twocolours
     name: Fire and Stone
     news: Two bosses in a row. What hurts one may do little to the other.
@@ -266,6 +284,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 3
       hp: 6000
       dmg: 11
@@ -274,6 +293,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -299,6 +319,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: sooner
     name: No Time to Lose
     news: The Warden acts one move sooner, every time.
@@ -313,6 +335,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -339,6 +362,8 @@ MonoBehaviour:
     hard: 1
     joins:
     - quill-marrow
+    sides: []
+    wayOrder: 0
   - id: three
     name: Three in a Row
     news: Nothing new. Three bosses, one after another.
@@ -353,6 +378,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 2
       hp: 4500
       dmg: 10
@@ -361,6 +387,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 3
       hp: 4500
       dmg: 10
@@ -369,6 +396,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -394,6 +422,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: four
     name: The Whole Court
     news: All four bosses, one after another. Bring your best five.
@@ -408,6 +438,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 1
       hp: 5000
       dmg: 12.5
@@ -416,6 +447,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 2
       hp: 5000
       dmg: 12.5
@@ -424,6 +456,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     - boss: 3
       hp: 5000
       dmg: 12.5
@@ -432,6 +465,7 @@ MonoBehaviour:
       - sweep
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -458,5 +492,7 @@ MonoBehaviour:
     hard: 1
     joins:
     - orrin-stonevow
+    sides: []
+    wayOrder: 0
   easierAfter: 2
   easierHealth: 0.15

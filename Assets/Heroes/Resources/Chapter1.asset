@@ -27,6 +27,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 0
     team: 0000000000000000000000000000000000000000
     on:
@@ -45,6 +46,8 @@ MonoBehaviour:
     hideTrait: 1
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: blasts
     name: Loose Sparks
     news: Line up four gems to make a blast.
@@ -57,6 +60,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 0
     team: 0000000000000000000000000000000000000000
     on:
@@ -74,6 +78,8 @@ MonoBehaviour:
     hideTrait: 1
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: prisms
     name: Glass and Veil
     news: Line up five gems to make a prism.
@@ -86,6 +92,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 0
     team: 0000000000000000000000000000000000000000
     on:
@@ -102,6 +109,8 @@ MonoBehaviour:
     hideTrait: 1
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: fusion
     name: Better Together
     news: Swap two special gems together to fuse them.
@@ -114,6 +123,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 0
     team: 0000000000000000000000000000000000000000
     on:
@@ -132,6 +142,8 @@ MonoBehaviour:
     hideTrait: 1
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: pieces
     name: Faces in the Fire
     news: Your heroes join the board. Match a face to use its power.
@@ -144,6 +156,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 0
     team: 0000000000000000000000000000000000000000
     on:
@@ -167,6 +180,8 @@ MonoBehaviour:
     - vessa-coalheart
     - thorne-mossback
     - wren-gloamweaver
+    sides: []
+    wayOrder: 0
   - id: casts
     name: Your Five
     news: Pick your team. Matches charge each hero's big attack.
@@ -179,6 +194,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -199,6 +215,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: counter
     name: Brace
     news: The boss charges one huge attack. The board shows how to stop it.
@@ -211,6 +229,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -231,6 +250,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: roots
     name: Deep Roots
     news: The Colossus grows roots. Clear them all to stop its huge attack.
@@ -243,6 +264,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -265,6 +287,8 @@ MonoBehaviour:
     hard: 0
     joins:
     - sola-brightstep
+    sides: []
+    wayOrder: 0
   - id: icewall
     name: The Long Winter
     news: The Warden raises a wall of ice. Swap gems across it to break it.
@@ -277,6 +301,7 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -299,6 +324,8 @@ MonoBehaviour:
     hideTrait: 0
     hard: 0
     joins: []
+    sides: []
+    wayOrder: 0
   - id: last
     name: Stone and Snow
     news: Nothing new. Two bosses in a row, and all you have learned.
@@ -311,12 +338,14 @@ MonoBehaviour:
       pattern:
       - strike
       - sweep
+      rule: 
     - boss: 1
       hp: 3400
       dmg: 12
       pattern:
       - strike
       - sweep
+      rule: 
     freeTeam: 1
     team: 0000000000000000000000000000000000000000
     on:
@@ -340,5 +369,7 @@ MonoBehaviour:
     hard: 1
     joins:
     - mirel-tidecall
+    sides: []
+    wayOrder: 0
   easierAfter: 2
   easierHealth: 0.15

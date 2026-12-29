@@ -1,0 +1,540 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4be8816d516087f4eb69de4e10d811b1, type: 3}
+  m_Name: Chapter3
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.ChapterData
+  title: Chapter 3
+  subtitle: The path forks. Choose who you face.
+  fights:
+  - id: slam
+    name: Full Strength
+    news: From here on the bosses use every attack they have.
+    teach: Its slam froze a column. It thaws in two moves.
+    point: iced
+    bosses:
+    - boss: 0
+      hp: 17000
+      dmg: 6
+      pattern:
+      - strike
+      - slash
+      - sweep
+      rule: roots
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+  - id: fork1
+    name: Ice or Fire
+    news: The path forks. Face one of the two.
+    teach: 
+    point: 
+    bosses: []
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides:
+    - id: fork1ice
+      boss:
+        boss: 1
+        hp: 15500
+        dmg: 8
+        pattern:
+        - strike
+        - frost
+        - slash
+        - frost
+        rule: icewall
+      ask: Can you break its wall of ice in time?
+      twist: Freezes many gems
+      contract: 
+    - id: fork1fire
+      boss:
+        boss: 3
+        hp: 17000
+        dmg: 4.3
+        pattern:
+        - sweep
+        - strike
+        - sweep
+        - sweep
+        rule: 
+      ask: Can you keep up with fire that never waits?
+      twist: Lights more embers
+      contract: 
+    wayOrder: 0
+  - id: quiet
+    name: The Quiet
+    news: The Tyrant silences a hero and empties their bar.
+    teach: A silenced hero's bar cannot fill for a while.
+    point: silenced
+    bosses:
+    - boss: 2
+      hp: 17500
+      dmg: 5
+      pattern:
+      - strike
+      - silence
+      - sweep
+      - strike
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+  - id: fork2
+    name: Stone or Shadow
+    news: The path forks. Face one of the two.
+    teach: 
+    point: 
+    bosses: []
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides:
+    - id: fork2stone
+      boss:
+        boss: 0
+        hp: 17500
+        dmg: 6.2
+        pattern:
+        - strike
+        - slash
+        - sweep
+        - slash
+        rule: roots
+      ask: Can you cut its roots before the arm comes down?
+      twist: Freezes columns
+      contract: 
+    - id: fork2shadow
+      boss:
+        boss: 2
+        hp: 18000
+        dmg: 8.2
+        pattern:
+        - strike
+        - drain
+        - silence
+        - drain
+        rule: 
+      ask: Can you fight on when it takes your heroes' charge?
+      twist: Drains every bar
+      contract: 
+    wayOrder: 0
+  - id: frostflame
+    name: Frost and Flame
+    news: Two bosses in a row, and each brings its own trouble.
+    teach: 
+    point: 
+    bosses:
+    - boss: 1
+      hp: 10500
+      dmg: 7.5
+      pattern:
+      - strike
+      - frost
+      - slash
+      - sweep
+      rule: icewall
+    - boss: 3
+      hp: 10500
+      dmg: 7.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 44
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+  - id: fork3
+    name: Embers or Eyes
+    news: The path forks. Face one of the two.
+    teach: 
+    point: 
+    bosses: []
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides:
+    - id: fork3embers
+      boss:
+        boss: 3
+        hp: 20000
+        dmg: 4.7
+        pattern:
+        - strike
+        - sweep
+        - strike
+        - sweep
+        rule: 
+      ask: Can you keep up with fire that never waits?
+      twist: Heals do half
+      contract: halfheal
+    - id: fork3eyes
+      boss:
+        boss: 2
+        hp: 19000
+        dmg: 4
+        pattern:
+        - strike
+        - silence
+        - drain
+        - strike
+        rule: 
+      ask: Can you fight on when it takes your heroes' charge?
+      twist: Acts a move sooner
+      contract: sooner
+    wayOrder: 0
+  - id: veil
+    name: Behind the Veil
+    news: The Tyrant's veil stops one colour from falling.
+    teach: Soon one colour stops falling. Save gems of it now.
+    point: veil
+    bosses:
+    - boss: 2
+      hp: 21000
+      dmg: 8
+      pattern:
+      - strike
+      - veil
+      - drain
+      - strike
+      - silence
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+  - id: fork4
+    name: Root or Frost
+    news: The path forks. Face one of the two.
+    teach: 
+    point: 
+    bosses: []
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 34
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides:
+    - id: fork4root
+      boss:
+        boss: 0
+        hp: 20000
+        dmg: 6
+        pattern:
+        - strike
+        - sweep
+        - slash
+        - sweep
+        rule: roots
+      ask: Can you cut its roots before the arm comes down?
+      twist: Hits the whole team
+      contract: 
+    - id: fork4frost
+      boss:
+        boss: 1
+        hp: 17500
+        dmg: 7.2
+        pattern:
+        - strike
+        - slash
+        - sweep
+        - slash
+        rule: icewall
+      ask: Can you break its wall of ice in time?
+      twist: Freezes whole columns
+      contract: 
+    wayOrder: 0
+  - id: stonesilence
+    name: Stone and Silence
+    news: The Colossus, then the Tyrant, and both hit hard.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 12500
+      dmg: 10
+      pattern:
+      - strike
+      - slash
+      - sweep
+      rule: roots
+    - boss: 2
+      hp: 12500
+      dmg: 10
+      pattern:
+      - strike
+      - silence
+      - drain
+      - strike
+      - veil
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 44
+    hideTrait: 0
+    hard: 1
+    joins: []
+    sides: []
+    wayOrder: 0
+  - id: ownway
+    name: The Way You Came
+    news: All four bosses, in the order you chose them at the forks.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 7500
+      dmg: 10.5
+      pattern:
+      - strike
+      - slash
+      - sweep
+      rule: roots
+    - boss: 1
+      hp: 7500
+      dmg: 10.5
+      pattern:
+      - strike
+      - frost
+      - slash
+      - sweep
+      rule: icewall
+    - boss: 2
+      hp: 7500
+      dmg: 10.5
+      pattern:
+      - strike
+      - silence
+      - drain
+      - strike
+      - veil
+      rule: 
+    - boss: 3
+      hp: 7500
+      dmg: 10.5
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 54
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 1
+  easierAfter: 2
+  easierHealth: 0.15

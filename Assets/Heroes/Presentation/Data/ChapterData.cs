@@ -14,6 +14,18 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("Its health in this fight.")] public double hp = 3000;
         [Min(0), Tooltip("How hard it hits: the damage multiplier of a single fight (the Colossus's own is 7).")] public double dmg = 3;
         [RuleWord(RuleWords.Pattern), Tooltip("Its attacks in turn. Use only what the chapter has shown: strike hits one hero, sweep hits all five.")] public string[] pattern = { "strike", "sweep" };
+        [Tooltip("Key of the Lab switch with this boss's own board rule (roots, icewall, spread), on in this fight. Empty: none of its own.")] public string rule = "";
+    }
+
+    /// <summary>One way at a fork: one boss, the question it asks and what is different. Stars and the rest stand on the step, the same for both ways.</summary>
+    [Serializable]
+    public sealed class ForkSide
+    {
+        [Tooltip("Key of what is saved of this side. Do not change it once the chapter is out.")] public string id;
+        [Tooltip("The boss, with its own numbers.")] public ChapterBoss boss = new ChapterBoss();
+        [TextArea(1, 2), Tooltip("The question this boss asks, in one short sentence.")] public string ask;
+        [Tooltip("What makes this fight different, in about 20 letters.")] public string twist;
+        [Tooltip("Key of one contract (sooner, halfheal, bench, bosshp), or empty.")] public string contract = "";
     }
 
     /// <summary>One fight of the chapter.</summary>
@@ -24,7 +36,7 @@ namespace Heroes.Presentation
         [Tooltip("The name on the path and over the results. Keep it to about 16 letters.")] public string name;
         [TextArea(1, 2), Tooltip("The one line on the path that says what is new.")] public string news;
         [TextArea(1, 2), Tooltip("The one line shown in the fight when the new thing first appears. Empty: nothing is shown.")] public string teach;
-        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall, weak, daze, iced, bars, bosspiece, hurt, next. Empty: nothing.")] public string point;
+        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall, weak, daze, iced, bars, bosspiece, hurt, next, silenced, veil. Empty: nothing.")] public string point;
         [Tooltip("The bosses, fought in a row. Keep them in the order of the boss list.")] public ChapterBoss[] bosses = { new ChapterBoss() };
         [Tooltip("The player picks the team. Off: the team below is used.")] public bool freeTeam;
         [Tooltip("Hero pick (0 to 3) per colour when the team is fixed.")] public int[] team = { 0, 0, 0, 0, 0 };
@@ -38,6 +50,20 @@ namespace Heroes.Presentation
         [Tooltip("Leaves out the box left of the boss that tells its trait, so an early fight shows one new thing at a time. The next-attack box stays.")] public bool hideTrait;
         [Tooltip("Marked hard on the path before you enter.")] public bool hard;
         [Tooltip("Slugs of the heroes this fight can bring. Of those the player does not have yet, one left joins and several left are a choice of one.")] public string[] joins = new string[0];
+        [Tooltip("The two ways of a fork. Empty: a plain fight. A fork's own list of bosses is not used.")] public List<ForkSide> sides = new List<ForkSide>();
+
+        [Tooltip("The bosses above come in the order the player chose them at the forks of this chapter; those never chosen come last.")] public bool wayOrder;
+
+        public bool IsFork => sides != null && sides.Count > 1;
+        /// <summary>One way of a fork as a plain fight: the step's stars and switches, this side's boss. It is saved under the side's own key.</summary>
+        public ChapterFight Side(int n)
+        {
+            var s = sides[n];
+            return new ChapterFight { id = s.id, name = name, news = s.ask, teach = teach, point = point, bosses = new[] { s.boss }, freeTeam = freeTeam, team = team, on = on, held = held, contract = s.contract,
+                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard };
+        }
+        /// <summary>Whether a rules switch is on in this fight, for the whole fight or as a boss's own rule.</summary>
+        public bool Has(string key) => Array.IndexOf(on, key) >= 0 || Array.Exists(bosses, b => b.rule == key);
     }
 
     /// <summary>
@@ -80,15 +106,15 @@ namespace Heroes.Presentation
         /// </summary>
         public GameOptions Options(ChapterFight f, TeamPick[] team, bool easier, int seed)
         {
-            var bosses = f.bosses.OrderBy(b => b.boss).ToArray();
+            var bosses = f.wayOrder ? f.bosses : f.bosses.OrderBy(b => b.boss).ToArray();
             double cut = easier ? 1 - Math.Round(easierHealth, 4) : 1;
             return new GameOptions
             {
                 Seed = seed, Mode = "moves", Level = 1, Rank = 0,
                 Team = f.freeTeam && team != null ? team : TeamPick.Picks(f.team),
-                Lab = Lab.Parse(string.Join(",", f.on.Concat(f.held))),
+                Lab = Lab.Parse(string.Join(",", f.on.Concat(f.held).Concat(f.bosses.Select(b => b.rule).Where(r => !string.IsNullOrEmpty(r))).Distinct())),
                 Contracts = string.IsNullOrEmpty(f.contract) ? new string[0] : new[] { f.contract },
-                Boss = bosses.Length == 1 ? bosses[0].boss : (int?)null, Bosses = bosses.Length == 1 ? null : bosses.Select(b => b.boss).ToArray(),
+                Boss = bosses.Length == 1 ? bosses[0].boss : (int?)null, Bosses = bosses.Length == 1 ? null : bosses.Select(b => b.boss).ToArray(), InOrder = f.wayOrder,
                 // the whole third star sits on the first boss: the rules add the parts up
                 Tweaks = bosses.Select((b, i) => new BossTweak { Hp = Math.Round(b.hp * cut), Dmg = b.dmg, Par = i == 0 ? f.starMoves : 0, Pat = b.pattern }).ToArray(),
             };
@@ -97,13 +123,13 @@ namespace Heroes.Presentation
         // ---------------------------------------------------------------- the code defaults
 
         /// <summary>How many chapters the code has.</summary>
-        public const int CodeChapters = 2;
+        public const int CodeChapters = 3;
 
         /// <param name="number">0 for the first chapter.</param>
         public void FillFromCode(int number = 0)
         {
-            title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : SecondFights();
-            subtitle = number == 0 ? "Ten fights. Each one shows you something new." : "Ten harder fights. The bosses have new tricks.";
+            title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : number == 1 ? SecondFights() : ThirdFights();
+            subtitle = number == 0 ? "Ten fights. Each one shows you something new." : number == 1 ? "Ten harder fights. The bosses have new tricks." : "The path forks. Choose who you face.";
         }
 
         /// <summary>
@@ -187,6 +213,51 @@ namespace Heroes.Presentation
             void Joins(string id, params string[] who) => l.Find(f => f.id == id).joins = who;
             Joins("elements", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("daze", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver");
             Joins("chill", "tamsin-slowfuse"); Joins("bosspieces", "oska-deepfang"); Joins("halfheal", "lio-briarshot"); Joins("sooner", "quill-marrow"); Joins("four", "orrin-stonevow");
+            return l;
+        }
+
+        /// <summary>
+        /// The board rule of each boss in chapter 3, by its place in the boss list, and the question it asks. A boss with no rule of its
+        /// own yet has the marked squares of the counter. This is the one place to give a boss its rule: name its Lab key and put
+        /// the question in its words, then run Heroes, Data, Reset journey to code values.
+        /// </summary>
+        public static readonly (string rule, string ask)[] Asks =
+        {
+            ("roots", "Can you cut its roots before the arm comes down?"),
+            ("icewall", "Can you break its wall of ice in time?"),
+            ("", "Can you fight on when it takes your heroes' charge?"),
+            ("", "Can you keep up with fire that never waits?"),
+        };
+
+        /// <summary>
+        /// Chapter 3: the path forks (docs/journey.md). Every boss uses all its attacks and brings its own rule (Asks). At a fork both ways
+        /// have the same star rules, and the bots win both about equally often. The health is near a boss's own in Free play,
+        /// for length; what makes a fight hard is its attacks and hits.
+        /// </summary>
+        public static List<ChapterFight> ThirdFights()
+        {
+            const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
+            var on = new[] { "combo", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "elements", "break", "teamup", "pieces" };
+            var l = new List<ChapterFight>();
+            ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
+            {
+                var f = new ChapterFight { id = id, name = name, news = news, point = point, teach = teach, starMoves = stars, bosses = bosses, on = (string[])on.Clone(), freeTeam = true };
+                l.Add(f); return f;
+            }
+            ChapterBoss B(int boss, double hp, double dmg, params string[] pat) => new ChapterBoss { boss = boss, hp = hp, dmg = dmg, pattern = pat, rule = Asks[boss].rule };
+            ForkSide S(string id, string twist, string contract, ChapterBoss b) => new ForkSide { id = id, twist = twist, contract = contract, boss = b, ask = Asks[b.boss].ask };
+            void Fork(string id, string name, int stars, ForkSide a, ForkSide b) => Add(id, name, stars, "The path forks. Face one of the two.", "", "").sides = new List<ForkSide> { a, b };
+
+            Add("slam", "Full Strength", 34, "From here on the bosses use every attack they have.", "iced", "Its slam froze a column. It thaws in two moves.", B(Colossus, 17000, 6, "strike", "slash", "sweep"));
+            Fork("fork1", "Ice or Fire", 34, S("fork1ice", "Freezes many gems", "", B(Warden, 15500, 8, "strike", "frost", "slash", "frost")), S("fork1fire", "Lights more embers", "", B(Swarm, 17000, 4.3, "sweep", "strike", "sweep", "sweep")));
+            Add("quiet", "The Quiet", 34, "The Tyrant silences a hero and empties their bar.", "silenced", "A silenced hero's bar cannot fill for a while.", B(Tyrant, 17500, 5, "strike", "silence", "sweep", "strike"));
+            Fork("fork2", "Stone or Shadow", 34, S("fork2stone", "Freezes columns", "", B(Colossus, 17500, 6.2, "strike", "slash", "sweep", "slash")), S("fork2shadow", "Drains every bar", "", B(Tyrant, 18000, 8.2, "strike", "drain", "silence", "drain")));
+            Add("frostflame", "Frost and Flame", 44, "Two bosses in a row, and each brings its own trouble.", "", "", B(Warden, 10500, 7.5, "strike", "frost", "slash", "sweep"), B(Swarm, 10500, 7.5, "strike", "sweep", "strike", "sweep"));
+            Fork("fork3", "Embers or Eyes", 34, S("fork3embers", "Heals do half", "halfheal", B(Swarm, 20000, 4.7, "strike", "sweep", "strike", "sweep")), S("fork3eyes", "Acts a move sooner", "sooner", B(Tyrant, 19000, 4, "strike", "silence", "drain", "strike")));
+            Add("veil", "Behind the Veil", 34, "The Tyrant's veil stops one colour from falling.", "veil", "Soon one colour stops falling. Save gems of it now.", B(Tyrant, 21000, 8, "strike", "veil", "drain", "strike", "silence"));
+            Fork("fork4", "Root or Frost", 34, S("fork4root", "Hits the whole team", "", B(Colossus, 20000, 6, "strike", "sweep", "slash", "sweep")), S("fork4frost", "Freezes whole columns", "", B(Warden, 17500, 7.2, "strike", "slash", "sweep", "slash")));
+            Add("stonesilence", "Stone and Silence", 44, "The Colossus, then the Tyrant, and both hit hard.", "", "", B(Colossus, 12500, 10, "strike", "slash", "sweep"), B(Tyrant, 12500, 10, "strike", "silence", "drain", "strike", "veil")).hard = true;
+            Add("ownway", "The Way You Came", 54, "All four bosses, in the order you chose them at the forks.", "", "", B(Colossus, 7500, 10.5, "strike", "slash", "sweep"), B(Warden, 7500, 10.5, "strike", "frost", "slash", "sweep"), B(Tyrant, 7500, 10.5, "strike", "silence", "drain", "strike", "veil"), B(Swarm, 7500, 10.5, "strike", "sweep", "strike", "sweep")).wayOrder = true;
             return l;
         }
     }
