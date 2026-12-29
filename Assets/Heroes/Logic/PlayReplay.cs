@@ -96,6 +96,7 @@ namespace Heroes.Logic
                 Contracts = o.TryGetValue("contracts", out var cl) && cl is List<object> cs ? cs.Cast<string>().ToArray() : new string[0],
                 Boss = o.TryGetValue("boss", out var b) && b is double bd ? (int?)(int)bd : null,
                 Bosses = o.TryGetValue("bossList", out var bl) && bl is List<object> bs ? bs.Select(x => (int)(double)x).ToArray() : null,
+                InOrder = o.TryGetValue("inOrder", out var io) && io is bool given && given,   // not in logs from before 29 Dec: the fixed order
                 Level = Math.Max(1, I(o, "level")), Rank = I(o, "rank"), Abilities = ab.ToArray(), Pieces = pc.ToArray(), Tweaks = tw,
             };
         }

@@ -30,10 +30,10 @@ namespace Heroes.Logic
         static double ChainChargeMul(Game g, int step, double cm) =>
             Math.Min(cm, ChainChargeMax) * (g.lab.chaintaper && step > ChainTaperFrom ? Math.Max(ChainTaperFloor, Math.Pow(ChainTaperStep, step - ChainTaperFrom)) : 1);
 
-        /// <summary>The bosses a fight goes through, in their fixed order: the set when one is given, else the one boss, else the first three.</summary>
+        /// <summary>The bosses a fight goes through, in their fixed order (or as given, with InOrder): the set when one is given, else the one boss, else the first three.</summary>
         public static int[] Fights(GameOptions o)
         {
-            var set = o.Bosses == null ? new int[0] : o.Bosses.Where(i => i >= 0 && i < Bosses.Length).Distinct().OrderBy(i => i).ToArray();
+            var set = o.Bosses == null ? new int[0] : o.Bosses.Where(i => i >= 0 && i < Bosses.Length).Distinct().ToArray(); if (!o.InOrder) Array.Sort(set);
             return set.Length > 0 ? set : o.Boss.HasValue ? new[] { o.Boss.Value } : Enumerable.Range(0, Run).ToArray();
         }
 
