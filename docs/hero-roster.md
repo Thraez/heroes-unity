@@ -342,7 +342,7 @@ Commons show their win rate. The others show points above or below the Common of
 | Quill | Epic | +3 | +4 | +1 | +3 | +9 | +8 | +10 | +14 | +6 |
 | Ione | Legendary | +8 | +7 | +1 | +6 | +17 | +14 | +27 | +22 | +13 |
 
-**Below their Common** by more than 5 points in at least 5 of the 8 fights: Oska, Orrin, Mirel and Garro (6 each) and Sola (5). Lio is below by
+**Below their Common** by more than 5 points in at least 5 of the 8 fights: Mirel (7), Oska, Orrin and Garro (6 each) and Sola (5). Lio is below by
 5 in two fights and level in the rest. Vessa, Wren, Tamsin, Quill, Brann, Ione and Linnea are clearly above; Thorne and Halda are about level.
 The target of 100, 105, 110 and 115 is not met: rarity says little about strength today.
 
@@ -373,8 +373,8 @@ What the wins look like, as means over the four normal fights and the four journ
 
 ### Why the Commons are strong
 
-Most of a hero's worth is in the small power of their piece, because it goes off many times a fight while an ability goes off about twice. 1000 fights
-a cell for each other cause, wins lost by taking it away, mean over the four journey fights:
+Most of a hero's worth is in the small power of their piece, because it goes off many times a fight while an ability goes off about twice. Wins lost by
+taking one thing away, 2000 fights a cell, mean over the four journey fights:
 
 | Taken away | Points |
 |---|---|
@@ -385,7 +385,7 @@ a cell for each other cause, wins lost by taking it away, mean over the four jou
 | Mirel's Buoy | -4 |
 
 Glint is the strongest single thing any Common has. In the normal fights the boss of a Dawn team attacks 5.0 times, and 6.7 times without Glint. Give Sola,
-Orrin or Garro Glint instead of their own piece, and each of them beats Dawn. So the three Sun heroes are not weak as such. Dawn sets a very high bar.
+Orrin or Garro Glint instead of their own piece, and each of them is level with her or better. So the three Sun heroes are not weak as such. Dawn sets a very high bar.
 
 ### Sola: the bot, not the hero
 
@@ -402,11 +402,11 @@ a team without Sola nothing changes at all.
 | Plans half of them | 0 | -7 | -3 | -8 | -2 |
 | Plans all free steps (Light Feet) | +2 | -2 | +3 | +4 | +8 |
 
-- **Kit:** Double Step works. The bot uses its free matches, and the fight is 4 to 5 moves shorter than with Dawn. Planning them better adds nothing measurable.
+- **Kit:** Double Step works. The bot uses its free matches, and the fight is 3 to 6 moves shorter than with Dawn. Planning them better adds nothing measurable.
 - **Stats:** the one difference is the bar, 10 against 9. It explains 1 to 4 points.
 - **Bot:** the rest is Light Feet. All of the gain comes from planning the free step.
 - To check that this is not just a cleverer bot, every hero got a bot that plans two moves (800 fights a cell). Dawn gains 1 to 3 points and Sola 5 to 22. The gap is then
-  0, 0, -4 and -2 points (Warden, Swarm, 1.10, 2.8; error about 2). Mirel, Oska, Orrin and Garro stay well below their Common with it.
+  0, 0, -4 and -2 points (Warden, Swarm, 1.10, 2.8; error about 2). Mirel, Oska, Orrin and Garro stay 7 to 23 points below their Common in fight 2.8 or 1.10 or both.
 
 How sure: very sure that the gap is the bot not using Light Feet, and that Double Step is not the fault. Less sure where a person lands. Somebody who uses the free step
 about half the time is a few points under Dawn in the hard fights; somebody who never notices it is 10 to 20 under. No fight with her Double Step is in the
@@ -415,13 +415,13 @@ owner's logs. **So Sola's numbers stay.** What helps her is a player who knows a
 ### Oska and Mirel: one switch each, off
 
 The rule for who gets a change: more than 5 points under the Common in most fights, also with the bot that plans, largest gap first. That gives Oska,
-Mirel, Orrin, then Garro. Numbers were tried one by one on seeds kept apart from the final ones (1000 fights a cell, 45 tries).
+Mirel, Orrin, then Garro. Numbers were tried one by one on seeds kept apart from the final ones (1000 fights a cell, about 40 tries).
 
-- An ability's own numbers hardly matter for any of them. Oska with a bar of 7 or Riptide at double strength gains 1 to 5 points of the 18 he lacks.
+- An ability's own numbers hardly matter for any of them. Oska with a bar of 7 or Riptide at double strength gains 1 to 4 points in every fight, and he lacks up to 24.
 - **`oskabite`:** both bites of Ambush three times as hard, 3 and 9 attacks instead of 1 and 3, and 150 health instead of 120. The one to three between the bites
   stays, so the second is still the point. The bites alone leave him 6 to 14 points under. He takes the place of a healer, so his team also has less health left than any other.
 - **`mirelbuoy`:** Buoy heals 20% instead of 10%, and High Tide hits for 10 attacks instead of 5. Buoy at 30% alone does the same but makes fights 1 to 4 moves longer.
-- **Orrin gets no switch.** Nothing reasonable fixes him: with half as much attack again (40, more than anyone) he is still 5 to 16 points under Dawn, and with a Cover
+- **Orrin gets no switch.** Nothing reasonable fixes him: with half as much attack again (40, more than anyone) he is still 5 to 16 points under Dawn in four of the five fights tried, and with a Cover
   that is ready for every attack he gains nothing. The bot also never puts his piece under the hero who is about to be hit, so Cover is partly out of its sight. Play decides.
 - **Garro gets no switch.** He is the fourth, and the owner always picks him and wins.
 - **The other way round, for the owner:** Glint once every two boss attacks takes 1 to 3 points from Dawn in normal fights and 4 to 8 in the journey. That
@@ -434,6 +434,29 @@ Mirel, Orrin, then Garro. Numbers were tried one by one on seeds kept apart from
 
 **Thrown out if** the mean gap in the journey fights does not shrink by at least half, or he or she ends more than 5 points above Pell in any fight, or more than 8 points above
 the others of the same rarity in the same team, or fights get more than 2 moves longer (3 for 2.10).
+
+**Measured**, points against Pell, 3000 fights a cell on new seeds, error about 1 or less:
+
+| | Colossus | Warden | Tyrant | Swarm | 1.10 | 2.7 | 2.8 | 2.10 | Normal | Journey |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Oska today | -11 | -11 | 0 | -4 | -20 | -12 | -20 | -25 | -7 | -19 |
+| Oska, `oskabite` | -2 | -2 | +1 | +2 | -5 | 0 | -10 | -9 | 0 | -6 |
+| Mirel today | -6 | -6 | -1 | -9 | -14 | -13 | -18 | -20 | -6 | -16 |
+| Mirel, `mirelbuoy` | -2 | -4 | -1 | -5 | -7 | -5 | -9 | -12 | -3 | -8 |
+
+- **`oskabite` passes.** He is level with Pell in normal fights and still behind in the two hardest. Fights get up to 3 moves shorter. His team still ends with less
+  health than Pell's (66% against 82% in normal fights), so he stays the risky choice.
+- **`mirelbuoy` misses its own rule by a hair.** The journey gap goes from 16.1 to 8.2 points, and half would have been 8.1. The prediction of -6 was too
+  hopeful. The miss is far smaller than the error, so it is no proof against the switch, but it did not pass. It helps everywhere and leaves her behind. Fights
+  stay within one move. The switch is there to be played, not a recommendation yet.
+- **Nobody goes over the top.** With four Rares, Vessa, Thorne, Sola and Wren (1000 fights a cell in this part), the team wins 83% of the journey fights with the new Oska, 82% with the new Mirel, 87% with Pell and
+  86% with Halda. With Tamsin, Lio, Orrin and Quill it is 87%, 89%, 90% and 90%. With Brann, Linnea, Dawn and Ione every Tide hero wins 99% or more, today's too, so
+  that team is too strong already and says nothing about these two. Against the other Epics, Oska's -3 points to his Common compares with +16 for Tamsin, +6 for
+  Quill and -2 for Lio. Mirel's -6 compares with +9 for Vessa and +12 for Wren.
+
+**Still open.** With one of the two switches on, the fight uses the new numbers but the hero pages still show the old ones: `AbilityChoices.KitLab` has to pass the
+two on, and that file belonged to other work at the time. The owner said on 29 December not to overthink balance for now, so no more tries were
+made. Thorne's Living Wall is being replaced, so his row in the table will not hold.
 
 ## Effects and animation
 
