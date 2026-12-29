@@ -71,7 +71,6 @@ namespace Heroes.Presentation
         public Vector2 materialSize = new Vector2(18f, 52f);
         public float materialSpin = 270f;
         public int barkCount = 18;
-        public int dustCount = 9;
         public float barkStartWidth = 72f;
         public float barkTravel = 235f;
         public float barkFall = 200f;

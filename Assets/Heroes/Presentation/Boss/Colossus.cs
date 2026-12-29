@@ -682,7 +682,7 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < n && i < crackMids.Count; i++)
             {
                 var at = BodyToPlay(crackMids[(i * 3 + 1) % crackMids.Count]);
-                var sp = Fx.Sparks(Rot, new Color(1f, 0.85f, 1f)).Count(Mathf.RoundToInt(8 * power)); sp.speedMin = 200; sp.speedMax = 700; sp.gravity = 200; sp.sizeMin = 8; sp.sizeMax = 18;
+                var sp = Fx.Sparks(Rot, new Color(1f, 0.85f, 1f)).Count(Mathf.RoundToInt(8 * power)); sp.speedMin = 200; sp.speedMax = 700; sp.gravity = 200; sp.sizeMin = 8; sp.sizeMax = 18; sp.Settle(4);
                 Fx.Emit(FxLayer.Impact, at, sp);
                 Fx.Glow(FxLayer.Impact, at, Rot, 160 * power, 0.35f, 3.5f, i * 0.02f);
             }
@@ -722,9 +722,6 @@ namespace Heroes.Presentation.Bosses
             Fx.EmitAt(FxLayer.Impact, positions, Wood(bark), k.barkCount);
             S.After(life * k.barkDustDelay, () =>
             {
-                var dust = Fx.Smoke(Dust).Count(k.dustCount);
-                dust.real = true; dust.lifeMax = life * (1 - k.barkDustDelay); dust.lifeMin = dust.lifeMax * k.cancelPoseFraction;
-                Fx.Emit(FxLayer.Impact, end, dust);
                 Fx.Flip(FxLayer.Impact, "flip-dust-puff", end, k.barkDustWidth, life * (1 - k.barkDustDelay), Dust, real: true);
             }, true);
         }

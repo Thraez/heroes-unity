@@ -193,7 +193,6 @@ namespace Heroes.Presentation
         {
             var floor = Centre + new Vector2(0, -Size / 2 + 40);
             for (int s = -1; s <= 1; s += 2) Abilities.ElementFx.Dust(floor + new Vector2(s * k.dust * 0.22f, 0), k.dust * 0.7f, k.dustColour, 1f + 0.1f * s, false);
-            Fx.Emit(FxLayer.Impact, floor, Fx.Smoke(k.dustColour).Count(10));
             S.Shake(5, Vector2.down);
         }
 

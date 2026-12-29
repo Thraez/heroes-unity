@@ -284,7 +284,7 @@ namespace Heroes.Presentation
             if (EndingsEnabled) return DefeatFeel();
             if (Posed) PoseDie(); else Sink();
             Fx.Emit(FxLayer.Impact, Centre, Fx.Shards(pal.accent, pal.second).Count(30));
-            Fx.Emit(FxLayer.Impact, Centre, Fx.Smoke(new Color(0.15f, 0.13f, 0.12f, 0.8f)).Count(14));
+            if (!Posed) Fx.Emit(FxLayer.Impact, Centre, Fx.Smoke(new Color(0.15f, 0.13f, 0.12f, 0.8f)).Count(14).Settle(1.5f));   // a painted boss falls in its own dust
             Fx.ImpactFrame(pal.outline, Centre, pal.accent, Targets, 3, true);
             S.Shake(5); S.PostPulse(1f);
             return 1.2f;

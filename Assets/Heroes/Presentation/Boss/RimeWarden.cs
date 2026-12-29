@@ -833,8 +833,6 @@ namespace Heroes.Presentation.Bosses
             if (flakePs != null) flakePs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (EndingsEnabled) return base.Die();
             for (int i = 0; i < 5; i++) Snap(i, true);
-            var fl = new FxBurst { shape = FxShape.Flake, count = 50, speedMin = 200, speedMax = 900, sizeMin = 14, sizeMax = 32, lifeMin = 0.8f, lifeMax = 1.4f, drag = 0.05f, gravity = 300, spin = 360, radius = 120, intensity = 2f }.Cols(Frost, Glacier);
-            Fx.Emit(FxLayer.Impact, Centre, fl);
             if (!RimeBurst(Centre, Tuning<RimeWardenTuning>.I.dieBurst, 0.6f, false)) Fx.Ring(FxLayer.Impact, Centre, Frost, 80, 700, 0.6f, 2.5f);
             return base.Die();
         }
@@ -846,7 +844,7 @@ namespace Heroes.Presentation.Bosses
             if (breathPs != null) breathPs.Play(true);
             if (flakePs != null) flakePs.Play(true);
             for (int i = 0; i < 5; i++) crownGrow[i] = 0;
-            var fl = new FxBurst { shape = FxShape.Flake, count = 36, speedMin = 300, speedMax = 900, sizeMin = 12, sizeMax = 28, lifeMin = 0.6f, lifeMax = 1.1f, drag = 0.06f, gravity = 200, spin = 300, angle = 90, arc = 160, intensity = 2f }.Cols(Frost, Glacier);
+            var fl = new FxBurst { shape = FxShape.Flake, count = 36, speedMin = 300, speedMax = 900, sizeMin = 12, sizeMax = 28, lifeMin = 0.6f, lifeMax = 1.1f, settle = 3, gravity = 200, spin = 300, angle = 90, arc = 160, intensity = 2f }.Cols(Frost, Glacier);
             Fx.Emit(FxLayer.Impact, Centre + new Vector2(0, -Size * 0.4f), fl);
         }
 
@@ -1111,8 +1109,6 @@ namespace Heroes.Presentation.Bosses
                 // reads as cold light and not as a white blob
                 Fx.Glow(FxLayer.Impact, c, k.gatherColor, k.frostBurst, 0.35f, k.gatherIntensity);
                 Fx.Glow(FxLayer.Impact, c, Color.white, k.frostBurst * k.gatherCore, 0.35f, k.gatherIntensity);
-                var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 950, sizeMin = 14, sizeMax = 30, lifeMin = 0.6f, lifeMax = 1.1f, drag = 0.06f, gravity = 200, spin = 300, angle = 90, arc = 220, intensity = 2f }.Cols(Frost, Glacier);
-                Fx.Emit(FxLayer.Impact, c, fl);
             }, true);
             if (hitsRow) FrostFront(c.y - 60, FightLayout.BoardTop, cast, fall, k);   // over the heroes and onto the board, whose cells it ices
             S.After(wind, () =>
@@ -1524,14 +1520,12 @@ namespace Heroes.Presentation.Bosses
                 // shards kick up and out from the feet; the flakes burst from the chest and mostly fall
                 var sh = Fx.Shards(Frost, Glacier).Count(26); sh.angle = 90; sh.arc = 150;
                 Fx.Emit(FxLayer.Impact, feet, Ice(sh));
-                var fl = new FxBurst { shape = FxShape.Flake, count = 40, speedMin = 300, speedMax = 1100, sizeMin = 14, sizeMax = 32, lifeMin = 0.6f, lifeMax = 1.2f, drag = 0.06f, gravity = 250, spin = 360, intensity = 2.2f, angle = -90, arc = 230 }.Cols(Color.white, Frost);
-                Fx.Emit(FxLayer.Impact, at, fl);
                 Fx.Emit(FxLayer.Impact, at, Fx.Smoke(new Color(0.8f, 0.9f, 1f, 0.5f)).Count(6));
                 // from the feet, up, like the frost and sleet spikes: a -20 to 200 star from face height covered the face
                 IceSpikes(FxLayer.Impact, feet, k.megaSpikes, k.megaSpikeLen, k.megaSpikeW, 58, 122, k.megaSpikeLife, 0.02f, k.ledgeSpread * 1.4f);
                 FrostPatch(at + new Vector2(0, -40), new Vector2(380, 240), 0.05f);
                 // the blizzard settles: snow over the hero row for a moment
-                var snow = new FxBurst { shape = FxShape.Flake, rate = k.snowRate, duration = k.snowLife, radius = 520, angle = -100, arc = 40, speedMin = 60, speedMax = 180, sizeMin = 10, sizeMax = 24, lifeMin = 0.7f, lifeMax = 1.1f, gravity = 120, drag = 0.03f, spin = 200, intensity = 1.8f }.Cols(Color.white, Frost);
+                var snow = new FxBurst { shape = FxShape.Flake, rate = k.snowRate, duration = k.snowLife, radius = 520, angle = -100, arc = 40, speedMin = 60, speedMax = 180, sizeMin = 10, sizeMax = 24, lifeMin = 0.7f, lifeMax = 1.1f, gravity = 120, settle = 1.5f, spin = 200, intensity = 1.8f }.Cols(Color.white, Frost);
                 Fx.Emit(FxLayer.Impact, new Vector2(540, HeroesFx.CardTop(HitSlot(target)).y + 220), snow);
             }, true);
             return land;

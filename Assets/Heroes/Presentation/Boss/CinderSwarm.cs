@@ -755,7 +755,7 @@ namespace Heroes.Presentation.Bosses
             Kick(big ? 520 : 180);
             if (big)
             {
-                var sp = Fx.Sparks(pal.second, pal.accent).Count(12); sp.speedMin = 300; sp.speedMax = 800; sp.radius = 60;
+                var sp = Fx.Sparks(pal.second, pal.accent).Count(12); sp.speedMin = 300; sp.speedMax = 800; sp.radius = 60; sp.Settle(4);
                 Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), sp);
             }
         }
@@ -767,7 +767,7 @@ namespace Heroes.Presentation.Bosses
             base.OnMegaBreak();
             if (EndingsEnabled) { SplitSwarm(); return; }
             tight = tightGoal = 0; heat = heatGoal = 0; scatter = 1; Kick(900);
-            var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80;
+            var sp = Fx.Sparks(pal.accent, pal.outline).Count(18); sp.radius = 80; sp.Settle(4);
             Fx.Emit(FxLayer.Impact, BodyToPlay(CoreAt), sp);
             // the break painting is sparse, so a burst of code embers fills it
             var em = Fx.Embers(pal.second, pal.accent).Count(36); em.radius = 170; em.speedMax = 300; em.gravity = -60;
@@ -878,8 +878,6 @@ namespace Heroes.Presentation.Bosses
                     Stream(from, to, curve + side * o * k.strikeSpacing * 0.6f, travel, k.strikeStream, jj == 0 ? (Action)null : () =>
                     {
                         HeroGlow(to, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 200, 0.16f, k.impactBright);
-                        var sp = Fx.Sparks(pal.second, pal.accent).Count(6); sp.angle = 90; sp.arc = 140; sp.speedMax = 800;
-                        Fx.Emit(FxLayer.Impact, to, sp);
                         Fx.Emit(FxLayer.Impact, to, MothBits(3));
                     });
                 }, true);
@@ -898,8 +896,6 @@ namespace Heroes.Presentation.Bosses
                     HeroGlow(chest, Fx.Hdr(Color.Lerp(pal.second, k.emberOrange, 0.4f), flareA), k.strikeFlare, 0.22f, k.impactBright, 0, 0.1f);
                     Star(chest, k.strikeStar, 0.2f, flareA);
                 }
-                var sp = Fx.Sparks(pal.second, pal.accent).Count(14); sp.angle = 90; sp.arc = 160; sp.speedMax = 1000;
-                Fx.Emit(FxLayer.Impact, chest, sp);
                 var sh = Fx.Shards(pal.accent, pal.second).Count(Mathf.Max(1, k.strikeShards)); sh.angle = 90; sh.arc = 170; sh.speedMin = 380; sh.speedMax = 900; sh.sizeMin = 14; sh.sizeMax = 30;
                 Fx.Emit(FxLayer.Impact, chest, sh.Art("ember-coal", 1.3f, 1.6f));   // glowing coals where they bit
                 Fx.Emit(FxLayer.Impact, chest, MothBits(k.strikeMothBits));
@@ -956,8 +952,6 @@ namespace Heroes.Presentation.Bosses
                     var at = HeroesFx.Card(c); RowPush(c);
                     HeroGlow(at, Fx.Hdr(k.emberOrange, k.impactAlphaCap), 250, 0.18f, k.impactBright);
                     EmberBurst(at, k.burstSize * 0.7f);
-                    var sp = Fx.Sparks(pal.second, pal.accent).Count(8); sp.angle = 20; sp.arc = 110; sp.speedMin = 300; sp.speedMax = 900;
-                    Fx.Emit(FxLayer.Impact, at, sp);
                     Fx.Emit(FxLayer.Impact, at, MothBits(k.sweepMothBits));
                     FigureScorch(c);
                     Cinders(at, k.sweepEmberRate, k.sweepEmberTime);
@@ -1551,7 +1545,7 @@ namespace Heroes.Presentation.Bosses
         /// <summary>Small moth shapes that scatter up and off whatever the swarm hit.</summary>
         FxBurst MothBits(int n)
         {
-            var b = new FxBurst { count = Mathf.Max(1, n), lifeMin = 0.45f, lifeMax = 0.8f, speedMin = 220, speedMax = 620, sizeMin = 26, sizeMax = 46, gravity = -200, drag = 0.06f, spin = 400, shape = FxShape.Moth, intensity = 2.2f, angle = 90, arc = 200, radius = 30 };
+            var b = new FxBurst { count = Mathf.Max(1, n), lifeMin = 0.45f, lifeMax = 0.8f, speedMin = 220, speedMax = 620, sizeMin = 26, sizeMax = 46, gravity = -200, settle = 3, spin = 400, shape = FxShape.Moth, intensity = 2.2f, angle = 90, arc = 200, radius = 30 };
             // painted flying embers (ember-coal, white tinted) instead of the code moth shapes, which read as yellow blocks
             if (FxArt.Has("ember-coal")) { b.art = "ember-coal"; b.intensity = 1.3f; return b.Cols(Color.white, new Color(1f, 0.85f, 0.7f)); }
             return b.Cols(pal.second, pal.accent);
