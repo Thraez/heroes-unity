@@ -18,7 +18,8 @@ namespace Heroes.Editor
     {
         const string HeroDir = "Assets/Heroes/Data/Heroes", BossDir = "Assets/Heroes/Data/Bosses", ResDir = "Assets/Heroes/Resources";
         const string CatalogPath = ResDir + "/HeroesCatalog.asset", SettingsPath = ResDir + "/HeroesSettings.asset";
-        const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset", ChapterPath = ResDir + "/Chapter1.asset";
+        const string ThemePath = ResDir + "/UiTheme.asset", PalettePath = ResDir + "/HeroesPalette.asset", TuningPath = ResDir + "/RulesTuning.asset", JourneyPath = ResDir + "/Journey.asset";
+        static string ChapterPath(int n) => ResDir + "/Chapter" + (n + 1) + ".asset";
 
         [MenuItem("Heroes/Data/Build assets from code defaults")]
         public static void BuildAll() { Build(false); TuningMenu.CreateMissing(); }
@@ -101,7 +102,7 @@ namespace Heroes.Editor
         }
 
         /// <summary>Settings whose default the user decided in chat, so the code value wins over the asset.</summary>
-        static readonly string[] CodeOwnedDefaults = { "heropieces", "preview", "briskcasts", "hpstart", "combo", "swapworth", "chaintaper" };
+        static readonly string[] CodeOwnedDefaults = { "heropieces", "preview", "briskcasts", "hpstart", "combo", "swapworth", "chaintaper", "chapter", "allopen" };
 
         [MenuItem("Heroes/Settings/Clear saved player settings")]
         static void ClearSaved()
@@ -163,27 +164,36 @@ namespace Heroes.Editor
         }
 
         /// <summary>
-        /// Creates Resources/Chapter1.asset from ChapterData's code values when it is missing. A reset writes the code values
-        /// over it; a normal build keeps what you changed.
+        /// Creates the assets of the journey (Chapter1.asset and on, and Journey.asset, which puts them in order and names the
+        /// starters and the star heroes) from the code values where they are missing. A reset writes the code values over them; a
+        /// normal build keeps what you changed.
         /// </summary>
         static void BuildChapter(bool reset)
         {
-            var c = AssetDatabase.LoadAssetAtPath<ChapterData>(ChapterPath);
-            if (c == null)
+            var list = new System.Collections.Generic.List<ChapterData>();
+            for (int n = 0; n < ChapterData.CodeChapters; n++)
             {
-                c = ScriptableObject.CreateInstance<ChapterData>(); c.FillFromCode(); AssetDatabase.CreateAsset(c, ChapterPath);
-                Debug.Log("[Heroes] Created " + ChapterPath + " from the code values.");
+                var c = AssetDatabase.LoadAssetAtPath<ChapterData>(ChapterPath(n));
+                if (c == null) { c = ScriptableObject.CreateInstance<ChapterData>(); c.FillFromCode(n); AssetDatabase.CreateAsset(c, ChapterPath(n)); Debug.Log("[Heroes] Created " + ChapterPath(n) + " from the code values."); }
+                else if (reset) { c.FillFromCode(n); EditorUtility.SetDirty(c); }
+                list.Add(c);
             }
-            else if (reset) { c.FillFromCode(); EditorUtility.SetDirty(c); }
-            ChapterData.ClearCache();
+            var j = AssetDatabase.LoadAssetAtPath<JourneyData>(JourneyPath); bool made = j == null;
+            if (made) { j = ScriptableObject.CreateInstance<JourneyData>(); AssetDatabase.CreateAsset(j, JourneyPath); Debug.Log("[Heroes] Created " + JourneyPath + " from the code values."); }
+            if (made || reset) { j.starters = JourneyData.CodeStarters(); j.starSteps = JourneyData.CodeSteps(); j.chapters = list; }
+            foreach (var c in list) if (!j.chapters.Contains(c)) j.chapters.Add(c);
+            EditorUtility.SetDirty(j); JourneyData.ClearCache();
         }
 
         /// <summary>
-        /// Writes the code values of the first chapter into its asset and nothing else. Batchmode:
+        /// Writes the code values of the journey into its assets and nothing else. Batchmode:
         /// -executeMethod Heroes.Editor.HeroesDataMenu.ResetChapter
         /// </summary>
-        [MenuItem("Heroes/Data/Reset chapter to code values")]
-        public static void ResetChapter() { EnsureFolder(ResDir); BuildChapter(true); AssetDatabase.SaveAssets(); Debug.Log("[Heroes] " + ChapterPath + " holds the code values."); }
+        [MenuItem("Heroes/Data/Reset journey to code values")]
+        public static void ResetChapter() { EnsureFolder(ResDir); BuildChapter(true); AssetDatabase.SaveAssets(); Debug.Log("[Heroes] The journey's assets hold the code values."); }
+
+        /// <summary>Both of the above for a change of the journey and its settings: words, defaults and fights. Batchmode entry.</summary>
+        public static void SyncJourney() { SyncFavourites(); RefreshSettingWords(); ResetChapter(); }
 
         /// <summary>
         /// Creates Resources/UiTheme.asset and Resources/HeroesPalette.asset from the code defaults when they are missing.

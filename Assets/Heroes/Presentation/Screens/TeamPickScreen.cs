@@ -54,7 +54,7 @@ namespace Heroes.Presentation
             MakePage(frame, "TeamPick", null, null, art != null ? art.bg : null); Card.GetComponent<VerticalLayoutGroup>().spacing = k.teamGap;
 
             var head = UiParts.RowBox(Card, "Header", 16); UiParts.Title(head, "Pick your team");
-            UiParts.IconButton(head, UiIcon.Gear, () => app.OpenSettings()); UiParts.IconButton(head, UiIcon.Flask, () => app.OpenLab());
+            UiParts.IconButton(head, UiIcon.Gear, () => app.OpenSettings());   // the Lab is a row in Settings
 
             BuildBossBar(); BuildTabs();
             lead = UiParts.Text(Card, "", k.smallFont, k.ink2); lead.margin = new Vector4(8, 0, 8, 0);
@@ -95,7 +95,7 @@ namespace Heroes.Presentation
             var words = UiKit.VBox(bar, "Words", 2, 0, TextAnchor.MiddleLeft); UiKit.Le(words.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
             vsName = UiParts.Fitted(words, "", k.vsNameFont, k.white, true, TextAlignmentOptions.Left);
             vsLine = UiParts.Text(words, "", k.smallFont, k.ink2, oneLine: true);
-            change = UiParts.Button(bar, "Change", UiStyle.Secondary, () => { if (app.ChapterPickFor != null) app.OpenChapter(ChapterData.I.fights.IndexOf(app.ChapterPickFor)); else app.OpenBossSelect(); }, null, true, k.vsChangeWidth);
+            change = UiParts.Button(bar, "Change", UiStyle.Secondary, () => { if (app.ChapterPickFor != null) app.OpenChapter(app.Journey.Fights.IndexOf(app.ChapterPickFor)); else app.OpenBossSelect(); }, null, true, k.vsChangeWidth);
         }
 
         void BuildTabs()
@@ -175,14 +175,15 @@ namespace Heroes.Presentation
 
             ShowBoss();
             for (int c = 0; c < tabs.Length; c++) ShowTab(c, free);
-            lead.text = !free ? "<b>" + UiKit.Tint(Data.Cols[open].Name + " gems", UiParts.Element(open)) + "</b> power this hero. Pick one of three."
+            lead.text = !free ? "<b>" + UiKit.Tint(Data.Cols[open].Name + " gems", UiParts.Element(open)) + "</b> power this hero. " + PickLine(open)
                 : !string.IsNullOrEmpty(app.FreeNote) ? UiKit.Tint(app.FreeNote, k.gold) : "Tap a hero to put it in slot " + (app.FreeCur + 1) + ", the one with the outer ring.";
+            if (app.ChapterPickFor != null && app.Seated != null && open == app.SeatedColour) lead.text = "<b>" + UiKit.Tint(app.Seated, k.gold) + "</b> " + lead.text;
             ShowStrip(free);
 
             var chosen = Store.Contracts(); contractRows.Refresh();
             contractsButton.SetLabel(chosen.Length == 0 ? "Contracts: none" : "Contracts: " + chosen.Length + ", score +" + 25 * chosen.Length + "%");
             // a chapter fight brings its own rules: no contracts, no clock and no daily on its team screen
-            bool chapter = app.ChapterPickFor != null; contractsButton.SetActive(!chapter); daily.SetActive(!chapter); change.SetLabel(chapter ? "Chapter" : "Change");
+            bool chapter = app.ChapterPickFor != null; contractsButton.SetActive(!chapter); daily.SetActive(!chapter); change.SetLabel(chapter ? "Journey" : "Change");
             modes.rt.gameObject.SetActive(!chapter && Store.GetBool(HeroesSettings.TimedButton)); modes.Set(Store.GetString(HeroesSettings.Mode) == "timed" ? "timed" : "moves");
             restart.SetActive(mid); back.SetActive(mid); fight.SetActive(!mid);
 
@@ -195,7 +196,7 @@ namespace Heroes.Presentation
             for (int i = 0; i < cards.Count; i++)
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(bodies[i]);
-                cards[i].SetHeight(Mathf.Max(k.heroCardHeight, LayoutUtility.GetPreferredHeight(bodies[i]) + cards[i].content.offsetMin.y * 2));
+                cards[i].SetHeight(Mathf.Max(app.Owns(open, i) ? k.heroCardHeight : Tuning<ChapterTuning>.I.notWonHeight, LayoutUtility.GetPreferredHeight(bodies[i]) + cards[i].content.offsetMin.y * 2));
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(list);
 
@@ -208,6 +209,13 @@ namespace Heroes.Presentation
             list.anchoredPosition = new Vector2(0, Mathf.Clamp(y, 0, Mathf.Max(0, list.rect.height - view)));
         }
 
+        // Says how many there are to pick from: heroes still to be won stand greyed under them.
+        string PickLine(int c)
+        {
+            int n = 0, all = Data.Offered(c); for (int i = 0; i < all; i++) if (app.Owns(c, i)) n++;
+            return n <= 1 ? "Win more heroes to have a choice here." : "Pick one of " + (n == 2 ? "two" : n == 3 ? "three" : n == 4 ? "four" : n.ToString()) + ".";
+        }
+
         void ShowBoss()
         {
             var cf = app.ChapterPickFor; bool elements = app.SwitchOn("elements"); var set = cf != null ? System.Array.ConvertAll(cf.bosses, b => b.boss) : Store.Bosses; bool single = set.Length == 1;
@@ -217,7 +225,7 @@ namespace Heroes.Presentation
                 bossOf[i] = set[i];
                 bosses[i].SetBoss(Data.Bosses[bossOf[i]]);
             }
-            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(ChapterData.I); return; }
+            if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(app.Journey.Chapter(app.Journey.Fights.IndexOf(app.ChapterPickFor))); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
             if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);
@@ -277,13 +285,21 @@ namespace Heroes.Presentation
 
         UiCard HeroCard(int c, int i, HeroDef h, out RectTransform body)
         {
-            var k = K; bool on = OnTeam(c, i); var e = UiParts.Element(c);
-            var card = UiParts.Card(list, "Hero" + i, k.heroCardHeight, () => app.TapHero(c, i)); card.SetSelected(on, e);
-            Bust(card, h.Name, c, on);
+            var k = K; bool owned = app.Owns(c, i), on = owned && OnTeam(c, i); var e = UiParts.Element(c);
+            var card = UiParts.Card(list, "Hero" + i, k.heroCardHeight, owned ? () => app.TapHero(c, i) : (System.Action)null); card.SetSelected(on, e);
+            Bust(card, h.Name, c, on, owned);
 
             body = UiKit.VBox(card.content, "Body", 6); body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 16, 12);
             UiKit.Stretch(body, k.heroTextLeft, 0, k.heroTextRight, 0);
-            UiParts.Text(body, h.Name, k.heroNameFont, k.white, true, oneLine: true);
+            UiParts.Text(body, h.Name, k.heroNameFont, owned ? k.white : k.ink2, true, oneLine: true);
+            if (!owned)
+            {
+                // not won yet: where they join is the first thing said, then what they would bring
+                UiParts.Text(body, app.Progress.WhereJoins(HeroArtLibrary.Slug(h.Name)), k.bodyFont, k.gold, true, oneLine: true);
+                UiParts.Text(body, UiKit.Tint(Data.Rar[h.R].Name, k.rarities[Mathf.Clamp(h.R, 0, k.rarities.Length - 1)]) + "  " + h.Sp.Name, k.smallFont, k.ink2, true, oneLine: true);
+                UiParts.Text(body, MenuText.Ability(h), k.smallFont, k.ink2);
+                return card;
+            }
             var rar = UiParts.Text(body, UiKit.Tint(Data.Rar[h.R].Name, k.rarities[Mathf.Clamp(h.R, 0, k.rarities.Length - 1)]) + " · cost " + Data.Rar[h.R].Cost, k.smallFont, k.ink3, true, oneLine: true);
             rar.fontStyle |= FontStyles.UpperCase; rar.characterSpacing = 8;
             var stats = UiParts.RowBox(body, "Stats", 26, TextAnchor.LowerLeft);
@@ -309,7 +325,7 @@ namespace Heroes.Presentation
         }
 
         // The hero at the left, cut by the card and fading out at the bottom. It grows with the card.
-        static void Bust(UiCard card, string name, int c, bool on)
+        static void Bust(UiCard card, string name, int c, bool on, bool owned)
         {
             var k = K; var box = UiKit.Rect(card.content, "Bust"); box.gameObject.AddComponent<RectMask2D>();
             box.anchorMin = Vector2.zero; box.anchorMax = new Vector2(0, 1); box.pivot = new Vector2(0, 0.5f); box.offsetMin = Vector2.zero; box.offsetMax = new Vector2(k.heroBustWidth, 0);
@@ -317,7 +333,7 @@ namespace Heroes.Presentation
             var art = HeroArtLibrary.HeroArt(name);
             if (art != null && art.bust != null)
             {
-                var im = UiKit.Img(box, "Picture", on ? Color.white : k.heroNotPicked); im.sprite = art.bust;
+                var im = UiKit.Img(box, "Picture", on ? Color.white : owned ? k.heroNotPicked : Tuning<ChapterTuning>.I.notWon); im.sprite = art.bust;
                 var r = im.rectTransform; r.anchorMin = new Vector2(0.5f, 0); r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 0); r.anchoredPosition = Vector2.zero; r.sizeDelta = Vector2.zero;
                 var fit = im.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = art.bust.rect.width / Mathf.Max(1, art.bust.rect.height);
             }

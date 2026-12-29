@@ -258,6 +258,9 @@ namespace Heroes.Presentation
         // ------------------------------------------------------------------ hints
 
         /// <summary>Shows a hint line (null hides it). alpha fades it at the end of its time, left is the share of its time still to go, id picks its icon.</summary>
+        /// <summary>Moves the hint line down from its place, so it does not lie over the box it speaks of.</summary>
+        public void LowerHint(float by) { hintBox.anchoredPosition = new Vector2(W / 2f, Tuning<TutorialTuning>.I.hintCentreY - by); }
+
         public void ShowHint(string line, float alpha, float left = 1f, string id = null)
         {
             bool on = !string.IsNullOrEmpty(line) && alpha > 0f;

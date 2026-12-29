@@ -161,6 +161,7 @@ namespace Heroes.Tests.PlayMode
             try
             {
                 SettingsStore.ClearSavedPlayerSettings();
+                SettingsStore.I.SetBool(HeroesSettings.Chapter, false);   // with the journey on, a first launch is its first fight
                 TutorialGate.ResetFirstRun();
                 TutorialGate.ForceInTests = true;
                 yield return FxCapture.Load();

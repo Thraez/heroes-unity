@@ -109,6 +109,16 @@ namespace Heroes.Presentation
         /// <summary>The back button closes the open sheet first.</summary>
         public void BackOutOfSheet() { CloseSheets(); }
 
+        MenuSheet quitSheet;
+        /// <summary>For the first page: the question the back button asks before it leaves the game. Call at the end of Build.</summary>
+        protected void MakeQuitSheet()
+        {
+            quitSheet = MakeSheet("QuitSheet", "Quit the game?", "Your team, settings and best results are saved.", "Stay");
+            UiParts.Button(quitSheet.Content, "Quit", UiStyle.Danger, Application.Quit);
+        }
+        /// <summary>The back button on a first page asks before it leaves the game.</summary>
+        public void AskQuit() { quitSheet?.Open(); }
+
         RectTransform backdrop;
         /// <summary>Show a painted picture, darkened, behind everything on the panel. A null sprite removes it, so the panel looks as it did before the art existed.</summary>
         protected void SetBackdrop(Sprite sprite, float dim = 0.6f)

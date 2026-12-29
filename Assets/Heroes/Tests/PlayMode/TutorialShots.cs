@@ -35,9 +35,11 @@ namespace Heroes.Tests.PlayMode
             SettingsStore.ClearSavedPlayerSettings();
         }
 
-        static IEnumerator OpenApp(bool force, System.Action<HeroesApp> got)
+        /// <summary>A first launch. The guided tutorial opens it only with the journey off (HeroesApp.FirstLaunch); with the journey on it is the journey's first fight.</summary>
+        static IEnumerator OpenApp(bool force, System.Action<HeroesApp> got, bool journey = false)
         {
             SettingsStore.ClearSavedPlayerSettings();
+            SettingsStore.I.SetBool(HeroesSettings.Chapter, journey);
             TutorialGate.ResetFirstRun();                 // a first launch
             TutorialGate.ForceInTests = force;
             yield return FxCapture.Load();
@@ -192,6 +194,20 @@ namespace Heroes.Tests.PlayMode
             }
             Assert.Greater(g.made, made0, "no moves were made after the tutorial");
             Assert.IsTrue(g.won, "the fight after the tutorial was not won");
+        }
+
+        /// <summary>With the settings a new player has, the first launch goes straight into the journey's first fight with its own line, and the tutorial stays out of it.</summary>
+        [UnityTest, Timeout(200000), Category("Quick")]
+        public IEnumerator TheFirstLaunchIsTheJourneysFirstFight()
+        {
+            Assert.IsTrue(new SettingsStore(HeroesSettings.I, "heroes-test-none.").GetBool(HeroesSettings.Chapter), "the journey is on for a new player");
+            HeroesApp app = null;
+            yield return OpenApp(true, a => app = a, journey: true);
+            Assert.IsTrue(app.InChapterFight, "the first launch did not start a journey fight");
+            Assert.AreSame(app.Journey.Fights[0], app.ChapterFightOn);
+            Assert.IsFalse(app.AnyMenuOpen, "a page opened over the first fight");
+            Assert.IsFalse(app.Coach.Running, "the tutorial runs over the journey's first fight");
+            Assert.IsTrue(TutorialGate.Done, "the next launch would be a first launch again");
         }
 
         [UnityTest, Timeout(200000), Category("Quick")]

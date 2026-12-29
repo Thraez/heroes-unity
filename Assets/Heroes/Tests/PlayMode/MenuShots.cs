@@ -163,7 +163,8 @@ namespace Heroes.Tests.PlayMode
             var bossSel = app.Frame.Find("BossSelect"); var settings = app.Frame.Find("SettingsPanel");
             Button btn = null;
             foreach (var tr in bossSel.GetComponentsInChildren<Transform>(false))
-                if (tr.name == "SettingsRow") btn = tr.GetComponentInChildren<Button>(false);   // its first button is Settings
+                if (tr.name == "SettingsRow")   // Journey and Settings
+                    foreach (var b in tr.GetComponentsInChildren<Button>(false)) { var t = b.GetComponentInChildren<TMPro.TMP_Text>(); if (t != null && t.text == "Settings") btn = b; }
             Assert.IsNotNull(btn, "no Settings button on boss select");
             Click(btn.gameObject); yield return FxCapture.Frames(3);
             Assert.IsTrue(settings.gameObject.activeSelf, "Settings panel did not open from boss select");

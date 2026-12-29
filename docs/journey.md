@@ -23,7 +23,7 @@ led to "Fight again". The journey gives the player a next fight and a next hero.
 | Chapter 2, fight 1 | Choose one of the two Rares left over from the first choice |
 | Chapter 2, fight 2 | The last Rare |
 | Chapter 2, fights 3, 5, 6, 8, 10 | The Epics: Tamsin, Oska, Lio, Quill, Orrin |
-| 20, 28, 36, 44, 52 of 60 stars | The Legendaries: Brann, Garro, Ione, Halda, Linnea |
+| 28, 41, 47, 52, 56 of 60 stars | The Legendaries: Brann, Garro, Ione, Halda, Linnea |
 
 This is data (`joins` on a fight, a list of star steps beside the chapters), so it can move without code. A hero is named by
 slug, never by its place in the list. A fight or star step whose hero is still hidden (`Data.NoFigureYet`) is skipped.
@@ -37,7 +37,7 @@ Rules for it:
 ## Chapter 2: the rest of the normal game
 
 Chapter 1 teaches the board, casts, the counter, roots and the ice wall. The normal game has more that nothing explains today. Chapter 2
-brings these in one at a time. Names and health are first guesses for the bots to correct.
+brings these in one at a time. The names and the bots' numbers are at the end.
 
 | Fight | What is new | Boss |
 |---|---|---|
@@ -45,7 +45,7 @@ brings these in one at a time. Names and health are first guesses for the bots t
 | 2 | The daze meter | Swarm |
 | 3 | The Warden's chill (held back in chapter 1) | Warden |
 | 4 | Team-up | Tyrant |
-| 5 | Boss pieces | Swarm |
+| 5 | Boss pieces. From here on every boss leaves its own | Swarm |
 | 6 | A contract: heals do half | Tyrant |
 | 7 | Two bosses in a row, with elements that pull the team two ways | Colossus, Swarm |
 | 8 | A contract: the boss acts sooner. Marked hard | Warden |
@@ -80,17 +80,37 @@ Bots say how often and how long, never whether it is fun.
 
 ## Screens
 
-- **Journey page.** The chapter page we have, with a way to turn to the other chapter (locked until the first is won, and it says so). A
-  small hero face on a fight that brings one: greyed until won. One line for the next star hero: "Brann joins at 20 stars. You have 14."
+- **Journey page.** The chapter page we have, with two tabs to turn between the chapters. Chapter 2 can be looked at while it is locked, and its
+  button says "Locked". A small hero face on a fight that brings one: greyed until won. One line with a bar for the next star hero: "Brann joins at
+  28 stars. You have 14." The card of the picked fight says who joins. With three or four bosses it shows their faces and "4 bosses", not the names.
 - **A hero joins.** After the results of the winning fight: the hero's painted splash, name, rarity, and the ability in one
   sentence. One button, "Add to team"; a quieter one, "Later". Cheer pose and the hero's own colour, on the "high" step of the loudness
   ladder, under 2 seconds before the button answers. A tap skips ahead. Reduced motion shows it still.
-- **Choose a hero.** The three side by side with ability and gem power, tap for more, then confirm.
-- **Results.** The main button stays "Next fight". When the next fight brings a hero, the line under it says who.
+- **Choose a hero.** The three side by side with a tall picture, colour and ability. A tap shows, in the box below, health, attack and charge
+  beside the hero whose place they would take, and what their gem does. Only the button decides.
+- **Results.** The main button says what comes: "Choose a hero", "Meet Mirel", or "Next fight" when nobody new came. Over it a strip shows the way on: the won fight with a check, the next one lit, and the faces of
+  who can be won there. Under the strip the words say who came, what is next and who
+  it brings. The next fight's lesson is told there only when no hero came. No strip after a loss or the last fight.
 - **Team page in the journey.** Only won heroes can be picked. The rest stand greyed with where they join, so the player has a
-  collection to fill. Text that says "Pick one of three" must match what is offered.
+  collection to fill. "Pick one of two" counts the won ones. "Thorne takes Moss's place." stands on the newcomer's own tab.
+- **Free play.** The same greyed heroes. A boss beaten in the journey but not here says "Won in the journey in 14 moves"; the two records stay apart. A boss not beaten yet stays on the page, darkened, and names the fight to win.
 
 Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.
+
+### The win flow, added 29 December
+
+- A tap opens the results only once the team has cheered for 0.6 seconds, so a player who keeps tapping never cuts off the kill. After 4.5 seconds they open anyway.
+- One straight line after a win that brings a hero: results, the hero joins (or the choice first), then the team page of the next fight with
+  the newcomer seated and a line that says whose place they took. "Later" goes the same way with the old hero seated. The path is not on the way.
+- A hero the player chose is seated at the confirm. Their page has one button, "Pick your team", and no "Later".
+- After fight 5 that is five taps from the results to the next board: Choose a hero, a hero, the confirm, Pick your team, Fight.
+- Resetting the journey takes the won heroes too, and the button says so. Free play with no boss beaten names the fight to win first.
+
+### The one line in a fight of chapter 2, checked in pictures
+
+Each line shows once, when its thing is there, with a ring round it: the boss's colour, the daze meter, an iced gem, two hero bars, a boss piece, a
+hurt hero, the box of the next attack. Two of them changed after the first look. The daze meter fills from the boss's weak colour too, not only from
+abilities, so the line says both. The ring for the team-up goes round two neighbours, because a ring over three heroes said "two bars".
 
 ## Out of scope
 
@@ -116,3 +136,58 @@ between the two chapters without changing anything here.
 - `ChapterReport` always plays team 1,1,1,1,1, and its "any team" draws from every hero, hidden ones too. It must draw from what a
   player can own at that fight.
 - `Chapter1.asset` and `Chapter2.asset` are written by the Editor's data menu, never by hand.
+
+## What the bots measured, and what changed from the plan
+
+28 December, the player bot run without Unity, 200 fights a row, all 20 heroes offered. "Commons" is the five starters. "Dearest" is the rarest hero the
+player has in each colour on a first run (the bot's own 2.2 stars a fight), one number for each way the first choice of a Rare can go
+where that still matters. "Any" is a random hero they have in each colour. Run it again: `sh Tools/journeybots/build.sh _run/jb`, then
+`dotnet _run/jb/jb.dll 200 6,7 commons,best,any`.
+
+| Fight | Commons | Dearest | Any | Moves, median, Commons | Three stars, Commons |
+|---|---|---|---|---|---|
+| 1.1 to 1.4 | 100% | fixed team | | 16 to 23 | 48 to 62% |
+| 1.5 Faces in the Fire | 90% | fixed team | | 23 | 40% |
+| 1.6 Your Five | 93% | 99, 92, 100% | 93% | 17 | 44% |
+| 1.7 Brace | 96% | 97, 97, 99% | 96% | 19 | 42% |
+| 1.8 Deep Roots | 94% | 98, 97, 99% | 95% | 20 | 38% |
+| 1.9 The Long Winter | 91% | 95, 86, 97% | 91% | 20 | 41% |
+| 1.10 Stone and Snow (hard) | 76% | 77, 59, 78% | 74% | 21 | 4% |
+| 2.1 The Weak Spot | 87% | 91, 87, 89% | 82% | 22 | 23% |
+| 2.2 Seeing Stars | 94% | 89, 93% | 89% | 19 | 49% |
+| 2.3 First Frost | 85% | 95% | 89% | 20 | 50% |
+| 2.4 All Together | 84% | 89% | 86% | 18 | 55% |
+| 2.5 Hot Coals | 86% | 91% | 87% | 21 | 41% |
+| 2.6 Slow to Heal | 86% | 96% | 90% | 19 | 42% |
+| 2.7 Fire and Stone | 79% | 95% | 83% | 25 | 38% |
+| 2.8 No Time to Lose (hard) | 65% | 64% | 56% | 19 | 38% |
+| 2.9 Three in a Row | 82% | 84% | 89% | 29 | 29% |
+| 2.10 The Whole Court (hard) | 62% | 82% | 69% | 40 | 24% |
+
+The three numbers in a "Dearest" cell are for Vessa, Thorne and Wren as the first choice, in that order.
+
+29 December, `ChapterReport` in Unity, all 20 fights with 200 a row: the Commons rows are the same to the point, and no other row differs by more than
+the luck of 200 fights (the largest gap is "Any" in 1.6, 96% against 93%). It also played the hard fights on Easier: 86% in 1.10, 76% in 2.8 and 2.10.
+
+Where the targets are missed, and why:
+- Fights 1.6 to 1.8 go one or two points over 98% with Wren, and 1.6 one point with Vessa. Harder numbers would take the Commons or Thorne's
+  team under the target.
+- Fight 1.10 with Thorne first is 59%. In the bot's hands Sola does worse than Dawn when two bosses come in a row (58%
+  against 78% over 1200 random teams), and Thorne does not make up for it. A player can go back to the Commons, who win 76%.
+- Chapter 2 leaves its range by a few points for the strongest teams (2.3, 2.6 and 2.7 up to 96%) and by 1 point for the weakest in 2.7.
+  Fight 2.10 is 82% with the dearest team and not 75%. A harder number there takes the Commons under 60%.
+- A player with three stars on everything has all the Legendaries by 2.10 and wins it 99 times in 100. That is the reward for those stars.
+- Fights in a row are longer than 30 moves in total (about 10 to 13 a boss). 15 a boss would be 60 moves for four bosses.
+- Fight 2.1 gives the Commons three stars in 23% and fight 2.9 in 29%, a little under 30%.
+- In fight 1.5 the bot loses 7 or 8 of 100 fights by moving one face to and fro for good. No person does that.
+
+Star steps: a first run by the bot ends with about 45 stars (23 in chapter 1, 22 in chapter 2). The first plan (20, 28, 36, 44, 52) would have given
+four Legendaries by then. At 28, 41, 47, 52 and 56 it is two, Brann early in chapter 2 and Garro near its end. The other three need better stars.
+
+Other changes from the plan:
+- Moss's Watering fills a bar, and fight 1.5 has no bars yet. The water still runs up to the hero, and the line says "Moss watered Pell" and no
+  longer speaks of charge.
+- Fight 1.5 has a new first board (16), which the bot wins with three stars. The old four still work with the Commons.
+- The names of chapter 2: The Weak Spot, Seeing Stars, First Frost, All Together, Hot Coals, Slow to Heal, Fire and Stone, No Time to Lose, Three in
+  a Row, The Whole Court. Its bosses only strike and sweep, as in chapter 1, and from fight 5 on leave their
+  board pieces, because no line explains the other attacks.
