@@ -309,6 +309,132 @@ A second run of 4000 fights a row gave the same picture: one bomb 2.2 points dow
 - **No main abilities change hands now.** The finished ones have their own cutscenes, and moving them before they are played throws that away.
 - **Rarity, target for later:** Common 100, Rare 105, Epic 110, Legendary 115, measured as the whole contribution to a fight, at the same level and rank.
 
+## The ladder by bots, 29 December
+
+The journey gives a new player five Commons and lets them win rarer heroes, so a hero you just won must not make the team worse. This
+measures all 20 the same way. The tool is `Tools/heroladder/` (plain dotnet, no Unity). Only one hero changes, the other four and the
+seeds stay the same. The other four are the Commons in half the fights and random heroes in the other half. 3000 fights a cell, the player
+bot, level 1. "Normal" is the four single fights with the game's default switches. A gap has a standard error of about 0.3 to 0.8 points in
+the normal fights and 0.8 to 1.2 in the journey fights, so 4 points are real everywhere.
+
+Commons show their win rate. The others show points above or below the Common of their colour.
+
+| Hero | Rarity | Colossus | Warden | Tyrant | Swarm | 1.10 | 2.7 | 2.8 | 2.10 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Pyra | Common | 87% | 90% | 98% | 91% | 76% | 77% | 51% | 65% |  |
+| Vessa | Rare | +5 | +6 | +1 | +4 | +12 | +8 | +19 | +14 | +9 |
+| Tamsin | Epic | +10 | +9 | +2 | +8 | +19 | +17 | +36 | +29 | +16 |
+| Brann | Legendary | +12 | +8 | +2 | +8 | +15 | +20 | +21 | +28 | +14 |
+| Pell | Common | 92% | 95% | 98% | 95% | 83% | 84% | 64% | 76% |  |
+| Mirel | Rare | -6 | -6 | -2 | -10 | -13 | -11 | -18 | -20 | -11 |
+| Oska | Epic | -12 | -12 | -1 | -5 | -18 | -11 | -20 | -24 | -13 |
+| Halda | Legendary | +1 | -0 | +1 | +2 | +1 | +4 | +0 | -0 | +1 |
+| Moss | Common | 91% | 94% | 99% | 94% | 79% | 82% | 60% | 70% |  |
+| Thorne | Rare | +1 | -2 | -1 | -4 | +5 | +5 | -5 | +5 | +0 |
+| Lio | Epic | -6 | -2 | -1 | -2 | +0 | -3 | -5 | +1 | -2 |
+| Linnea | Legendary | +4 | +3 | +0 | +0 | +9 | +10 | +9 | +19 | +7 |
+| Dawn | Common | 93% | 95% | 99% | 95% | 83% | 85% | 68% | 76% |  |
+| Sola | Rare | -4 | -4 | -1 | -6 | -16 | -11 | -19 | -12 | -9 |
+| Orrin | Epic | -8 | -12 | -0 | -8 | -2 | -6 | -24 | -14 | -9 |
+| Garro | Legendary | -4 | -6 | -1 | -7 | -10 | -9 | -22 | -10 | -9 |
+| Vey | Common | 89% | 92% | 98% | 92% | 76% | 79% | 53% | 67% |  |
+| Wren | Rare | +7 | +6 | +1 | +5 | +15 | +14 | +25 | +21 | +12 |
+| Quill | Epic | +3 | +4 | +1 | +3 | +9 | +8 | +10 | +14 | +6 |
+| Ione | Legendary | +8 | +7 | +1 | +6 | +17 | +14 | +27 | +22 | +13 |
+
+**Below their Common** by more than 5 points in at least 5 of the 8 fights: Oska, Orrin, Mirel and Garro (6 each) and Sola (5). Lio is below by
+5 in two fights and level in the rest. Vessa, Wren, Tamsin, Quill, Brann, Ione and Linnea are clearly above; Thorne and Halda are about level.
+The target of 100, 105, 110 and 115 is not met: rarity says little about strength today.
+
+What the wins look like, as means over the four normal fights and the four journey fights, won fights only (so a hero who wins only the easy ones looks better here):
+
+| Hero | Moves, normal | Boss attacks | Health left | Moves, journey | Boss attacks | Health left |
+|---|---|---|---|---|---|---|
+| Pyra | 24 | 5.9 | 75% | 26 | 5.3 | 56% |
+| Vessa | 22 | 5.1 | 78% | 24 | 4.7 | 61% |
+| Tamsin | 18 | 3.9 | 85% | 20 | 3.5 | 74% |
+| Brann | 24 | 5.7 | 90% | 25 | 5.1 | 71% |
+| Pell | 23 | 5.4 | 82% | 24 | 4.9 | 65% |
+| Mirel | 28 | 6.9 | 82% | 29 | 6.5 | 60% |
+| Oska | 24 | 5.7 | 62% | 24 | 4.8 | 49% |
+| Halda | 21 | 4.8 | 68% | 21 | 4.1 | 57% |
+| Moss | 23 | 5.3 | 78% | 24 | 4.7 | 61% |
+| Thorne | 28 | 7.0 | 82% | 30 | 6.6 | 62% |
+| Lio | 23 | 5.4 | 72% | 24 | 4.5 | 56% |
+| Linnea | 24 | 5.9 | 82% | 26 | 5.3 | 64% |
+| Dawn | 24 | 5.0 | 80% | 25 | 4.4 | 64% |
+| Sola | 19 | 5.7 | 77% | 21 | 5.3 | 57% |
+| Orrin | 25 | 7.4 | 78% | 25 | 6.7 | 58% |
+| Garro | 21 | 6.1 | 75% | 22 | 5.3 | 57% |
+| Vey | 24 | 5.8 | 76% | 26 | 5.3 | 57% |
+| Wren | 20 | 4.6 | 86% | 22 | 4.1 | 72% |
+| Quill | 24 | 5.6 | 80% | 25 | 5.0 | 63% |
+| Ione | 20 | 4.6 | 83% | 22 | 4.1 | 67% |
+
+### Why the Commons are strong
+
+Most of a hero's worth is in the small power of their piece, because it goes off many times a fight while an ability goes off about twice. 1000 fights
+a cell for each other cause, wins lost by taking it away, mean over the four journey fights:
+
+| Taken away | Points |
+|---|---|
+| Dawn's Glint (the boss waits one more move, once per attack) | -28 |
+| Dawn's Glare, her ability, but not its hit | -6 |
+| Pell's Tide Pool | -13 |
+| Sola's Light Feet, as the bot uses it | -7 |
+| Mirel's Buoy | -4 |
+
+Glint is the strongest single thing any Common has. In the normal fights the boss of a Dawn team attacks 5.0 times, and 6.7 times without Glint. Give Sola,
+Orrin or Garro Glint instead of their own piece, and each of them beats Dawn. So the three Sun heroes are not weak as such. Dawn sets a very high bar.
+
+### Sola: the bot, not the hero
+
+The bot picks one swap at a time. Light Feet is a swap without a match, so its worth lies in the next swap, which the bot does not look at. It made 2 to 4.5 free steps
+a fight. A second version of the bot (`PlayerBot.Pair`, off by default) judges a free swap by the best swap that can follow it. Nothing else changes, and for
+a team without Sola nothing changes at all.
+
+| Points against Dawn, 2000 fights a cell | Normal | 1.10 | 2.7 | 2.8 | 2.10 |
+|---|---|---|---|---|---|
+| The bot as it is | -4 | -16 | -12 | -19 | -12 |
+| Bar of 9, as Dawn has | -3 | -13 | -9 | -16 | -8 |
+| Plans free matches (Double Step) only | -4 | -16 | -11 | -19 | -10 |
+| Plans 1 in 4 of its chances | -2 | -10 | -6 | -14 | -3 |
+| Plans half of them | 0 | -7 | -3 | -8 | -2 |
+| Plans all free steps (Light Feet) | +2 | -2 | +3 | +4 | +8 |
+
+- **Kit:** Double Step works. The bot uses its free matches, and the fight is 4 to 5 moves shorter than with Dawn. Planning them better adds nothing measurable.
+- **Stats:** the one difference is the bar, 10 against 9. It explains 1 to 4 points.
+- **Bot:** the rest is Light Feet. All of the gain comes from planning the free step.
+- To check that this is not just a cleverer bot, every hero got a bot that plans two moves (800 fights a cell). Dawn gains 1 to 3 points and Sola 5 to 22. The gap is then
+  0, 0, -4 and -2 points (Warden, Swarm, 1.10, 2.8; error about 2). Mirel, Oska, Orrin and Garro stay well below their Common with it.
+
+How sure: very sure that the gap is the bot not using Light Feet, and that Double Step is not the fault. Less sure where a person lands. Somebody who uses the free step
+about half the time is a few points under Dawn in the hard fights; somebody who never notices it is 10 to 20 under. No fight with her Double Step is in the
+owner's logs. **So Sola's numbers stay.** What helps her is a player who knows about the free step, for example a line at her first fight.
+
+### Oska and Mirel: one switch each, off
+
+The rule for who gets a change: more than 5 points under the Common in most fights, also with the bot that plans, largest gap first. That gives Oska,
+Mirel, Orrin, then Garro. Numbers were tried one by one on seeds kept apart from the final ones (1000 fights a cell, 45 tries).
+
+- An ability's own numbers hardly matter for any of them. Oska with a bar of 7 or Riptide at double strength gains 1 to 5 points of the 18 he lacks.
+- **`oskabite`:** both bites of Ambush three times as hard, 3 and 9 attacks instead of 1 and 3, and 150 health instead of 120. The one to three between the bites
+  stays, so the second is still the point. The bites alone leave him 6 to 14 points under. He takes the place of a healer, so his team also has less health left than any other.
+- **`mirelbuoy`:** Buoy heals 20% instead of 10%, and High Tide hits for 10 attacks instead of 5. Buoy at 30% alone does the same but makes fights 1 to 4 moves longer.
+- **Orrin gets no switch.** Nothing reasonable fixes him: with half as much attack again (40, more than anyone) he is still 5 to 16 points under Dawn, and with a Cover
+  that is ready for every attack he gains nothing. The bot also never puts his piece under the hero who is about to be hit, so Cover is partly out of its sight. Play decides.
+- **Garro gets no switch.** He is the fourth, and the owner always picks him and wins.
+- **The other way round, for the owner:** Glint once every two boss attacks takes 1 to 3 points from Dawn in normal fights and 4 to 8 in the journey. That
+  helps all three Sun heroes at once, but the starting team then misses its targets on the hard journey fights, so those would need new numbers. Not built.
+
+**Prediction, written before the final run** (new seeds, 3000 fights a cell):
+
+- Oska: from about -7 to -3 points against Pell in normal fights, from -18 to -6 in the journey.
+- Mirel: from about -6 to -4 in normal fights, from -16 to -6 in the journey. Fights stay within one move of today.
+
+**Thrown out if** the mean gap in the journey fights does not shrink by at least half, or he or she ends more than 5 points above Pell in any fight, or more than 8 points above
+the others of the same rarity in the same team, or fights get more than 2 moves longer (3 for 2.10).
+
 ## Effects and animation
 
 Heroes stay as the painted 2D figures with poses. Blender makes the moving parts round them: effect sheets and solid props such
