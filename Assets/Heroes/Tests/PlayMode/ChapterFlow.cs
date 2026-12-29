@@ -102,13 +102,17 @@ namespace Heroes.Tests.PlayMode
 
         static bool Says(HeroesApp app, string words) => app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains(words));
 
-        /// <summary>The win is in the save while the boss still falls, and the results that come later still tell who joined.</summary>
+        /// <summary>The win is in the save while the killing ability still plays, and the results that come later still tell who joined.</summary>
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator TheWinIsSavedAtTheKillingBlow()
         {
             HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 7); ChapterShots.Settle(app); int stars = app.Progress.Stars; bool told = false; app.Host.FightOver += _ => told = true;
-            app.StartChapterFight(7, false); yield return FxCapture.Frames(5); yield return PlayToTheEnd(app, true); yield return null;
-            Assert.IsFalse(told, "setup: the boss is still falling"); Assert.IsFalse(app.AnyMenuOpen);
+            app.StartChapterFight(7, false); yield return FxCapture.Frames(5); var g = app.Host.Game;
+            // an ability brings the boss down: its scene still runs when the rules are done
+            for (int f = 0; f < 6000 && !(app.Host.Settled && Rules.BoardFree(g)); f++) yield return null; Assert.IsTrue(FightCheats.Apply(g, FightCheat.FillCharge)); g.boss.Hp = 1;
+            for (int f = 0; f < 6000 && !g.over; f++) { if (g.lab.tapfire && Rules.BoardFree(g)) for (int s = 0; s < 5 && !Rules.FireHero(g, s); s++) { } yield return null; }
+            Assert.IsTrue(g.won); yield return null;
+            Assert.IsFalse(told, "setup: the ability still plays"); Assert.IsFalse(app.AnyMenuOpen);
             var saved = new ChapterProgress(); Assert.IsTrue(saved.Of(7).Won, "a game closed now keeps the win"); Assert.Greater(saved.Stars, stars); Assert.IsTrue(saved.Owned.Has("sola-brightstep")); Assert.AreEqual(1, saved.Of(7).Tries);
             float until = Time.realtimeSinceStartup + 15; while (!app.AnyMenuOpen && Time.realtimeSinceStartup < until) yield return null; yield return FxCapture.Frames(3);
             Assert.IsTrue(told); Assert.AreEqual(1, app.Progress.Of(7).Tries, "written down once"); Assert.IsTrue(Says(app, "Sola"), "the results tell who joined"); FxCapture.Shot("chapter-win-saved-early");
