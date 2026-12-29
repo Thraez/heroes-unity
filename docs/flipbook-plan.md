@@ -418,3 +418,9 @@ Three sheets, simulated in Blender (`Tools/flipbooks/fuse_sim.py`) and drawn by 
 thrown to one side, one arm of the cross), `flip-fuse-rain` (particles under gravity) and `flip-fuse-wave` (a ring of water
 over a wet floor, from above). All are grey light and take the colours of the two gems. `Presentation/FusionFx.cs` plays
 them, numbers in `FusionTuning`. They add 3.6 MB and load only in a fight with the switch on.
+
+## Dark curtains (Lab `curtain`, round 6)
+
+One sheet, `flip-dark-curtain`: cloth cut from the Veil Tyrant's robe over one column, 12 by 2 cells of 144 x 672. It falls open on frames 0 to 7, sways on 8
+to 15 and tears into strips on 16 to 23. `Tools/flipbooks/curtain_blender.py` makes it and `curtain_pack.py` thins the middle so the gems show.
+`Presentation/Boss/DarkCurtain.cs` steps through it, numbers in `DarkCurtainTuning`. It loads only in his fight with the switch on.

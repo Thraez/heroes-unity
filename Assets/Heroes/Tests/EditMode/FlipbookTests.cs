@@ -92,10 +92,10 @@ namespace Heroes.Tests.EditMode
                 var f = FxArt.Flip(name); var t = FxArt.Tex(name);
                 Assert.IsNotNull(t, name + " is missing from Resources/VFX");
                 Assert.AreEqual(0, t.width % f.cols, name); Assert.AreEqual(0, t.height % f.rows, name);
-                int most = name == "flip-finisher" || name == "flip-portal-swirl" || name == "flip-ring" ? 384 : name == "flip-tide-surge" ? 432 : name == "flip-fang" ? 512 : name.StartsWith("flip-cast-") || name == "flip-fuse-wave" ? 288 : 256;   // the big ones
+                int most = name == "flip-finisher" || name == "flip-portal-swirl" || name == "flip-ring" ? 384 : name == "flip-tide-surge" ? 432 : name == "flip-fang" ? 512 : name == "flip-dark-curtain" ? 672 : name.StartsWith("flip-cast-") || name == "flip-fuse-wave" ? 288 : 256;   // the big ones
                 int least = name == "flip-spring-twig" || name == "flip-seedpod" || name == "flip-tumble-petal" || name == "flip-briar-arrow" || name == "flip-fang" ? 56 : 100;   // a twig, an arrow and an eel are long and thin, a petal and a pod are small
                 Assert.That(t.width / f.cols, Is.InRange(least, most), name); Assert.That(t.height / f.rows, Is.InRange(least, most), name);   // the small ones are cut close: a root is one board cell wide, a ribbon seen from the side is flat
-                Assert.LessOrEqual(Mathf.Max(t.width, t.height), 1536, name); Assert.AreEqual(0, t.width % 4 + t.height % 4, name);
+                Assert.LessOrEqual(Mathf.Max(t.width, t.height), name == "flip-dark-curtain" ? 1728 : 1536, name); Assert.AreEqual(0, t.width % 4 + t.height % 4, name);
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.gone > 0 ? f.fade : f.frames, name + ": the still frame is a strong one");
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }

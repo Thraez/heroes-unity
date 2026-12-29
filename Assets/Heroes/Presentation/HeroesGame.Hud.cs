@@ -186,11 +186,11 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "megabreak":
-                    if (e.Bool("wall") || e.Bool("lure")) break;   // the ice wall and the drowned swarm: BROKEN and the dazed tag say it
+                    if (e.Bool("wall") || e.Bool("lure") || e.Bool("curtain")) break;   // the ice wall, the drowned swarm and the dark curtains: BROKEN and the dazed tag say it
                     s = e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = e.Bool("embers") ? "No embers left! Wildfire fizzles, the swarm is dazed" : "The mega fizzles"; t = e.Bool("embers") ? 1.3f : 1.1f; break;
                 case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
-                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) || Rules.CurtainsUp(g) ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall":
                     {
                         double share = g.boss != null && g.boss.D != null ? g.boss.D.DrainAll : 0;
@@ -658,7 +658,7 @@ namespace Heroes.Presentation
             if (b.Kind == "mega" || g.mode == "timed") return BossLineWords(b, D, out soon, ignoreRush);
             soon = System.Math.Max(0, b.Timer) <= 1;
             int at = Rules.BossTarget(g);
-            if (saidLine.New((b.Kind, b.Pk, at, at >= 0 && at < g.team.Length ? g.team[at] : null, b.Timer, g.rush > 0 && !ignoreRush, g.frozen))) saidLine.text = BossLineWords(b, D, out soon, ignoreRush);
+            if (saidLine.New((b.Kind, b.Pk, at, at >= 0 && at < g.team.Length ? g.team[at] : null, b.Timer + 100 * Rules.HeroesBehind(g), g.rush > 0 && !ignoreRush, g.frozen))) saidLine.text = BossLineWords(b, D, out soon, ignoreRush);
             return saidLine.text;
         }
         Said<(string, string, int, Hero, int, bool, bool)> saidLine;
@@ -696,6 +696,11 @@ namespace Heroes.Presentation
                             string all = burnt.Count == 0 ? "no one yet" : burnt.Count >= 4 ? burnt.Count + " heroes" : string.Join(", ", burnt);
                             who = "Mega: burns " + all + ". Lead the swarm into the water!";
                             break;
+                        }
+                        if (Rules.CurtainsUp(g))
+                        {
+                            // Lab 'curtain': how many it hits, and the way out
+                            int inside = Rules.HeroesBehind(g); who = "Mega: hits the " + (inside == 1 ? "hero" : inside + " heroes") + " in the dark. Pull them out!"; break;
                         }
                         if (Rules.WallUp(g))
                         {

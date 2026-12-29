@@ -382,7 +382,7 @@ did. No picture was made or changed.
 ## Round 6: a rule for the last two bosses (29 December 2026)
 
 The Colossus has roots and the Warden has the ice wall. This round gives the Cinder Swarm and the Veil Tyrant one board rule each, behind a Lab switch
-of its own, off. The Swarm is done. The Tyrant is next.
+of its own, off. Both are built and drawn.
 
 **The Cinder Swarm, "Lure the swarm" (`lure`).** While Wildfire charges, the swarm leaves the boss and flies over the board, and one square holds water.
 After every swap it flies one step toward the gems you swapped, slanting too, and leaves fire on the square it was over. Lead it into the water and it
@@ -415,3 +415,31 @@ out: blasts go off all the time. Herding two flames together: too few swaps go t
 
 **Keep it if** you swapped somewhere because of where the swarm would go. **Drop it if** you had to read about it to know that it follows you, or if the
 detour to the water felt like a chore.
+
+## Round 6, the Veil Tyrant: dark curtains (29 December 2026)
+
+Lab switch `curtain`, off. **The rule:** while Void Verdict charges, the Tyrant hides and two curtains fall over two columns with two or three
+hero pieces behind them; swap each hero sideways out of the dark to stop him, or they are struck and silenced.
+
+- It is a different action from the other three bosses: clear squares, swap across a line, lead with your swaps, and here move your heroes.
+- The board can always answer it. Every hero behind a curtain starts one step from an open column, with at most three to bring out in four moves.
+- Matching a hero in the dark does not free them. They fall back in behind the same curtain. This is what takes the luck out.
+- Coming out needs no match, but costs the move. So it pays: the hero gets a quarter of a full bar, once each time. A swap that also makes a match is better still.
+- Each hero left in the dark loses 70% of full health and is silenced. It replaces Boss counter, his board pieces, and stopping the mega with damage.
+
+Big attacks stopped, by a bot that goes for the answer, one that ignores it, and one that swaps at random:
+
+| Rule | Goes for it | Ignores it | Random | Moves that are hero steps while it charges (going for it, ignoring it) |
+|---|---|---|---|---|
+| Dark curtains, 300 fights | 87% | 33% | 4% | 56%, 29% |
+| Tyrant today, with Boss counter, 100 fights | 83% | 82% | 31% | 8%, 9% |
+
+Tried and dropped, 100 fights each:
+
+- **Darkness over the bottom two rows:** 65% against 39%. Gems fall down into it, so heroes slide back in for no reason the player gave. A bottom row alone: 91% against 70%, luck.
+- **Darkness over both side columns, a matched hero counts as out:** 78% against 38%. It passed, but a match freed heroes by accident.
+- **Two curtains, a matched hero counts as out:** 98% against 95%. All luck.
+- **He hides on one square and only a blast finds him:** 86% against 70%. The nicest action, but blasts go off all the time, so he was found by accident.
+
+**The doubt, written down before anyone plays it.** More than half the moves of the bot that goes for it are steps without a match, more than the
+43% that shelved the fires. The charge, the light and the arrows are there to make a step feel like a rescue. **Drop it if** it feels like fetching.

@@ -175,7 +175,7 @@ namespace Heroes.Presentation
             var pp = Rules.PowerOf(h);
             bool off = h.Hp <= 0 || (pp != null && !Rules.HeroPieceOn(g, s));
             float pq = piecePulse[s] / Mathf.Max(0.01f, k.pulseTime), pulse = pq < 1 ? Mathf.Sin(Mathf.PI * pq) : 0;
-            PaintMedallion(pv, h, k.face, off, v.gem.color.a, pulse);
+            PaintMedallion(pv, h, k.face, off, v.gem.color.a, pulse); float shut = Director != null ? Director.Curtain.Dark(s) : 0; if (shut > 0) { var dc = Color.Lerp(pv.bust.color, Tuning<DarkCurtainTuning>.I.silhouette, shut); dc.a = pv.bust.color.a; pv.bust.color = dc; }   // Lab 'curtain': a shape in the dark, on the gem's own colour
             // Reduced motion: the pulse only flashes the rim, and a piece that comes back appears in its cell
             float sc = ReducedMotion ? 1f : 1f + pulse * (pieceStrong[s] ? k.pulseScale.y : k.pulseScale.x);
             Vector2 pos = Vector2.zero;
@@ -261,6 +261,11 @@ namespace Heroes.Presentation
         }
         /// <summary>The column the mark stands on now, -1 for none (tests).</summary>
         public int GateMark { get; private set; } = -1;
+        /// <summary>Puts a picture over the whole board but under the message line, so the words stay readable (the dark curtains).</summary>
+        internal void UnderBanner(RectTransform rt)
+        {
+            if (bannerBg == null) return; var at = rt.anchoredPosition; rt.SetParent(play, false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.anchoredPosition = at; rt.SetSiblingIndex(bannerBg.transform.GetSiblingIndex());
+        }
 
         static Vector2 CellLocal(int j) => new Vector2((j % N) * CellPitch + 100, 1000 - (j / N + 1) * CellPitch + 100);
 

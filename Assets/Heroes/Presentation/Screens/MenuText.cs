@@ -235,9 +235,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool lure = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool lure = false, bool curtain = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
+            if (curtain)
+                return "Every " + Data.MegaEvery + "th attack. He hides for " + Wait(m.T, sooner, timed) + ", and two <b>dark curtains</b> fall over two columns with up to " + Number(Data.CurtainMost) + " of your hero pieces behind them. Swap a hero sideways out of the curtain, with or without a match, and that hero is out and gets <b>" + Percent(Data.CurtainCharge) + " of a full bar</b>. Matching a hero in the dark doesn't free them. "
+                    + "Bring everyone out and the mega is stopped and the boss dazed. Each hero still in the dark when it lands loses <b>" + Percent(Data.CurtainHit) + " of full health</b> and is silenced.";
             if (spread)
                 return "Every " + Data.MegaEvery + "th attack. The first attack of every cycle lights <b>" + Number(Data.SpreadSeed) + " embers</b>, and every move the fire spreads to " + (Data.SpreadMoves == 1 ? "a gem" : Number(Data.SpreadMoves) + " gems") + " next to an ember, up to " + Number(Data.SpreadCap) + "; a spark shows where it goes next. A match next to an ember puts it out. "
                     + "When it lands after " + Wait(m.T, sooner, timed) + " of charging, each ember left takes <b>" + (int)JsMath.Round(100 * Data.SpreadHit) + "% of every hero's health</b>. With none left it fizzles and the swarm is dazed.";
@@ -260,10 +263,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How the daze meter fills and what a full one does.</summary>
-        public static string DazeLine(BossDef d, bool elements, bool wall = false, bool lure = false)
+        public static string DazeLine(BossDef d, bool elements, bool wall = false, bool lure = false, bool curtain = false)
         {
             return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " When it is full, the boss's next attack is delayed and it takes <b>"
-                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (lure ? "It holds a charging mega back, but only the water stops the swarm." : wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (lure ? "It holds a charging mega back, but only the water stops the swarm." : curtain ? "It holds a charging mega back, but only bringing every hero out of the dark stops it." : wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
         }
 
         /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>
