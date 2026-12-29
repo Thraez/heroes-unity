@@ -81,12 +81,12 @@ namespace Heroes.Presentation
         [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 350;
 
         [Header("The Heroes page and the page of one hero (Screens/HeroesScreen.cs)")]
-        [Tooltip("Height of a hero's card, and of the words at its foot.")] public float heroesCard = 362;
-        public float heroesWords = 148;
+        [Tooltip("Height of a hero's card, and of the words at its foot.")] public float heroesCard = 388;
+        public float heroesWords = 122;
         public float heroesGap = 14;
         public float heroesGem = 40;
         [Tooltip("Tint of the picture of a hero not won yet.")] public Color heroesNotWon = new Color(0.36f, 0.37f, 0.44f, 1);
-        [Tooltip("Foot of the words over the bottom edge, and the sizes of the name and the text.")] public float heroWordsY = 310;
+        [Tooltip("Top of the words over the bottom edge, so the name stands still from hero to hero, and the sizes of the name and the text.")] public float heroWordsY = 905;
         public float heroNameFont = 84;
         public float heroTextFont = 34;
         [Tooltip("Seconds a turn to the next hero takes, and how far the picture comes in from the side. Reduced motion: at once.")] public Vector2 heroTurn = new Vector2(0.22f, 140);

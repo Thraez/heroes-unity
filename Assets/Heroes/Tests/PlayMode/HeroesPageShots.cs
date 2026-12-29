@@ -26,18 +26,19 @@ namespace Heroes.Tests.PlayMode
             HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var p = app.Progress; int all = Enumerable.Range(0, 5).Sum(c => Data.Offered(c));
             app.OpenChapter(); yield return FxCapture.Frames(3); ChapterFlow.Press(app, "ChapterHeroes"); yield return FxCapture.Frames(4); Assert.IsTrue(app.HeroesPage.Visible); yield return Three("heroes-01-new");
             Assert.AreEqual(all, app.HeroesPage.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Count(b => b.name.StartsWith("Card-"))); StringAssert.Contains("You have 5 of " + all + ".", string.Join("|", Words(app.HeroesPage)));
-            StringAssert.Contains("Choice after fight 5 of chapter 1", Card(app, "vessa-coalheart")); StringAssert.Contains("Win fight 8 of chapter 1", Card(app, "sola-brightstep")); StringAssert.Contains("28 stars, you have 0", Card(app, "brann-ashward")); StringAssert.Contains("Stoke", Card(app, "pyra-flint"));
+            StringAssert.Contains("Choice after fight 5 of chapter 1", Card(app, "vessa-coalheart")); StringAssert.Contains("Win fight 8 of chapter 1", Card(app, "sola-brightstep")); StringAssert.Contains("28 stars,\nyou have 0", Card(app, "brann-ashward")); StringAssert.Contains("Stoke", Card(app, "pyra-flint"));
 
             // Back closes this page only
             app.Back(); yield return FxCapture.Frames(2); Assert.IsFalse(app.HeroesPage.Visible); Assert.IsTrue(app.ChapterPage.Visible);
 
             ChapterShots.Win(app, 7); app.OpenChapter(); yield return FxCapture.Frames(3); FxCapture.Shot("heroes-02-journey-button"); app.OpenHeroes(); yield return FxCapture.Frames(4); yield return Three("heroes-03-halfway");
-            var won = p.Owned.Won[0]; StringAssert.DoesNotContain("chapter", Card(app, won)); StringAssert.Contains("28 stars, you have " + p.Stars, Card(app, "brann-ashward"));
+            var won = p.Owned.Won[0]; StringAssert.DoesNotContain("chapter", Card(app, won)); StringAssert.Contains("28 stars,\nyou have " + p.Stars, Card(app, "brann-ashward"));
 
             // one still to come: the painting and all the words, how they join, and no way to pick them
             ChapterFlow.Press(app, "Card-sola-brightstep"); yield return FxCapture.Frames(4); Assert.AreEqual("sola-brightstep", app.HeroPage.Hero); CollectionAssert.Contains(Words(app.HeroPage), "Win fight 8 of chapter 1"); Assert.IsFalse(ChapterFlow.Has(app, "HeroTeam")); yield return Three("heroes-04-to-come");
             // the longest words of all heroes must not reach the buttons or the name of the page
-            foreach (var h in HeroesScreen.Order()) { app.OpenHero(h.c, h.i); yield return FxCapture.Frames(2); FxCapture.Shot("heroes-all-" + app.HeroPage.Hero); }
+            foreach (var h in HeroesScreen.Order()) { app.OpenHero(h.c, h.i); yield return FxCapture.Frames(2); FxCapture.Shot("heroes-all-" + app.HeroPage.Hero);
+                var words = new Vector3[4]; ((RectTransform)app.HeroPage.Root.Find("Words")).GetWorldCorners(words); var foot = new Vector3[4]; ((RectTransform)app.HeroPage.Root.Find("Foot")).GetWorldCorners(foot); Assert.GreaterOrEqual(words[0].y, foot[1].y, app.HeroPage.Hero); }
             app.Back(); yield return FxCapture.Frames(2); Assert.IsFalse(app.HeroPage.Visible); Assert.IsTrue(app.HeroesPage.Visible, "one step at a time");
 
             // a won one goes into the Free play team, and the journey's own team stays

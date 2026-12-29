@@ -19,7 +19,7 @@ namespace Heroes.Presentation
         /// <summary>The settings this panel shows: favourites and the Settings group, first MaxRows of them. The player version has its own rows.</summary>
         public static List<SettingInfo> Entries(HeroesSettings s)
         {
-            if (PlayerVersion.On) return new List<SettingInfo>(System.Array.ConvertAll(PlayerVersion.Rows, s.Info));   // no Lab there, so what stands in it for a player is here
+            if (PlayerVersion.On) return new List<SettingInfo>(System.Array.ConvertAll(PlayerVersion.Rows, k => { var i = s.Info(k); if (k == HeroesSettings.Gate) { i = i.Copy(); i.help = "Your swaps wait while a boss hit plays."; } return i; }));   // no Lab there, so what stands in it for a player is here
             var l = s.ShortPanel();
             if (l.Count > MaxRows) l = l.GetRange(0, MaxRows);
             return l;

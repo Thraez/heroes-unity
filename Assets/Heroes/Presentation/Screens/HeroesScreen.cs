@@ -76,7 +76,7 @@ namespace Heroes.Presentation
             var words = UiKit.VBox(card.content, "Words", 0, 0, TextAnchor.UpperCenter); words.anchorMin = Vector2.zero; words.anchorMax = new Vector2(1, 0); words.pivot = new Vector2(0.5f, 0); words.offsetMin = new Vector2(6, 0); words.offsetMax = new Vector2(-6, t.heroesWords - 8);
             UiParts.Fitted(words, h.Name.Split(' ')[0], k.heroAbilityFont, won ? k.white : k.ink2, true, TextAlignmentOptions.Center);
             // what is said here is all a greyed card needs: how they join. The nearest ones say it in gold
-            UiParts.Text(words, won ? UiKit.Tint(h.Sp.Name, e) : app.Progress.WhereJoins(slug), k.smallFont, Array.IndexOf(next, slug) >= 0 ? k.gold : k.ink2, align: TextAlignmentOptions.Center).lineSpacing = -14;
+            UiParts.Text(words, won ? UiKit.Tint(h.Sp.Name, e) : app.Progress.WhereJoins(slug).Replace(", ", ",\n"), k.smallFont, Array.IndexOf(next, slug) >= 0 ? k.gold : k.ink2, align: TextAlignmentOptions.Center).lineSpacing = -14;
         }
     }
 
@@ -102,7 +102,7 @@ namespace Heroes.Presentation
             Root = UiKit.Img(frame, "Hero", k.pageBase, null, true).rectTransform; UiKit.Stretch(Root); Root.gameObject.AddComponent<RectMask2D>();
             splash = HeroSplash.Build(Root, c.joinSplash, c.joinFade, out _, out var box);
             var touch = UiKit.Img(Root, "Swipe", new Color(0, 0, 0, 0), null, true); UiKit.Stretch(touch.rectTransform); touch.gameObject.AddComponent<HeroSwipe>().turned = Turn;
-            words = UiKit.VBox(Root, "Words", 16, 0, TextAnchor.LowerCenter); words.anchorMin = Vector2.zero; words.anchorMax = new Vector2(1, 0); words.pivot = new Vector2(0.5f, 0); words.offsetMin = new Vector2(c.joinSide, 0); words.offsetMax = new Vector2(-c.joinSide, 0); words.anchoredPosition = new Vector2(0, c.heroWordsY); UiKit.FitHeight(words); fade = words.gameObject.AddComponent<CanvasGroup>(); fade.blocksRaycasts = true;
+            words = UiKit.VBox(Root, "Words", 16, 0, TextAnchor.LowerCenter); words.anchorMin = Vector2.zero; words.anchorMax = new Vector2(1, 0); words.pivot = new Vector2(0.5f, 1); words.offsetMin = new Vector2(c.joinSide, 0); words.offsetMax = new Vector2(-c.joinSide, 0); words.anchoredPosition = new Vector2(0, c.heroWordsY); UiKit.FitHeight(words); fade = words.gameObject.AddComponent<CanvasGroup>(); fade.blocksRaycasts = true;
             name = UiParts.Fitted(words, "", c.heroNameFont, k.white, true, TextAlignmentOptions.Center);
             pills = UiParts.RowBox(words, "Pills", 14, TextAnchor.MiddleCenter); stats = UiParts.RowBox(words, "Stats", 14);
             ability = UiParts.Text(words, "", c.heroTextFont, k.ink); gem = UiParts.RowBox(words, "PiecePower", 14, TextAnchor.UpperLeft);
