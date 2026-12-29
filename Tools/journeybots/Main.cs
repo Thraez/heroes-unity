@@ -44,7 +44,7 @@ static class JB
     }
     static void Main(string[] a)
     {
-        if (a[1] == "daily") { Daily(int.Parse(a[0]), DateTime.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(a[3]), a.Length > 4 ? a[4] : ""); return; }
+        if (a.Length > 3 && a[1] == "daily") { Daily(int.Parse(a[0]), DateTime.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(a[3]), a.Length > 4 ? a[4] : ""); return; }
         int n = int.Parse(a[0]); var j = JourneyData.CreateWithCodeDefaults(); var kinds = a[2].Split(','); var rares = new[] { "vessa-coalheart", "thorne-mossback", "wren-gloamweaver" };
         if (a.Length > 3) foreach (var one in a[3].Split(';'))
         {

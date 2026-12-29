@@ -84,6 +84,15 @@ namespace Heroes.Tests.PlayMode
             app.Init(); yield return FxCapture.Frames(3); ChapterShots.Win(app, 6); app.OpenHome(); yield return FxCapture.Frames(4); yield return Go(app, "ChapterDaily"); FxCapture.Shot("daily-30-player"); Assert.Greater(Marks(app), 0);
             yield return Go(app, "DailyFight"); Assert.IsTrue(app.MidFight); var want = DailyRecipe.Options(app.DailyOn, Tuning<DailyTuning>.I).Lab; foreach (var f in typeof(Lab).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)) Assert.AreEqual(f.GetValue(want), f.GetValue(app.Host.Game.lab), f.Name);
             yield return ChapterFlow.PlayOut(app, true); Assert.IsTrue(DailyStore.Of("2026-12-30").Won);
+
+            // a boss the journey has not opened yet is still fought here; the best on his picture; midnight while the results are open
+            DailyFight.Clock = () => new DateTime(2027, 1, 1, 23, 0, 0); app.OpenHome(); yield return FxCapture.Frames(4); Assert.IsFalse(app.BossOpen(1)); yield return Go(app, "ChapterDaily"); yield return Go(app, "DailyFight"); Assert.IsTrue(app.MidFight); Assert.AreEqual(Data.Bosses[1].Name, app.Host.Game.boss.D.Name);
+            DailyFight.Clock = () => new DateTime(2027, 1, 2, 9, 0, 0); app.OpenDaily(); yield return FxCapture.Frames(4); StringAssert.EndsWith("Fight", On(app, "DailyFight")); yield return Go(app, "DailyFight"); Assert.AreEqual(Data.Bosses[2].Name, app.Host.Game.boss.D.Name); yield return ChapterFlow.PlayOut(app, true);
+            DailyFight.Clock = () => new DateTime(2027, 1, 3, 0, 0, 1); yield return FxCapture.Frames(4); StringAssert.Contains("The fight of 2 Jan", Seen(app)); StringAssert.Contains("Today's fight", On(app, "ResultsPrimary")); Assert.AreEqual(1, DailyStore.Of("2027-01-02").Tries, "written down once");
+            DailyFight.Clock = () => new DateTime(2027, 1, 2, 9, 0, 0); yield return FxCapture.Frames(4); app.OpenDaily(); yield return FxCapture.Frames(4); FxCapture.Shot("daily-31-tyrant-won");
+
+            // after a fight of the day Free play picks its own team again
+            app.OpenBossSelect(); yield return FxCapture.Frames(3); yield return Go(app, "PickTeam"); Assert.IsFalse(app.DailyPage.Visible); Assert.IsTrue(app.Frame.Find("TeamPick").gameObject.activeSelf);
         }
     }
 }
