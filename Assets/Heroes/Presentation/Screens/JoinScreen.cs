@@ -14,7 +14,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class JoinScreen : MenuScreen
     {
-        RectTransform splash, splashBox, burst, words, buttons; Image shade, glow, flash, cheer; Image[] rays, sparks; CanvasGroup wordsGroup, buttonsGroup;
+        RectTransform foot, splash, splashBox, burst, words, buttons; Image shade, glow, flash, cheer; Image[] rays, sparks; CanvasGroup wordsGroup, buttonsGroup;
         TextMeshProUGUI kicker, name, ability, note; RectTransform pills; UiTicker ticker; string slug; int colour; float t; Action then; Sprite own;
 
         public JoinScreen(HeroesApp app) : base(app) { }
@@ -36,6 +36,9 @@ namespace Heroes.Presentation
                 r.rectTransform.pivot = new Vector2(0.5f, 0); r.rectTransform.sizeDelta = new Vector2(230, 1500); r.rectTransform.localEulerAngles = new Vector3(0, 0, 360f * i / rays.Length);
             }
             cheer = UiKit.Img(Root, "Cheer", Color.white); cheer.type = Image.Type.Simple; cheer.preserveAspect = true; At(cheer.rectTransform, c.joinFigure, c.joinFigureSize);
+            // the picture is cut off at the waist, so its foot goes into the dark of the page
+            foot = UiKit.Rect(Root, "Foot"); UiKit.Stretch(foot); var dark = UiKit.Img(foot, "Dark", k.pageBase).rectTransform; dark.anchorMin = Vector2.zero; dark.anchorMax = Vector2.one; dark.offsetMin = Vector2.zero; dark.offsetMax = new Vector2(0, -c.joinFigureFoot.x);
+            var fade = UiKit.Img(foot, "Fade", k.pageBase, UiKit.FadeDown()); fade.type = Image.Type.Simple; var fr = fade.rectTransform; fr.anchorMin = new Vector2(0, 1); fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0.5f, 0.5f); fr.sizeDelta = new Vector2(0, c.joinFigureFoot.y); fr.anchoredPosition = new Vector2(0, -c.joinFigureFoot.x + c.joinFigureFoot.y * 0.5f); fr.localScale = new Vector3(1, -1, 1);
             splashBox = UiKit.Rect(Root, "Splash"); splashBox.anchorMin = new Vector2(0, 1); splashBox.anchorMax = Vector2.one; splashBox.pivot = new Vector2(0.5f, 1); splashBox.sizeDelta = new Vector2(0, c.joinSplash); splashBox.gameObject.AddComponent<RectMask2D>(); splashBox.gameObject.AddComponent<CanvasGroup>();
             splash = UiKit.CoverImage(splashBox, "Cover", null, Color.white);
             shade = UiKit.Img(Root, "Shade", k.pageBase, UiKit.FadeDown()); shade.type = Image.Type.Simple; var sr = shade.rectTransform; sr.anchorMin = new Vector2(0, 1); sr.anchorMax = Vector2.one; sr.pivot = new Vector2(0.5f, 0.5f); sr.sizeDelta = new Vector2(0, c.joinFade); sr.anchoredPosition = new Vector2(0, -c.joinSplash + c.joinFade * 0.5f); sr.localScale = new Vector3(1, -1, 1);   // solid at the bottom
@@ -107,7 +110,7 @@ namespace Heroes.Presentation
         {
             var c = C; var at = c.joinTime; var e = UiParts.Element(colour); bool first = t < at.y;
             float pop = Mathf.Clamp01(t / at.x), show = Mathf.Clamp01((t - at.y) / 0.6f);
-            cheer.gameObject.SetActive(first && cheer.sprite != null); burst.gameObject.SetActive(first); glow.gameObject.SetActive(first);
+            cheer.gameObject.SetActive(first && cheer.sprite != null); burst.gameObject.SetActive(first); foot.gameObject.SetActive(first); glow.gameObject.SetActive(first);
             if (first)
             {
                 float hop = Mathf.Abs(Mathf.Sin(Mathf.Max(0, t - at.x) * 9f)) * 26f, s = Mathf.Lerp(0.55f, 1f, Ease.OutBack(pop)) + 0.05f * Mathf.Max(0, t - at.x);

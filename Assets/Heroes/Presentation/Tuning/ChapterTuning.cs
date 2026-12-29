@@ -52,6 +52,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds until the hero stands, the flash, the words are in, the buttons answer. Keep the last under 2.")] public Vector4 joinTime = new Vector4(0.35f, 0.85f, 1.35f, 1.7f);
         [Tooltip("The middle of the cheering hero, from the middle of the page's top edge, and their size.")] public Vector2 joinFigure = new Vector2(0, -900);
         public Vector2 joinFigureSize = new Vector2(1080, 1260);
+        [Tooltip("The cheering picture ends at the waist: where it has gone into the dark, from the top edge, and how tall that fade is.")] public Vector2 joinFigureFoot = new Vector2(1490, 420);
         [Tooltip("Height of the splash, and of the fade at its foot.")] public float joinSplash = 1620;
         public float joinFade = 620;
         [Tooltip("How much bigger the splash starts.")] public float joinZoom = 1.16f;
