@@ -74,7 +74,7 @@ namespace Heroes.Presentation.Abilities
                 if (cast.TryGetValue(kind, out var parts)) need.UnionWith(parts);
             }
             if (standUp) need.Add("flip-rise");
-            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own); if (wall) need.Add(IceWall.Sheet); if (lure) need.Add(LureFx.Sheet); if (curtain) { need.Add(DarkCurtain.Sheet); need.Add("flip-shadow-burst"); }
+            if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own); if (wall) need.Add(IceWall.Sheet); if (lure) { need.Add(LureFx.Sheet); need.Add("flip-pool-splash"); } if (curtain) { need.Add(DarkCurtain.Sheet); need.Add("flip-shadow-burst"); need.Add("flip-rescue-light"); need.Add("flip-tumble-cloth"); }
             return need;
         }
 

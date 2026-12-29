@@ -51,7 +51,7 @@ namespace Heroes.VFX
             "flip-kiln-jet",
             "flip-corona",
             "flip-rise",
-            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light",
         };
         // Grey pieces that take any tint; every other piece has its colour painted in and wants a white tint.
         static readonly HashSet<string> grey = new HashSet<string>
@@ -63,7 +63,7 @@ namespace Heroes.VFX
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
             "flip-rise",
-            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -131,6 +131,8 @@ namespace Heroes.VFX
             { "flip-ice-wall", new FlipSheet(5, 6, 30, 20, false, 7) },
             // Lab 'lure', 192 px: four loops of 12, fire behind and in front of a gem, then water behind and in front (Boss/LureFx.cs steps through them)
             { "flip-lure", new FlipSheet(8, 6, 48, 12, false, 3) },
+            // round 3 of the ChatGPT sheets (docs/chatgpt-effects-3.md, Tools/flipbooks/pack_vfx4.py): the swarm drowns, a freed hero's light flies home (184 x 104, its head right of the middle), a scrap of the curtain
+            { "flip-pool-splash", new FlipSheet(6, 4, 24, 30, false, 8, true) }, { "flip-rescue-light", new FlipSheet(4, 2, 8, 14, true, 0) }, { "flip-tumble-cloth", new FlipSheet(4, 4, 16, 24, true, 0) },
             // Lab 'fuselink': two special gems fused, simulated in Blender (Tools/flipbooks/fuse_sim.py, fuse_pack.py), played by FusionFx
             { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
             { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling

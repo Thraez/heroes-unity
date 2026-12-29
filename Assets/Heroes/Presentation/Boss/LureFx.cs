@@ -182,7 +182,7 @@ namespace Heroes.Presentation
             {
                 if (r == null || !r.Alive) return;
                 HeroesAudio.Play(SoundId.SwarmDrown, 1, 1, HeroesAudio.PanFor((c.x - 140) / 800f)); S.Shake(k.loud.x); S.HitStop(k.loud.y); S.PostPulse(0.6f);
-                Fx.Flip(FxLayer.BoardFx, "flip-water-burst", c + new Vector2(0, k.splash * 0.12f), k.splash, 0.6f * Pace, Color.white, 0, 1.15f, 0, true);
+                Fx.Flip(FxLayer.BoardFx, "flip-pool-splash", c + new Vector2(0, k.splash * 0.14f), k.splash, 0.8f * Pace, Color.white, 0, 1.15f, 0, true);
                 Fx.Glow(FxLayer.BoardFx, c, Foam, 420, 0.22f, 1.3f);
                 // the wave that puts the fires out
                 for (int i = 0; i < 3; i++) Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(Foam, 0.75f - 0.2f * i), 60, 900 - 170 * i, 0.6f * Pace, 1.1f, true, i * 0.08f * Pace);

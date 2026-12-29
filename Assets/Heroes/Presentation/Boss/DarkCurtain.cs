@@ -18,7 +18,6 @@ namespace Heroes.Presentation
     {
         public const string Sheet = "flip-dark-curtain";
         const int Open = 7, Sway = 8, Tear = 16, Each = 8;
-        static readonly Color Cloth = new Color(0.36f, 0.06f, 0.19f), Gold = new Color(1f, 0.74f, 0.32f);
 
         readonly HeroesFx fx;
         FxStage S => fx.S;
@@ -89,11 +88,27 @@ namespace Heroes.Presentation
             if (!Calm)
             {
                 var edge = near != null ? new Vector2(HeroesFx.Cell(near.col).x + near.side * 100, to.y) : to;
-                var rags = Fx.Shards(Cloth, Cloth).Count(9); rags.angle = near != null && near.side < 0 ? 180 : 0; rags.arc = 110; rags.speedMin = 160; rags.speedMax = 520; rags.gravity = 900; rags.sizeMin = 22; rags.sizeMax = 46; Fx.Emit(FxLayer.BoardFx, edge, rags);
+                var rags = Rags(5); rags.angle = near != null && near.side < 0 ? 180 : 0; rags.arc = 110; rags.speedMin = 160; rags.speedMax = 520; rags.gravity = 900; rags.sizeMin = 64; rags.sizeMax = 104; Fx.Emit(FxLayer.BoardFx, edge, rags);
                 Fx.Emit(FxLayer.BoardFx, to, Fx.Glints(Color.white, glow).Count(10));
             }
-            Fx.Bolt(FxLayer.Travel, to, HeroesFx.Card(slot) + new Vector2(0, -150), glow, k.fly * Pace, 64, 60, () => fx.CardGlow(slot, 0.6f), FxShape.Glow, 1.6f, 9, 0.1f, true, true);
-            fx.Numbers.Pop("OUT!", to + new Vector2(0, 96), Color.Lerp(glow, Color.white, 0.6f), 74, 0.8f * Pace, 50);
+            Fly(to, HeroesFx.Card(slot) + new Vector2(0, -150), glow, k.fly * Pace, () => fx.CardGlow(slot, 0.6f));
+            fx.Numbers.Pop("OUT!", to + new Vector2(0, j >= 0 && j < 5 ? -104 : 96), Color.Lerp(glow, Color.white, 0.6f), 74, 0.8f * Pace, 50);
+        }
+
+        /// <summary>Scraps of his robe that turn over as they fall.</summary>
+        static FxBurst Rags(int n) => Fx.Shards(Color.white, Color.white).Count(n).Flip("flip-tumble-cloth", 1f);
+
+        /// <summary>The light goes home in a bow, its ribbons waving behind it, quicker and quicker.</summary>
+        void Fly(Vector2 from, Vector2 to, Color glow, float time, System.Action home)
+        {
+            const float Wide = 330, Head = 0.277f; var d = to - from; var side = new Vector2(-d.y, d.x).normalized * (to.x < 540 ? 1 : -1) * 90;
+            Vector2 At(float q) => Vector2.Lerp(from, to, q) + side * Mathf.Sin(q * Mathf.PI);
+            var it = Fx.Flip(FxLayer.Travel, "flip-rescue-light", from, Wide, time, Color.Lerp(glow, Color.white, 0.3f), 0, 1.7f, 0, true, (x, g, p) =>
+            {
+                float q = Ease.InQuad(p); var way = (At(Mathf.Min(1, q + 0.02f)) - At(Mathf.Min(0.98f, q))).normalized;
+                x.rt.anchoredPosition = At(q) - way * Wide * Head; x.rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
+            });
+            if (it == null) Fx.Bolt(FxLayer.Travel, from, to, glow, time, 64, 60, home, FxShape.Glow, 1.6f, 9, 0.1f, true, true); else S.After(time, home, true);
         }
 
         /// <summary>The last hero is out: the cloth tears down and there he is.</summary>
@@ -108,7 +123,7 @@ namespace Heroes.Presentation
                     float x = HeroesFx.Cell(d.col).x; var points = new List<Vector2>(); for (int i = 0; i < 5; i++) points.Add(HeroesFx.Cell(i * 5 + d.col));
                     var ray = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(x, HeroesFx.Cell(12).y), new Vector2(420, 1500), Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f), FxMat.Add(1.5f), 0.55f, (it, p) => it.img.color = Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f * (1 - Ease.OutCubic(p))), 0, true);
                     ray.rt.SetAsFirstSibling(); if (Calm) continue;
-                    var rags = Fx.Shards(Cloth, Gold).Count(18); rags.sizeMin = 24; rags.sizeMax = 60; rags.speedMin = 250; rags.speedMax = 760; Fx.EmitAt(FxLayer.BoardFx, points, rags, 18);
+                    var rags = Rags(10); rags.sizeMin = 70; rags.sizeMax = 130; rags.speedMin = 250; rags.speedMax = 760; Fx.EmitAt(FxLayer.BoardFx, points, rags, 10);
                 }
             }, true);
             S.After(wait + 0.18f * Pace, () => { if (boss != null) boss.alpha = 1; Fx.Glow(FxLayer.Back, HeroesFx.BossHome + new Vector2(0, 80), new Color(1f, 0.88f, 0.7f), 1300, 0.7f, 1.8f); }, true);
