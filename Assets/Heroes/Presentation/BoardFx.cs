@@ -40,7 +40,7 @@ namespace Heroes.Presentation
         {
             for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
-            ClearHint(); idleT = 0; ResetAim(); ResetReach();
+            ClearHint(); idleT = 0; ResetAim(); ResetReach(); ResetMove();
             ResetBlastLooks();
             nextBlastOrigin = -1; newlyPrimed = null;
             ClearNextLight();
@@ -152,7 +152,8 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
-            o += AimOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
+            else if (giveT[j] < 99) o.y -= tk.gemHalf * tk.squashY * GiveNow(j);
+            o += AimOffset(j) + PushOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
             {
@@ -171,6 +172,7 @@ namespace Heroes.Presentation
         public Vector2 Scale(int j)
         {
             var tk = Tuning<BoardFxTuning>.I;
+            if (slamT[j] < 0) return Vector2.zero;   // a new special waits for its match to burst
             var s = Vector2.one;
             if (fallH[j] > 0)
             {
@@ -183,6 +185,7 @@ namespace Heroes.Presentation
                     s = new Vector2(1 - 0.5f * k, 1 + k);
                 }
             }
+            else if (giveT[j] < 99) { float k = GiveNow(j); s = new Vector2(1 + tk.squashX * k, 1 - tk.squashY * k); }
             if (swapT[j] < tk.swapTime && !ReducedMotion)
             {
                 // stretched along the slide while it moves fastest, back to round by the overshoot
@@ -211,7 +214,7 @@ namespace Heroes.Presentation
                 float above = HeroesFx.Cell(j).y + Offset(j).y - tk.boardTop;
                 if (above > 0) s *= Mathf.Clamp01(1 - above / tk.edgeGrow);
             }
-            return s * NextGemScale(j) * TideScale(j) * NetScale(j);
+            return s * LiftScale(j) * NextGemScale(j) * TideScale(j) * NetScale(j);
         }
 
         public void Tick(float dt)
@@ -220,7 +223,7 @@ namespace Heroes.Presentation
             TickBlastLooks();
             var tk = Tuning<BoardFxTuning>.I;
             // borns of this frame: the fall event has come too, so each special is followed to the cell it fell to
-            foreach (var pb in pendingBorn) Slam(LandedCell(pb.j), pb.kind, pb.group, pb.j);
+            foreach (var pb in pendingBorn) { int land = LandedCell(pb.j); if (!BornLater(land, pb.kind, pb.group, pb.j)) Slam(land, pb.kind, pb.group, pb.j); }
             pendingBorn.Clear(); pops.Clear(); lastFall = null;
             // a fusion's blast and its fall come apart: what the fall needs from the blast is kept until then (FusionFx)
             if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
@@ -229,13 +232,14 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++)
             {
                 float fdt = dt * fallRate; if (fallH[j] > 0) { fallT[j] += fdt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
-                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
+                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) { Give(j); HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f)); }   // first gem down this frame; the gap limit drops the rest
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
                 if (failT[j] < 99) failT[j] += dt;
                 if (slamT[j] < 99) slamT[j] += dt;
             }
             LeaveTick();
+            MoveTick(dt);
             AimTick(dt);
             SnapPieces();
             for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
@@ -333,6 +337,7 @@ namespace Heroes.Presentation
             Busy();
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I; fallRate = FallRate(fx.G);
+            float wait = WaitNow; var oldT = new[] { slideA >= 0 ? swapT[slideA] : 99, slideB >= 0 ? swapT[slideB] : 99 };
             for (int j = 0; j < 25 && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
@@ -340,8 +345,10 @@ namespace Heroes.Presentation
                 fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
                 swapT[j] = 99;   // a gem falling into a swapped cell is not the swapped gem: no slide, overshoot or stretch on it
             }
+            if (wait > 0) CarrySlide(fall, oldT);
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            HangFalls(wait * fallRate);
             if (!NetRound(fall)) TideRound(fall);
             LightNextAfterFall();
         }
@@ -356,7 +363,7 @@ namespace Heroes.Presentation
             if (u < 0 || u > tk.settle) return 0;
             // reduced motion: the first squash only, no stretch and no wobble after it
             if (ReducedMotion && u > tk.landQuarter) return 0;
-            float amp = Mathf.Min(1, fallH[j] / tk.squashFullAt);
+            float amp = LandWeight(j);
             float fade = u > tk.settle * 0.7f ? 1 - (u - tk.settle * 0.7f) / (tk.settle * 0.3f) : 1;   // reach exactly 1 x 1 at the end
             return amp * fade * Mathf.Exp(-tk.landDecay * u) * Mathf.Cos(0.5f * Mathf.PI * u / tk.landQuarter);
         }
@@ -418,6 +425,7 @@ namespace Heroes.Presentation
             float left = 1 - TakeAim(a, b);   // a held swap has slid there already: only the rest of the way is left
             swapFrom[a] = (HeroesFx.Cell(b) - HeroesFx.Cell(a)) * left; swapT[a] = 0;
             swapFrom[b] = (HeroesFx.Cell(a) - HeroesFx.Cell(b)) * left; swapT[b] = 0;
+            SlideStart(a, b);
         }
 
         /// <summary>
@@ -572,8 +580,7 @@ namespace Heroes.Presentation
             Busy();
             blastLink = e.Int("chain");
             var cells = e.Ints("cells"); if (cells != null) groups.Add(cells);
-            if (S != null && OneBrightBlast) MatchLook(e);
-            else Link(() => BoardLook.Match(this, e));
+            Burst(e, cells, () => { if (S != null && OneBrightBlast) MatchLook(e); else Link(() => BoardLook.Match(this, e)); });
         }
         public void Blast(GameEvent e)
         {

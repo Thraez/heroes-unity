@@ -114,6 +114,11 @@ namespace Heroes.Presentation
         void InputTick()
         {
             AimTick();
+            if (Director != null && Director.Board != null)
+            {
+                Director.Board.Picked = selected;
+                if (g == null || g.over || Paused || CineLocked) Director.Board.Finger = -1;
+            }
             if (!heldOn) return;
             if (g == null || g.over || g.offer != null || g.cine != null || CineLocked || selected != heldA || FxClock.RealT - heldT >= SwapHoldLife) { heldOn = false; return; }
             if (GateHeld) return;
@@ -140,6 +145,14 @@ namespace Heroes.Presentation
         float DragPx => (feel != null ? feel.dragCells : 0.45f) * CellPitch   // swipe: share of a cell pitch (HTML 2362)
              * (play != null ? Mathf.Abs(play.lossyScale.x) : 1f);
 
+        /// <summary>The finger is on gem i (-1: on none). The gem lifts at once when it can move now.</summary>
+        void ShowFinger(int i)
+        {
+            if (Director == null || Director.Board == null) return;
+            bool can = i >= 0 && g != null && !Paused && !CineLocked && Rules.CanSwap(g) && g.ice[i] == 0 && !Rules.FixedCell(g, i);
+            Director.Board.Finger = can ? i : -1;
+        }
+
         void CellDragged(int i, Vector2 total)
         {
             if (g == null) return;
@@ -152,12 +165,12 @@ namespace Heroes.Presentation
         {
             public HeroesGame owner; public int index; bool done, aiming;
             void Start() { if (owner != null) owner.EnsureInput(); }   // builds the hero and boss input the first frame after the UI exists
-            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) { done = aiming = false; owner.pressAt = Time.unscaledTime; } }
+            public void OnPointerDown(PointerEventData e) { if (owner.touch.Down(e)) { done = aiming = false; owner.pressAt = Time.unscaledTime; owner.ShowFinger(index); } }
             // a short swipe can end inside its own gem; that is still a swipe, not a tap on top of it
             public void OnPointerClick(PointerEventData e) { if (!done && !owner.Paused && owner.touch.Counts(e)) owner.CellTapped(index); }
             public void OnDrag(PointerEventData e) { Swipe(e, false); }
             // on a slow frame a flick moves and lifts between two frames, and no drag event comes: the lift settles it
-            public void OnPointerUp(PointerEventData e) { Swipe(e, true); owner.touch.Up(e); }
+            public void OnPointerUp(PointerEventData e) { Swipe(e, true); if (owner.touch.Counts(e)) owner.ShowFinger(-1); owner.touch.Up(e); }
             // With "Show what a swap does" on, the swap waits for the finger to lift; without it, it goes as soon as the drag is
             // long enough. A held swap lets go only when the finger comes well back, so it does not flicker at the edge.
             void Swipe(PointerEventData e, bool lift)
@@ -166,8 +179,8 @@ namespace Heroes.Presentation
                 if (owner.Paused) { if (aiming) { done = true; owner.AimEnd(); } return; }
                 var total = e.position - e.pressPosition; bool far = total.magnitude >= owner.DragPx * (aiming ? 0.7f : 1f);
                 if (!far && !aiming) return;
-                if (!lift && owner.HoldOn) { aiming = true; owner.AimSwap(index, far ? owner.DragCell(index, total) : -1); return; }
-                done = true; if (far) owner.CellDragged(index, total); owner.AimEnd();
+                if (!lift && owner.HoldOn) { aiming = true; owner.ShowFinger(-1); owner.AimSwap(index, far ? owner.DragCell(index, total) : -1); return; }
+                done = true; if (far) owner.CellDragged(index, total); owner.ShowFinger(-1); owner.AimEnd();
             }
         }
 
