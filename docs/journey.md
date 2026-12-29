@@ -93,6 +93,10 @@ Bots say how often and how long, never whether it is fun.
   it brings. The next fight's lesson is told there only when no hero came. No strip after a loss or the last fight.
 - **Team page in the journey.** Only won heroes can be picked. The rest stand greyed with where they join, so the player has a
   collection to fill. "Pick one of two" counts the won ones. "Thorne takes Moss's place." stands on the newcomer's own tab.
+- **Heroes.** A button on the journey page and in Free play opens every hero on one page: a row per colour, a column per rarity. Won heroes stand in
+  full. The others are greyed and say how they join ("Win fight 8 of chapter 1", "Choice after fight 5 of chapter 1", "28 stars, you have 14"), in the same
+  words as the team page. The next ones to come are in gold. A tap opens one hero, won or not: painting, ability, gem, health, attack and charge.
+  Arrows or a swipe turn to the next. A won hero can go into the Free play team from there. Only a plain count, no reward for a full page.
 - **Free play.** The same greyed heroes. A boss beaten in the journey but not here says "Won in the journey in 14 moves"; the two records stay apart. A boss not beaten yet stays on the page, darkened, and names the fight to win.
 
 Player words are plain, with no em dashes. All of it reads at 1080 by 2400 and on the two other phone shapes the tests use.

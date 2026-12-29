@@ -21,6 +21,8 @@ namespace Heroes.Presentation
 
         public abstract void Build(RectTransform frame);
         protected virtual void OnShow() { }
+        /// <summary>The screen was open and has closed: let go of pictures here.</summary>
+        protected virtual void OnHide() { }
 
         /// <summary>Opens the screen. A screen that was closed comes in with the entrance (fade, rise, grow); one already open only redraws.</summary>
         public void Show()
@@ -44,7 +46,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Closes at once (AnyMenuOpen and the pause button read activeSelf right after).</summary>
-        public void Hide() { if (Root != null) Root.gameObject.SetActive(false); }
+        public void Hide() { if (!Visible) return; Root.gameObject.SetActive(false); OnHide(); }
 
         /// <summary>Make the dim root and the panel. tall: a fixed-height panel that holds a scroll area; otherwise the panel grows to fit.</summary>
         protected RectTransform MakeModal(RectTransform frame, string name, string title, bool tall)

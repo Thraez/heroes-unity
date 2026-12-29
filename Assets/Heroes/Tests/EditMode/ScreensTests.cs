@@ -106,6 +106,7 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(BackTo.CloseBossInfo, BackButton.Next(BackFrom.BossInfo, false, true));
             Assert.AreEqual(BackTo.CloseDiscoveries, BackButton.Next(BackFrom.Discoveries, false, false), "the Discoveries page closes back to boss select");
             Assert.AreEqual(BackTo.CloseDiscoveries, BackButton.Next(BackFrom.Discoveries, false, true));
+            foreach (var mid in new[] { false, true }) { Assert.AreEqual(BackTo.CloseHeroes, BackButton.Next(BackFrom.Heroes, false, mid, true)); Assert.AreEqual(BackTo.CloseHero, BackButton.Next(BackFrom.Hero, false, mid, true)); }
             Assert.AreEqual(BackTo.TeamPick, BackButton.Next(BackFrom.Results, false, false));
             Assert.AreEqual(BackTo.BossSelect, BackButton.Next(BackFrom.TeamPick, false, false));
             Assert.AreEqual(BackTo.Fight, BackButton.Next(BackFrom.TeamPick, false, true));

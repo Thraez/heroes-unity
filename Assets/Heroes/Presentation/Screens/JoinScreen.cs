@@ -39,9 +39,7 @@ namespace Heroes.Presentation
             // the picture is cut off at the waist, so its foot goes into the dark of the page
             foot = UiKit.Rect(Root, "Foot"); UiKit.Stretch(foot); var dark = UiKit.Img(foot, "Dark", k.pageBase).rectTransform; dark.anchorMin = Vector2.zero; dark.anchorMax = Vector2.one; dark.offsetMin = Vector2.zero; dark.offsetMax = new Vector2(0, -c.joinFigureFoot.x);
             var fade = UiKit.Img(foot, "Fade", k.pageBase, UiKit.FadeDown()); fade.type = Image.Type.Simple; var fr = fade.rectTransform; fr.anchorMin = new Vector2(0, 1); fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0.5f, 0.5f); fr.sizeDelta = new Vector2(0, c.joinFigureFoot.y); fr.anchoredPosition = new Vector2(0, -c.joinFigureFoot.x + c.joinFigureFoot.y * 0.5f); fr.localScale = new Vector3(1, -1, 1);
-            splashBox = UiKit.Rect(Root, "Splash"); splashBox.anchorMin = new Vector2(0, 1); splashBox.anchorMax = Vector2.one; splashBox.pivot = new Vector2(0.5f, 1); splashBox.sizeDelta = new Vector2(0, c.joinSplash); splashBox.gameObject.AddComponent<RectMask2D>(); splashBox.gameObject.AddComponent<CanvasGroup>();
-            splash = UiKit.CoverImage(splashBox, "Cover", null, Color.white);
-            shade = UiKit.Img(Root, "Shade", k.pageBase, UiKit.FadeDown()); shade.type = Image.Type.Simple; var sr = shade.rectTransform; sr.anchorMin = new Vector2(0, 1); sr.anchorMax = Vector2.one; sr.pivot = new Vector2(0.5f, 0.5f); sr.sizeDelta = new Vector2(0, c.joinFade); sr.anchoredPosition = new Vector2(0, -c.joinSplash + c.joinFade * 0.5f); sr.localScale = new Vector3(1, -1, 1);   // solid at the bottom
+            splash = HeroSplash.Build(Root, c.joinSplash, c.joinFade, out shade, out splashBox);
             sparks = new Image[c.joinSparks]; for (int i = 0; i < sparks.Length; i++) { sparks[i] = UiKit.Img(Root, "Spark", Color.white, FxTex.Get(FxShape.Glow)); sparks[i].type = Image.Type.Simple; At(sparks[i].rectTransform, c.joinFigure, Vector2.zero); }
 
             words = UiKit.VBox(Root, "Words", 18, 0, TextAnchor.LowerCenter); words.anchorMin = Vector2.zero; words.anchorMax = new Vector2(1, 0); words.pivot = new Vector2(0.5f, 0); words.offsetMin = new Vector2(c.joinSide, 0); words.offsetMax = new Vector2(-c.joinSide, 0); words.anchoredPosition = new Vector2(0, c.joinWordsY); UiKit.FitHeight(words); wordsGroup = words.gameObject.AddComponent<CanvasGroup>();
@@ -66,18 +64,16 @@ namespace Heroes.Presentation
         public void Present(string slug, Action then)
         {
             this.slug = slug; this.then = then; var k = K; if (!Ownership.Find(slug, out colour, out int pick)) return;
-            var h = Data.Heroes[colour][pick]; var e = UiParts.Element(colour); var art = HeroArtLibrary.HeroArt(h.Name); var step = app.Journey.starSteps.Find(s => s.hero == slug);
+            var h = Data.Heroes[colour][pick]; var art = HeroArtLibrary.HeroArt(h.Name); var step = app.Journey.starSteps.Find(s => s.hero == slug);
             kicker.text = step != null ? step.stars + " STARS: A HERO JOINS" : "A HERO JOINS"; name.text = h.Name;
-            UiKit.Clear(pills); UiParts.Pill(pills, Data.Rar[h.R].Name, k.rarities[Mathf.Clamp(h.R, 0, k.rarities.Length - 1)]); UiParts.ElementPill(pills, colour, Data.Cols[colour].Name);
-            ability.text = "<b>" + UiKit.Tint(h.Sp.Name + ".", e) + "</b> " + MenuText.Ability(h);
+            UiKit.Clear(pills); UiParts.Pill(pills, Data.Rar[h.R].Name, HeroWords.Rarity(h.R)); UiParts.ElementPill(pills, colour, Data.Cols[colour].Name);
+            ability.text = HeroWords.Ability(h, colour);
             // a hero the player chose sits in the team already: one button, no "Later"
             seated = app.Progress.Team[colour] == pick; later.SetActive(!seated); add.text = !seated ? "Add to team" : app.OnToTeam && app.Progress.Unmet.Count <= 1 ? "Pick your team" : "Continue";
             var now = Data.Heroes[colour][app.Progress.Team[colour]]; note.text = seated ? app.Seated ?? "" : "Takes the place of " + now.Name.Split(' ')[0] + ". You can change that on the team page."; note.gameObject.SetActive(note.text.Length > 0);
             Drop(); var p = Resources.Load<Sprite>(HeroPoseArt.PathOf(slug, HeroPose.Cheer)); if (p == null) p = own = HeroPoseArt.Load(HeroPoseArt.PathOf(slug, HeroPose.Cheer), out _);
             if (p == null && art != null) p = art.figure; cheer.sprite = p;
-            var im = splash.GetChild(0).GetComponent<Image>(); im.sprite = art != null ? (art.splash != null ? art.splash : art.figure) : null; im.enabled = im.sprite != null;
-            if (im.sprite != null) im.GetComponent<AspectRatioFitter>().aspectRatio = im.sprite.rect.width / im.sprite.rect.height;
-            im.rectTransform.anchorMin = im.rectTransform.anchorMax = im.rectTransform.pivot = new Vector2(0.5f, 1);   // a tall picture keeps its top, where the face is
+            HeroSplash.Set(splash, h.Name);
         }
 
         // The sprite made here for a pose that was not imported as one. The picture under it is the fight's too, so it stays.

@@ -261,11 +261,13 @@ namespace Heroes.Presentation
 
         // The heroes of a colour with the numbers the next fight gives them: level, rank and Swap credit change them. The
         // rules do the sum, in a game that is never played.
-        List<HeroDef> HeroesOf(int c)
+        List<HeroDef> HeroesOf(int c) => HeroesOf(Store, c, app.ChapterPickFor != null);
+        /// <summary>The same for the Heroes page. plain: the heroes as they are in the data, which is how the journey plays them.</summary>
+        internal static List<HeroDef> HeroesOf(SettingsStore Store, int c, bool plain)
         {
             var l = new List<HeroDef>(); int n = Data.Offered(c);
             for (int i = 0; i < n; i++) l.Add(Data.Heroes[c][i]);
-            if (app.ChapterPickFor != null) return l;   // the chapter plays every hero as it is in the data
+            if (plain) return l;   // the chapter plays every hero as it is in the data
             var lab = AbilityChoices.KitLab(Store); for (int i = 0; i < n; i++) l[i] = KitTrials.Of(l[i], lab);
             int level = Store.GetInt(HeroesSettings.Level), rank = Store.GetInt(HeroesSettings.Rank); bool credit = Store.GetBool("swapcredit");
             var picks = AbilityChoices.Picks(Store);   // the Lab's ability switch, read the way the fight reads it
@@ -312,8 +314,7 @@ namespace Heroes.Presentation
             UiParts.Text(body, labPick ? MenuText.Ability(h, null, null) : MenuText.Ability(h), k.bodyFont, k.ink);
             if (app.SwitchOn("heropieces")) { var p = app.ChapterPickFor != null ? Data.PiecePowerOf(h.Name) : AbilityChoices.PieceOf(h.Name, Store); if (p != null)
                 {
-                    var gem = UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft); UiParts.PieceMark(gem, h.Name, p.Key, k.heroStar * 1.4f, c);
-                    var line = UiParts.Text(gem, UiKit.Tint("Gem, " + p.Name + ":", e) + " " + p.Text, k.smallFont, k.ink2); UiKit.Le(line.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0);
+                    HeroWords.Gem(UiParts.RowBox(body, "PiecePower", 10, TextAnchor.UpperLeft), h.Name, p, c, k.heroStar * 1.4f, k.smallFont);
                 } }
             if (app.SwitchOn("wants") && !string.IsNullOrEmpty(h.Want) && Data.Wants.TryGetValue(h.Want, out var w)) UiParts.Text(body, "Wants: " + w.Short, k.smallFont, k.gold);
             if (app.SwitchOn("bonds")) UiParts.Text(body, "Bond: " + Data.PartnerOf(c, i).Name, k.smallFont, k.gold);

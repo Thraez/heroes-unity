@@ -80,6 +80,18 @@ namespace Heroes.Presentation
         [Tooltip("Tint of the heroes not picked, once one is.")] public Color choiceDim = new Color(0.45f, 0.45f, 0.5f, 1);
         [Tooltip("Least height of the box about the picked hero, so the cards do not jump.")] public float choiceAbout = 350;
 
+        [Header("The Heroes page and the page of one hero (Screens/HeroesScreen.cs)")]
+        [Tooltip("Height of a hero's card, and of the words at its foot.")] public float heroesCard = 362;
+        public float heroesWords = 148;
+        public float heroesGap = 14;
+        public float heroesGem = 40;
+        [Tooltip("Tint of the picture of a hero not won yet.")] public Color heroesNotWon = new Color(0.36f, 0.37f, 0.44f, 1);
+        [Tooltip("Foot of the words over the bottom edge, and the sizes of the name and the text.")] public float heroWordsY = 310;
+        public float heroNameFont = 84;
+        public float heroTextFont = 34;
+        [Tooltip("Seconds a turn to the next hero takes, and how far the picture comes in from the side. Reduced motion: at once.")] public Vector2 heroTurn = new Vector2(0.22f, 140);
+        [Range(0, 1), Tooltip("Share of the screen's width a swipe has to cover.")] public float heroSwipe = 0.12f;
+
         [Header("The strip on the results of a won fight (Screens/ResultsScreen.cs)")]
         [Tooltip("Size of the won fight, of the next one, and of the hero it brings.")] public Vector3 stripFace = new Vector3(92, 116, 80);
         [Tooltip("Size of the check on the won fight.")] public float stripCheck = 44;

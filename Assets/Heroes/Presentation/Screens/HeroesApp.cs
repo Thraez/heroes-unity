@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         public IFightHost Host { get; set; }
         public RectTransform Frame { get; private set; }
 
-        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage; JoinScreen joinPage; ChoiceScreen choicePage;
+        BossSelectScreen bossSel; TeamPickScreen teamPick; SettingsPanel settings; LabPanel labPanel; PauseScreen pause; BossInfoModal info; ResultsScreen results; DiscoveriesScreen discoveries; ChapterScreen chapterPage; JoinScreen joinPage; ChoiceScreen choicePage; HeroesScreen heroesPage; HeroScreen heroPage;
         MenuScreen[] all;
         DiscoveryRibbon ribbon;
         GameObject pauseBtn, bossZone;
@@ -69,9 +69,9 @@ namespace Heroes.Presentation
 
             bossSel = new BossSelectScreen(this); teamPick = new TeamPickScreen(this); settings = new SettingsPanel(this); labPanel = new LabPanel(this);
             pause = new PauseScreen(this); info = new BossInfoModal(this); results = new ResultsScreen(this); discoveries = new DiscoveriesScreen(this);
-            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this); joinPage = new JoinScreen(this); choicePage = new ChoiceScreen(this);
+            if (Progress == null) Progress = new ChapterProgress(); chapterPage = new ChapterScreen(this); joinPage = new JoinScreen(this); choicePage = new ChoiceScreen(this); heroesPage = new HeroesScreen(this); heroPage = new HeroScreen(this);
             if (JourneyStart.Runs) JourneyStart.Run(Store);   // before anything marks this device as played
-            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage };
+            all = new MenuScreen[] { bossSel, teamPick, pause, results, settings, labPanel, info, discoveries, chapterPage, joinPage, choicePage, heroesPage, heroPage };
             BuildHud();
             foreach (var s in all) s.Build(Frame);
             ribbon = new DiscoveryRibbon(Frame); Discoveries.Found += ribbon.Enqueue;
@@ -204,6 +204,8 @@ namespace Heroes.Presentation
         bool OwnsFree(int c, int i) => AllOpen || Progress.Owned.Has(c, i);
         /// <summary>Whether the team screen lets this hero be picked: won ones only in the journey, and in Free play unless everything is open.</summary>
         public bool Owns(int c, int i) => chapterPick >= 0 ? Progress.Owned.Has(c, i) : OwnsFree(c, i);
+        /// <summary>Whether the player has this hero, wherever they look: won in the journey, or everything is open.</summary>
+        public bool HasHero(int c, int i) => OwnsFree(c, i);
         /// <summary>Whether Free play offers this boss: beaten in the journey, or everything is open.</summary>
         public bool BossOpen(int boss) => AllOpen || Progress.Beaten(boss);
 
@@ -302,7 +304,7 @@ namespace Heroes.Presentation
             MenuScreen top = null;
             foreach (var s in all) if (s.Visible && (top == null || s.Root.GetSiblingIndex() > top.Root.GetSiblingIndex())) top = s;
             var from = top == null ? BackFrom.Fight : top == bossSel ? BackFrom.BossSelect : top == teamPick ? BackFrom.TeamPick : top == pause ? BackFrom.Pause
-                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : top == joinPage ? BackFrom.Join : top == choicePage ? BackFrom.Choice : BackFrom.BossInfo;
+                : top == results ? BackFrom.Results : top == settings ? BackFrom.Settings : top == labPanel ? BackFrom.Lab : top == discoveries ? BackFrom.Discoveries : top == chapterPage ? BackFrom.Chapter : top == joinPage ? BackFrom.Join : top == choicePage ? BackFrom.Choice : top == heroesPage ? BackFrom.Heroes : top == heroPage ? BackFrom.Hero : BackFrom.BossInfo;
             if (top != null) Heroes.Presentation.Audio.HeroesAudio.UiBack();
             switch (BackButton.Next(from, top != null && top.SheetOpen, MidFight, ChapterOn))
             {
@@ -311,6 +313,8 @@ namespace Heroes.Presentation
                 case BackTo.CloseLab: CloseLab(); break;
                 case BackTo.CloseBossInfo: CloseBossInfo(); break;
                 case BackTo.CloseDiscoveries: CloseDiscoveries(); break;
+                case BackTo.CloseHeroes: CloseHeroes(); break;
+                case BackTo.CloseHero: CloseHero(); break;
                 case BackTo.Fight: BackToFight(); break;
                 case BackTo.Later: joinPage.Later(); break;
                 case BackTo.Stay: break;
@@ -332,6 +336,15 @@ namespace Heroes.Presentation
         /// <summary>The Discoveries page, from the link on boss select (shown only while the setting is on).</summary>
         public void OpenDiscoveries() { if (Discoveries.On) discoveries.Show(); }
         public void CloseDiscoveries() { discoveries.Hide(); }
+        /// <summary>The page of all heroes, over the journey page or Free play.</summary>
+        public void OpenHeroes() { PlayLog.Note("heroes"); heroesPage.Show(); }
+        public void CloseHeroes() { heroesPage.Hide(); }
+        /// <summary>One hero of that page.</summary>
+        public void OpenHero(int c, int i) { heroPage.Pick(c, i); heroPage.Show(); }
+        public void CloseHero() { heroPage.Hide(); }
+        /// <summary>The two pages, for tests.</summary>
+        public HeroesScreen HeroesPage => heroesPage;
+        public HeroScreen HeroPage => heroPage;
         /// <summary>The page and the ribbon, for tests.</summary>
         public DiscoveriesScreen DiscoveriesPage => discoveries;
         public DiscoveryRibbon Ribbon => ribbon;

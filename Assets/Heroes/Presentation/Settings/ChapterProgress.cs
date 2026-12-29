@@ -123,8 +123,10 @@ namespace Heroes.Presentation
         public Owned Owned => owned ?? (owned = Ownership.Of(Journey, i => Of(i).Stars, id => choices.TryGetValue(id, out var s) ? s : null));
         /// <summary>What a fight not won yet will bring.</summary>
         public Bringing Brings(int i) => Ownership.Brings(Journey, i, n => Of(n).Stars, Owned);
-        /// <summary>Where a hero the player does not have can be won: "Joins after fight 8". Empty when nowhere.</summary>
+        /// <summary>How a hero the player does not have joins: "Win fight 8 of chapter 1", "28 stars, you have 14". Empty when nowhere.</summary>
         public string WhereJoins(string slug) => Ownership.Where(Journey, slug, n => Of(n).Stars, Owned);
+        /// <summary>The heroes the next fights bring first: one, or the few of a choice. With none left on the path, the next one stars bring. Empty: all are won.</summary>
+        public string[] NextToJoin { get { for (int i = 0; i < Journey.Count; i++) { var b = Brings(i); if (b.Heroes.Length > 0) return b.Heroes; } return NextStep != null ? new[] { NextStep.hero } : new string[0]; } }
         /// <summary>The next hero that stars bring, or null.</summary>
         public StarStep NextStep => Ownership.NextStep(Journey, Stars, Owned);
         /// <summary>Stores the choice that waits. False when none does or this hero is not part of it.</summary>

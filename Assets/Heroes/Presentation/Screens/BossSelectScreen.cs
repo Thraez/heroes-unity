@@ -33,6 +33,7 @@ namespace Heroes.Presentation
             var row = UiParts.RowBox(Card, "SettingsRow");
             // back to the journey, there only while the setting "chapter" is on; the Lab is a row in Settings
             chapterButton = UiParts.Button(row, "Journey", UiStyle.Secondary, () => app.OpenChapter()); chapterButton.rt.name = "ChapterButton";
+            UiParts.Button(row, "Heroes", UiStyle.Secondary, () => app.OpenHeroes()).rt.name = "FreeHeroes";
             UiParts.Button(row, "Settings", UiStyle.Secondary, () => app.OpenSettings(), UiIcon.Gear);
             // a quiet link under the two buttons, there only while the setting "Discoveries" is on (no count, no badge)
             discoveriesLink = UiParts.Button(Card, "Discoveries", UiStyle.Quiet, () => app.OpenDiscoveries()); discoveriesLink.rt.name = "DiscoveriesLink";

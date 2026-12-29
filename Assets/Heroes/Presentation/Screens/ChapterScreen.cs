@@ -65,6 +65,7 @@ namespace Heroes.Presentation
             easierNote = UiParts.Text(box, "", k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
 
             var foot = UiParts.RowBox(Card, "Foot");
+            UiParts.Button(foot, "Heroes", UiStyle.Secondary, () => app.OpenHeroes(), null, true).rt.name = "ChapterHeroes";
             UiParts.Button(foot, "Free play", UiStyle.Secondary, () => app.OpenBossSelect(), null, true).rt.name = "ChapterBack";
             UiParts.Button(foot, "Practice", UiStyle.Secondary, () => app.ReplayTutorial(), null, true).rt.name = "ChapterPractice";
             MakeQuitSheet();
