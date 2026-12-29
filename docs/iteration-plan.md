@@ -463,8 +463,8 @@ Swap, match, fall, land: nearly every second of the game. Filmed at 60 pictures 
 - Fast effects shorten the wait. Reduced motion has no push, and the resting gem does not give.
 - A gem sliding right or down is no longer cut off by the tile it leaves.
 - Numbers are in `BoardFxTuning`: "The gem under the finger", "The swapped gem arrives" and "Falls have weight".
-- **Tried and dropped:** a gem that goes along with the finger. A swipe swaps as soon as the drag starts, so it was never seen. The 0.45 of a cell in
-  `HeroesFeel.dragCells` has no effect, because `HeroesGame.DragPx` multiplies it by the canvas's world scale (about 0.005). Making it work would make every swap start later, so it was left alone.
+- **Tried and dropped:** a gem that goes along with the finger. A swipe swaps as soon as the drag starts, so it was never seen. The setting
+  for a longer swipe (`HeroesFeel.dragCells`) never had any effect and is gone; swipes feel as before.
 
 **Drop a part if** the wait before the burst feels like lag on a phone (`arrive` to 0), or the one-by-one drop reads as slow (`stagger` to 0).
 

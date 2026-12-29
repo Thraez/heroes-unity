@@ -141,9 +141,8 @@ namespace Heroes.Presentation
             selected = i;
         }
 
-        /// <summary>Swipe length in screen px: 0.45 of a cell, measured on screen so it holds at any resolution.</summary>
-        float DragPx => (feel != null ? feel.dragCells : 0.45f) * CellPitch   // swipe: share of a cell pitch (HTML 2362)
-             * (play != null ? Mathf.Abs(play.lossyScale.x) : 1f);
+        /// <summary>How far a finger drags before the swap goes, screen px: a drag of a pixel is enough, so a swipe swaps at once.</summary>
+        const float SwipePx = 0.45f;
 
         /// <summary>The finger is on gem i (-1: on none). The gem lifts at once when it can move now.</summary>
         void ShowFinger(int i)
@@ -177,7 +176,7 @@ namespace Heroes.Presentation
             {
                 if (done || !owner.touch.Counts(e)) return;
                 if (owner.Paused) { if (aiming) { done = true; owner.AimEnd(); } return; }
-                var total = e.position - e.pressPosition; bool far = total.magnitude >= owner.DragPx * (aiming ? 0.7f : 1f);
+                var total = e.position - e.pressPosition; bool far = total.magnitude >= SwipePx * (aiming ? 0.7f : 1f);
                 if (!far && !aiming) return;
                 if (!lift && owner.HoldOn) { aiming = true; owner.ShowFinger(-1); owner.AimSwap(index, far ? owner.DragCell(index, total) : -1); return; }
                 done = true; if (far) owner.CellDragged(index, total); owner.ShowFinger(-1); owner.AimEnd();
