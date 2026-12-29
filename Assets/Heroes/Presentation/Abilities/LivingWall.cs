@@ -116,14 +116,14 @@ namespace Heroes.Presentation.Abilities
         {
             var g = fx.G; if (g == null || g.team == null || fx.game == null || !FxArt.Usable(Still)) return;
             Ramp live = null; foreach (var r in g.ramps) if (r.Kind == "wall") live = r;
-            Vine(fx, live, dt);
+            Vine(fx, live, dt); double slam = 0; foreach (var h in g.team) if (h != null && h.Sp != null && h.Sp.Kind == "gate") slam = h.Sp.Pow;   // what one gem of a Gate Slam gives
             for (int s = 0; s < 5 && s < g.team.Length; s++)
             {
                 double val = 0; if (g.team[s].Hp > 0) foreach (var src in g.team[s].ShSrc) if (src.Key == "wall" || src.Key == "gate") val += src.Val;
                 var w = walls[s]; if (w == null) { if (val <= 0) continue; w = walls[s] = new Wall(); }
                 if (val > w.val + 0.01 && HeroesFx.Now >= w.due)
                 {
-                    double per = live != null && live.Per > 0 ? live.Per : w.unit > 0 ? w.unit : 12;
+                    double per = live != null && live.Per > 0 ? live.Per : slam > 0 ? slam : w.unit > 0 ? w.unit : 12;
                     w.unit = System.Math.Max(per, val / 3); w.val = val; Show(fx, s, w, false);
                 }
                 else if (val < w.val - 0.01 && HeroesFx.Now >= fx.shown.heroHold[s]) { w.val = val; Show(fx, s, w, true); }

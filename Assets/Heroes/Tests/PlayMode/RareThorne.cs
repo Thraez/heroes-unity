@@ -98,7 +98,7 @@ namespace Heroes.Tests.PlayMode
             Assert.IsNull(GameObject.Find("gate rift"), "the open gate stayed on the board"); Assert.Greater(g.team[col].ShSrc.Where(x => x.Key == "gate").Sum(x => x.Val), 0); Assert.AreEqual(3, BarkPlates.Standing(col));
         }
         [UnityTest, Timeout(600000)] public IEnumerator GateFull() { yield return Gate("rare-thorne-gate", false, false, 13, 3, true); }
-        [UnityTest, Timeout(600000)] public IEnumerator GateFast() { yield return Gate("rare-thorne-gate-fast", true, false, 13, 3); }
+        [UnityTest, Timeout(600000)] public IEnumerator GateFast() { yield return Gate("rare-thorne-gate-fast", true, false, 10, 0); }
         [UnityTest, Timeout(600000)] public IEnumerator GateCalm() { yield return Gate("rare-thorne-gate-calm", true, true, 10, 0); }
         [UnityTest, Timeout(600000)] public IEnumerator GateFirst() { yield return Gate("rare-thorne-gate-first", true, false, -1, Slot); }
 

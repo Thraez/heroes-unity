@@ -58,13 +58,13 @@ Sola's old Rush is a six second scramble, the opposite of planning; it stays in 
 
 - **Gate Slam** (`gate`, 29 December): hits for 6 and breaks the column his own gem stands in. The standing hero above that column gets 15
   shield for each gem, on top of what is left of his last slam. Blasts and prisms in the column go off, ice and locks break, shells stay and
-  do not count, as with Fathom Drop. His own gem breaks too and comes back at the next rest. While his gem is off the board, which
-  includes his first cast, it is the column under his card.
+  do not count, as with Fathom Drop. His own gem breaks too and comes back at the next rest. While his gem is off the board, it is
+  the column under his card. That is also his first cast in a fight without `hpstart`; the journey and Free play have it on, so his gem is there.
   Why: while his bar fills you decide where his gem stands and what to stack there, a blast or a hurt hero above. His piece Bark
   protects the hero above the same column, so both parts of him are about one thing. The owner on Living Wall: "i dont think i like living wall". It paid
   for matches you would have made anyway. Living Wall and Bark Ward stay in the Lab.
   Bots, 400 fights each, same seeds: Gate Slam 96.0% won in 28.4 moves, Living Wall 94.8% and 28.6, Moss in his place 95.8% and 22.6. A slam
-  breaks 4.9 gems and gives 73 shield on average.
+  breaks 4.9 gems and gives 73 shield on average. With `hpstart` on, as in the game: 19.5 moves, 20.8 and 15.9, nobody under 99%.
 - **High Tide** (`hightide`): hits for 5, heals the team 20%, and the bottom row moves to the top. Everything else drops one
   row, matches it makes resolve as links. Frozen gems, shells and locked columns stay where they are, and so does the rest of
   that column. Specials and hero pieces move with their gem and do not go off by moving. Never raises the fallen.
