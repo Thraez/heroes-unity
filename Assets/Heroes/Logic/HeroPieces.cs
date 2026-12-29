@@ -380,7 +380,7 @@ namespace Heroes.Logic
             {
                 var h = g.team[s]; int at = -1;
                 for (int r = g.GR - 1; r >= 0 && at < 0; r--) for (int c = 0; c < Gemc && at < 0; c++) { int b = r * Gemc + c; if (g.gems[b] == h.C && !g.prime[b] && !Shelled(g, b) && HeroAt(g, b) < 0) at = b; }
-                var e = PowerEvent(g, j, s, "fang"); if (at >= 0) { e.Add("to", at); AddPop(g, new Pop { At = at, Kind = 7, K = h.C, Cells = new List<int> { at } }); }
+                var e = PowerEvent(g, j, s, "fang"); if (at >= 0) { e.Add("to", at); AddPop(g, new Pop { At = at, Kind = 7, K = h.C, Cells = new List<int> { at }, Fang = true }); }
                 Ev(g, e); HitBoss(g, h.Atk * g.atkMul * FangBite, h.C, false, s); if (g.over) return;
             }
         }

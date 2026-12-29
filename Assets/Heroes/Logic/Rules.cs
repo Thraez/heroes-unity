@@ -1719,7 +1719,7 @@ namespace Heroes.Logic
                 foreach (var (pop, took) in popped)
                 {
                     var shown = took.Where(i => !P[i]).ToList();
-                    Ev(g, E("blast").Add("at", pop.At).Add("kind", pop.Kind).Add("k", pop.K).Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()));
+                    var pe = E("blast").Add("at", pop.At).Add("kind", pop.Kind).Add("k", pop.K).Add("cells", shown).Add("ks", shown.Select(i => G[i]).ToList()); if (pop.Fang) pe.Add("fang", true); Ev(g, pe);
                 }
             if (blast != null)
             {

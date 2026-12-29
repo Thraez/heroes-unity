@@ -423,6 +423,14 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(8 * g.team[1].Atk, Cast(g, 1).Single(e => e.T == "bosshit" && e.Bool("big")).Num("d"), 1);
         }
 
+        // Bug hunt 5: the bite names its own blast, so the eel never takes over the break of another ability on the same gem.
+        [Test]
+        public void TheBlastOfTheBiteSaysItIsHers()
+        {
+            var g = Tamsin(true); Set(g, Still); g.ev.Clear(); g.res = new Res { T = 0, Chain = 0, Pops = new List<Pop> { new Pop { At = 7, Kind = 7, K = 4, Cells = new List<int> { 20 }, Plain = true }, new Pop { At = 20, Kind = 7, K = 1, Cells = new List<int> { 20 }, Fang = true } } };
+            var b = Settle(g).Where(e => e.T == "blast").Take(2).ToList(); Assert.IsFalse(b[0].Bool("fang")); CollectionAssert.AreEqual(new[] { 20 }, b[0].Ints("cells")); Assert.IsTrue(b[1].Bool("fang")); Assert.IsEmpty(b[1].Ints("cells"), "the other one had it first");
+        }
+
         [Test]
         public void FangBitesAndBreaksTheLowestTideGem()
         {
