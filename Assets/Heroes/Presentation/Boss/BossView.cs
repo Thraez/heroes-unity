@@ -245,6 +245,8 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Plays the attack and returns seconds until it lands on the cards.</summary>
+        /// <summary>The heroes a whole-team attack hits, one bit each. Lab 'lure': only those over a burning column.</summary>
+        public int AtkCols = 31;
         public abstract float Attack(string kind, int target, bool sweep, bool mega);
 
         /// <summary>Per frame: the planned attack (<paramref name="locked"/> when it fires after the next move).</summary>

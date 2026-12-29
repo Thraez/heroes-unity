@@ -339,6 +339,7 @@ namespace Heroes.Presentation
             int marks = Rules.MarksLeft(g); bool roots = Rules.RootsOn(g.lab, b.D);
             if (Rules.SpreadOn(g.lab, b.D)) { if (b.Kind == "mega" || Rules.EmberCount(g) > 0) Add((b.D.Mega.Name ?? "Mega") + ": " + (int)JsMath.Round(Rules.EmberShare(g) * 100) + "%", 0, false, "mega"); }   // Lab 'spread': the live share
             else if (marks > 0) Add("Clear " + marks + (roots ? marks == 1 ? " root" : " roots" : marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
+            else if (Rules.SwarmOut(g)) { int away = Rules.Steps(b.Swarm, b.Well); Add("Swarm: " + away + (away == 1 ? " step" : " steps") + " from the water", 1, false, "mega"); }   // Lab 'lure'
             else if (Rules.WallUp(g)) { int ice = b.MegaNeed - (int)b.Mdmg; Add("Ice wall: " + ice + (ice == 1 ? " layer left" : " layers left"), 1, false, "frost"); }   // Lab 'icewall'
             else if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             // its anger: a warning for the last five calm moves, then how much harder it hits for it
@@ -617,14 +618,14 @@ namespace Heroes.Presentation
                 if (best >= 0) { key = g.piece[best].K; return PieceTraitOnce(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTraitOnce(key, D); }
             }
-            var now = (D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega);
-            if (plTraits == null || !plTraitsFor.Equals(now)) { plTraitsFor = now; plTraits = BossTraits(now.D, now.Item2, now.Item3, now.Item4, now.Item5, now.Item6); }
+            var now = (D, g.lab.counter, Rules.RootsOn(g.lab, D), Rules.SpreadOn(g.lab, D), Rules.WallOn(g.lab, D), !g.lab.nomega, Rules.LureOn(g.lab, D));
+            if (plTraits == null || !plTraitsFor.Equals(now)) { plTraitsFor = now; plTraits = BossTraits(now.D, now.Item2, now.Item3, now.Item4, now.Item5, now.Item6, now.Item7); }
             var list = plTraits;
             int i = Mathf.FloorToInt(hudClock / Mathf.Max(1f, Tuning<BossPlateTuning>.I.traitCycle)) % list.Count;
             key = list[i].Key; return list[i].Value;
         }
 
-        List<KeyValuePair<string, KeyValuePair<string, string>>> plTraits; (BossDef D, bool, bool, bool, bool, bool) plTraitsFor;
+        List<KeyValuePair<string, KeyValuePair<string, string>>> plTraits; (BossDef D, bool, bool, bool, bool, bool, bool) plTraitsFor;
         (string kind, BossDef D) plPieceFor; KeyValuePair<string, string> plPieceSaid;
         KeyValuePair<string, string> PieceTraitOnce(string kind, BossDef D)
         {
@@ -654,7 +655,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The boss's own traits, each a name and one short line built from its rules data. Public for tests.</summary>
-        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool mega = true)
+        public static List<KeyValuePair<string, KeyValuePair<string, string>>> BossTraits(BossDef D, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool mega = true, bool lure = false)
         {
             var list = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
             void Add(string key, string name, string text) => list.Add(new KeyValuePair<string, KeyValuePair<string, string>>(key, Pair(name, text)));
@@ -676,7 +677,8 @@ namespace Heroes.Presentation
                 }
             if (D.Mega != null && mega)
             {
-                string what = (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
+                string what = lure ? "The swarm follows your swaps. Lead it into the water. Heroes over fire lose " + Pct(Data.FireHit) + "% health" : (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
+                if (lure) { Add("mega", D.Mega.Name ?? "Mega", what); return list; }
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";
                 if (D.Mega.Hush) what += " that silences";
                 Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: a " + what + ". " + (spread ? "Every ember left on the board adds " + Pct(Data.SpreadHit) + "% of every hero's health; put them all out and it fizzles" : wall ? "An ice wall rises with it. Swap across the ice: each link of that chain breaks one of its " + Data.WallLayers + " layers. Each layer left adds damage" : roots ? "Break every rooted gem to stop it. Each root left adds damage" : counter ? "Break the gem on every marked square to stop it. Each one left adds damage" : "Deal " + Pct(D.MegaBreak) + "% of its health while it charges to stop it"));

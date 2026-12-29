@@ -455,6 +455,10 @@ namespace Heroes.Presentation.Bosses
 
         /// <summary>True while hero <paramref name="s"/> stands on the shown bars (the held, pre-hit value, so a hero this
         /// attack drops still counts as hit). With no fight bars (a preview) every slot counts.</summary>
+        /// <summary>A standing hero this attack hits (Lab 'lure' spares the ones over no fire).</summary>
+        bool Struck(int s) => Standing(s) && (AtkCols >> s & 1) == 1;
+        /// <summary>This place in the row, in slots, stands on a hero that is hit, or between two of them.</summary>
+        bool Burns(float slot) => (AtkCols >> Mathf.FloorToInt(slot + 0.01f) & 1) == 1 && (AtkCols >> Mathf.CeilToInt(slot - 0.01f) & 1) == 1;
         bool Standing(int s) => s >= 0 && s < 5 && (fx == null || fx.shown == null || !fx.shown.ready || fx.shown.hp[s] > 0);
 
         /// <summary>An ember scorch rim behind hero <paramref name="s"/>'s figure (HeroesFx.FigureGlow, behind, additive), flickering
@@ -969,7 +973,7 @@ namespace Heroes.Presentation.Bosses
             int dives = Mathf.Max(0, k.wildDives);
             for (int j = 0; j < dives; j++)
             {
-                int card = j % 5, jj = j;
+                int card = j % 5, jj = j; if ((AtkCols >> card & 1) == 0) continue;
                 float arrive = land + 0.045f * card + (j / 5) * 0.02f;
                 S.After(arrive - travel, () =>
                 {
@@ -983,25 +987,25 @@ namespace Heroes.Presentation.Bosses
             }
             // the wall: painted ember-wall pieces rising from the ledge hero by hero; the code columns and the -fx plate
             // crossing the row only without that painting
-            S.After(land, () => Behind(BossSheets.Wildfire(pal.accent)), true);
+            if (AtkCols == 31) S.After(land, () => Behind(BossSheets.Wildfire(pal.accent)), true);
             if (wallArt) RisingWall(land, k);
             else
             {
                 Wall(t0, enter, plate ? k.codeWallUnderPlate : 1f);
                 if (plate) PlateWall(t0, enter, 0.45f, k);
             }
-            Band(t0, enter, k.bandY, k.bandSpread, 26, 0.55f, 50, 76);
+            if (AtkCols == 31) Band(t0, enter, k.bandY, k.bandSpread, 26, 0.55f, 50, 76);
             S.After(land, () =>
             {
                 // the impact frame shows every hero it hits as the silhouette on the dark fill
                 var figs = new List<RectTransform>();
-                for (int s = 0; s < 5; s++) if (Standing(s)) { var f = fx != null ? fx.HeroFigure(s) : null; if (f != null) figs.Add(f.rectTransform); }
+                for (int s = 0; s < 5; s++) if (Struck(s)) { var f = fx != null ? fx.HeroFigure(s) : null; if (f != null) figs.Add(f.rectTransform); }
                 HeroFrame(pal.outline, HeroesFx.Card(2), pal.accent, figs.Count > 0 ? figs.ToArray() : null, 3, true);
                 S.Shake(5, Vector2.right); S.HitStop(4); S.PostPulse(1f);
             }, true);
             for (int s = 0; s < 5; s++)
             {
-                if (!Standing(s)) continue;
+                if (!Struck(s)) continue;
                 int c = s;
                 S.After(land + 0.045f * s, () =>
                 {
@@ -1033,7 +1037,7 @@ namespace Heroes.Presentation.Bosses
             var col = k.emberOrange; col.a = 1; float peak = k.wildMarkAlpha, life = land + 0.15f, t0 = HeroesFx.Now;
             for (int s = 0; s < 5; s++)
             {
-                if (!Standing(s)) continue;
+                if (!Struck(s)) continue;
                 // a thin rim of added light and a fainter, wider one behind it: one flat orange copy at 1.07 was a paper cut-out
                 System.Func<float, float> burn = _ =>
                 {
@@ -1084,7 +1088,7 @@ namespace Heroes.Presentation.Bosses
             float fast = CutsceneDirector.FastMode ? k.flipFast : 1, riseT = Mathf.Max(0.02f, k.wallRiseTime) * 1.4f;
             for (int i = 0; i < n; i++)
             {
-                float slot = n > 1 ? 4f * i / (n - 1) : 2; int near = Mathf.Clamp(Mathf.RoundToInt(slot), 0, 4); bool odd = (i & 1) == 1;
+                float slot = n > 1 ? 4f * i / (n - 1) : 2; int near = Mathf.Clamp(Mathf.RoundToInt(slot), 0, 4); bool odd = (i & 1) == 1; if (AtkCols != 31 && !Burns(Mathf.Abs(slot - near) < 0.3f ? near : slot)) continue;
                 // the flame fills about 85 percent of its square cell
                 float tall = k.wallRise * k.wallBackTall * (odd ? 0.8f : 1f) * Fx.Rand(0.94f, 1.06f), life = Mathf.Max(0.2f, k.wallLife) * fast * (1 - 0.06f * (i % 3));
                 var at = new Vector2(Mathf.Lerp(FightLayout.Col(0), FightLayout.Col(4), slot / 4), HeroesFx.CardFeet(near).y - 10);
@@ -1105,7 +1109,7 @@ namespace Heroes.Presentation.Bosses
             for (int i = 0; i < 9; i++)
             {
                 // pieces 0, 2, 4, 6, 8 sit on the heroes; the odd ones between, a little lower, to break the line
-                float slot = i * 0.5f; int near = Mathf.Clamp(Mathf.RoundToInt(slot), 0, 4);
+                float slot = i * 0.5f; if (!Burns(slot)) continue; int near = Mathf.Clamp(Mathf.RoundToInt(slot), 0, 4);
                 bool between = (i & 1) == 1;
                 float x = FightLayout.Col(0) + slot * (FightLayout.Col(1) - FightLayout.Col(0));
                 float baseY = HeroesFx.CardFeet(near).y - 10;

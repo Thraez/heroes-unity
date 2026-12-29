@@ -81,19 +81,20 @@ namespace Heroes.Presentation
 
             UiKit.Clear(list);
             int sooner = contracts.Contains("sooner") ? 1 : 0;
-            bool wall = Rules.WallOn(lab, d);   // Lab 'icewall'
+            bool wall = Rules.WallOn(lab, d), lure = Rules.LureOn(lab, d);   // Lab 'icewall', 'lure'
+            bool pieces = lab.pieces && !lure;   // the swarm on the board takes the place of its pieces
             // a chapter fight gives the boss a pattern of its own and holds things back, so its written traits would not be true
             bool own = System.Array.IndexOf(Data.Bosses, d) < 0; if (lab.nochill) { d = d.Clone(); d.ChillThaw = 0; }
-            var traits = own ? new List<string>() : MenuText.Traits(d, sooner, lab.counter || wall, Rules.RootsOn(lab, d), lab.pieces);
+            var traits = own ? new List<string>() : MenuText.Traits(d, sooner, lab.counter || wall || lure, Rules.RootsOn(lab, d), pieces);
             if (traits.Count > 0) { UiParts.Section(list, "In short"); foreach (var s in traits) Para(s); }
             UiParts.Section(list, "How it attacks");
-            Chips(MenuText.Attacks(d, lab.pieces));
-            foreach (var s in MenuText.AttackLines(d, lab.pieces, sooner, timed)) Para(s);
-            if (d.Mega != null && !lab.nomega) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall)); }
-            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall)); }
-            var board = MenuText.BoardLines(d, lab.pieces, wall);
+            Chips(MenuText.Attacks(d, pieces));
+            foreach (var s in MenuText.AttackLines(d, pieces, sooner, timed)) Para(s);
+            if (d.Mega != null && !lab.nomega) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall, lure)); }
+            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall, lure)); }
+            var board = MenuText.BoardLines(d, pieces, wall);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
-            var words = MenuText.Words(d, lab.pieces);
+            var words = MenuText.Words(d, pieces);
             if (words.Count > 0) { UiParts.Section(list, "What the words mean"); foreach (var w in words) BoardRow(w); }
             if (lab.heropieces && team != null) { UiParts.Section(list, "Hero pieces"); PieceRows(); }
             MenuSheet.FitList(Card, scroll, fade, k.panelTallHeight - k.infoArtHeight - k.primaryHeight - k.panelGap - k.infoPad - 2 * k.panelArtRim);

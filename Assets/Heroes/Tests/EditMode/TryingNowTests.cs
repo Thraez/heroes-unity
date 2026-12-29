@@ -31,7 +31,7 @@ namespace Heroes.Tests.EditMode
         {
             var l = new Lab(); Assert.IsFalse(l.boardcast || l.specialcombo || l.roots);
             foreach (var k in new[] { "boardcast", "specialcombo", "roots" }) Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == k), k);
-            foreach (var k in new[] { "icewall", "fuselink", "fuseleft", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "leftovers" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            foreach (var k in new[] { "lure", "icewall", "fuselink", "fuseleft", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "leftovers" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
         }
 
         // ---- casts read the board ----
@@ -329,6 +329,55 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(g.dealt, c.dealt, 1e-6); CollectionAssert.AreEqual(g.gems, c.gems); CollectionAssert.AreEqual(Rules.Sparks(g), Rules.Sparks(c));
             Assert.Greater(g.pst.TryGetValue("spread", out var n) ? n : 0, 0, "the fire spread in this fight");
         }
+        // ---- the swarm follows your swaps ----
+
+        [Test]
+        public void TheSwarmFollowsEverySwapAndDrownsInTheWater()
+        {
+            Assert.IsFalse(new Lab().lure, "off by default");
+            Game Charging(string lab, int boss, int seed) { var g = New(lab, boss, seed); Next(g, 2, "strike", 1); Move(g); Assert.AreEqual("mega", g.boss.Kind); g.boss.Timer = 999; g.ev.Clear(); return g; }
+            Assert.AreEqual(-1, Charging("", 3, 3).boss.Swarm, "off"); for (int i = 0; i < 3; i++) Assert.AreEqual(-1, Charging("lure", i, 3).boss.Swarm, "only the Cinder Swarm");
+            // one step toward the middle of the swap, slanting when it is off to both sides, none when the swap is right there
+            Assert.AreEqual(6, Rules.SwarmStep(0, 23, 24)); Assert.AreEqual(5, Rules.SwarmStep(0, 15, 20)); Assert.AreEqual(1, Rules.SwarmStep(0, 3, 4)); Assert.AreEqual(12, Rules.SwarmStep(12, 12, 13)); Assert.AreEqual(12, Rules.SwarmStep(12, 7, 12)); Assert.AreEqual(8, Rules.SwarmStep(12, 3, 4));
+            int moved = 0, stopped = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = Charging("lure,counter,spread,pieces,fusion", 3, seed); var b = g.boss; Assert.IsNull(b.Marks, "no patch as well"); Assert.IsTrue(Rules.SwarmOut(g)); Assert.AreEqual(Data.LureSteps, Rules.Steps(b.Swarm, b.Well)); Assert.IsFalse(Rules.SpreadOn(g.lab, b.D)); Assert.IsTrue(g.piece.All(p => p == null), "no pieces");
+                bool nearer = false; var before = g.boss.Fires;
+                for (int j = 0; j < 25; j++) foreach (int d in new[] { 1, 5 })
+                {
+                    if (j + d >= 25 || (d == 1 && j % 5 == 4)) continue; var c = Heroes.Logic.Bots.GameCopy.Of(g); if (!Rules.SwapGems(c, j, j + d)) continue;
+                    int want = Rules.SwarmStep(b.Swarm, j, j + d); Assert.AreEqual(want, c.boss.Swarm); CollectionAssert.AreEqual(want == b.Swarm ? new int[0] : new[] { b.Swarm }, c.boss.Fires); nearer |= Rules.Steps(want, b.Well) < Data.LureSteps;
+                    for (int i = 0; i < 6000 && c.res != null; i++) Steps(c, 1, new List<GameEvent>()); Assert.AreEqual(want, c.boss.Swarm, "falling gems and blasts do not move it"); moved++;
+                }
+                Assert.IsTrue(nearer, "it can be answered from the board it comes on"); Assert.AreEqual(0, before.Count, "a copy of the fight has fires of its own");
+                // one step from the water, a swap on the water stops it
+                g.boss.Swarm = g.boss.Well == 12 ? 7 : 12; g.boss.Well = g.boss.Swarm == 12 ? 13 : 12;
+                foreach (var (a, c) in new[] { (13, 14), (12, 13), (12, 17) }) if (!g.boss.Broken && Rules.SwarmStep(g.boss.Swarm, a, c) == g.boss.Well && Rules.SwapGems(g, a, c)) { Assert.IsTrue(g.boss.Broken); Assert.IsTrue(g.ev.Any(e => e.T == "megabreak" && e.Bool("lure"))); Assert.IsFalse(Enumerable.Range(0, 5).Any(x => Rules.Burning(g, x)), "every fire is out"); Assert.Greater(g.vuln, 0); stopped++; }
+            }
+            Assert.Greater(moved, 100); Assert.Greater(stopped, 3);
+            // still loose: the heroes over the burning columns are hit, and nobody else
+            var land = Charging("lure", 3, 5); land.boss.Swarm = 6; land.boss.Fires = new List<int> { 13, 18 }; land.boss.Timer = 1; foreach (var h in land.team) { h.Max = h.Hp = 1000; h.Shield = 0; }
+            var ev = Move(land); CollectionAssert.AreEquivalent(new[] { 1, 3 }, ev.Where(e => e.T == "hurt").Select(e => e.Int("slot"))); Assert.IsTrue(ev.Where(e => e.T == "hurt").All(e => System.Math.Abs(e.Num("d") + e.Num("blocked") - 600) < 1)); Assert.AreEqual(-1, land.boss.Swarm);
+        }
+
+        [Test]
+        public void EveryWordAboutTheLooseSwarmNamesTheWaterAndNeverDamage()
+        {
+            var d = Data.Bosses[3]; string trait = HeroesGame.BossTraits(d, true, false, false, false, true, true).First(t => t.Key == "mega").Value.Value, page = MenuText.MegaLine(d, 3, 0, false, true, false, false, false, true);
+            string all = page + trait + MenuText.DazeLine(d, true, false, true) + string.Join(" ", MenuText.Traits(d, 0, true, false, false));
+            foreach (var s in new[] { page, trait }) { StringAssert.Contains("into the water", s); StringAssert.Contains("60%", s); StringAssert.Contains("you swapped", s.Replace("follows your swaps", "you swapped")); }
+            StringAssert.Contains("only the water stops the swarm", all); foreach (var bad in new[] { "while it charges to stop it", "marked square", "damage</b>", "ember" }) StringAssert.DoesNotContain(bad, all.ToLowerInvariant());
+            StringAssert.DoesNotContain("water", MenuText.MegaLine(d, 0, 0, false) + MenuText.DazeLine(d, true)); StringAssert.Contains("into the water", TutorialCoach.HintText("lure"));
+        }
+
+        [Test]
+        public void TheSheetOfTheSwarmHoldsFourLoops()
+        {
+            var f = VFX.FxArt.Flip(LureFx.Sheet); Assert.AreEqual(LureFx.Lip + LureFx.Loop, f.frames); Assert.AreEqual(f.frames, f.cols * f.rows);
+            var t = VFX.FxArt.Tex(LureFx.Sheet); Assert.AreEqual(t.width / f.cols, t.height / f.rows, "square cells"); Assert.IsTrue(Heroes.Presentation.Abilities.FlipLoader.For(new string[0], 0, lure: true).Contains(LureFx.Sheet)); Assert.IsFalse(Heroes.Presentation.Abilities.FlipLoader.For(new string[0], 0).Contains(LureFx.Sheet));
+        }
+
         // ---- ice wall ----
 
         [Test]

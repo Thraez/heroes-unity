@@ -378,3 +378,40 @@ the last move of a level and the first move of the next. The recorded findings s
 **Halda's two eels.** The painted eel never leaves her shoulders, so the one that flies is now its spirit: see-through, water and light. It comes out of the
 lamp in the painted eel's jaw and goes back into it, with a soft light there both times. Her cast and Fang's bite both use it, and the hits land when they
 did. No picture was made or changed.
+
+## Round 6: a rule for the last two bosses (29 December 2026)
+
+The Colossus has roots and the Warden has the ice wall. This round gives the Cinder Swarm and the Veil Tyrant one board rule each, behind a Lab switch
+of its own, off. The Swarm is done. The Tyrant is next.
+
+**The Cinder Swarm, "Lure the swarm" (`lure`).** While Wildfire charges, the swarm leaves the boss and flies over the board, and one square holds water.
+After every swap it flies one step toward the gems you swapped, slanting too, and leaves fire on the square it was over. Lead it into the water and it
+drowns: every fire goes out, the boss is dazed. If it still flies when Wildfire lands, each hero over a column with fire loses 60% of full health.
+It comes down three steps from the water, with four moves to go. Falling gems, blasts and casts never move it, so luck cannot do it for you.
+It takes the place of Boss counter, Spreading embers and the Swarm's own pieces.
+
+| Bot, 300 fights a row | Swarms drowned |
+|---|---|
+| Goes for the water | 70% |
+| Ignores it | 31% |
+| Random swaps | 5% |
+
+**Tried and dropped.** Fire that climbs a row each move: big cascades put it out by themselves, so going for it gained between -3 and +3 points over seven
+settings. A long chain with a link for each fire: longer chains are already the best play, so the boss would change nothing. Blasts that blow fire
+out: blasts go off all the time. Herding two flames together: too few swaps go the right way.
+
+**How it is drawn.** `Presentation/Boss/LureFx.cs`, numbers in `LureTuning`.
+
+- The swarm answers on the same frame as the swap: a spark on the swapped gems, arrows from the swarm to them, a few moths that dart all the way there, and the rest
+  fly one square that way. The square they left catches fire.
+- With a held swap on ("Show what a swap does" or "Landing preview") it leans that way before you let go, and one arrow shows its next square.
+- The ground under the gem it circles glows red, so it is easy to find again. The tag on the boss plate counts the steps to the water, and only the heroes
+  who would burn now wear the red rim.
+- Fire and water are two pictures each, one behind the gem and one in front, so the gem stands in them and keeps its colour.
+- Drowning is a big splash, a wave that puts out the fires as it reaches them, DROWNED! and then the boss breaks.
+- Not drowned: the fire runs up the burning columns and hits only the heroes over them. The others are left alone, in the picture too.
+
+**Card sentence** for a choice between bosses: "The swarm follows your swaps. Lead it into the water."
+
+**Keep it if** you swapped somewhere because of where the swarm would go. **Drop it if** you had to read about it to know that it follows you, or if the
+detour to the water felt like a chore.

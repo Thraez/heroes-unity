@@ -186,11 +186,11 @@ namespace Heroes.Presentation
                         break;
                     }
                 case "megabreak":
-                    if (e.Bool("wall")) break;   // the ice wall: BROKEN and the dazed tag say it
+                    if (e.Bool("wall") || e.Bool("lure")) break;   // the ice wall and the drowned swarm: BROKEN and the dazed tag say it
                     s = e.Bool("counter") && g.boss != null && Rules.RootsOn(g.lab, g.boss.D) ? "The last root is gone! It drops its arm, dazed" : e.Bool("counter") ? "Countered! The boss is dazed" : "Mega broken!"; t = 1.3f; break;
                 case "megafizz": s = e.Bool("embers") ? "No embers left! Wildfire fizzles, the swarm is dazed" : "The mega fizzles"; t = e.Bool("embers") ? 1.3f : 1.1f; break;
                 case "rage": s = "The boss is angry: it hits harder every move"; t = 2f; break;
-                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 || Rules.WallUp(g) ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
+                case "break": s = e.Bool("mega") ? "Break! The mega is cancelled" : Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) ? "Dazed! The mega is held back" : "Dazed! The boss skips its attack"; t = 1.5f; break;
                 case "drainall":
                     {
                         double share = g.boss != null && g.boss.D != null ? g.boss.D.DrainAll : 0;
@@ -689,6 +689,14 @@ namespace Heroes.Presentation
                             who = pct <= 0 ? "Mega: no embers left, it fizzles" : "Mega: takes " + pct + "% of everyone's health. Put out the embers!";
                             break;
                         }
+                        if (Rules.SwarmOut(g))
+                        {
+                            // Lab 'lure': whom the fire on the board would hit now, and the one way to stop it
+                            var burnt = new List<string>(); for (int c = 0; c < N; c++) if (g.team[c].Hp > 0 && Rules.Burning(g, c)) burnt.Add(FirstOf(c));
+                            string all = burnt.Count == 0 ? "no one yet" : burnt.Count >= 4 ? burnt.Count + " heroes" : string.Join(", ", burnt);
+                            who = "Mega: burns " + all + ". Lead the swarm into the water!";
+                            break;
+                        }
                         if (Rules.WallUp(g))
                         {
                             // Lab 'icewall': what the layers left would cost, and the one way to break them
@@ -793,7 +801,7 @@ namespace Heroes.Presentation
             float f = Mathf.Clamp01(bannerT / ht.bannerFade);
             bannerBg.gameObject.SetActive(bannerT > 0 && !MessagesWait);
             // the ice wall crosses the rows the message sits on: the words go over it
-            bool iced = Director != null && Director.Wall != null && Director.Wall.Shown > 0;
+            bool iced = Director != null && (Director.Wall != null && Director.Wall.Shown > 0 || Director.Lure != null && Director.Lure.Shown);
             if (bannerBg.gameObject.activeInHierarchy && bannerOver.overrideSorting != iced) { bannerOver.overrideSorting = iced; if (iced) bannerOver.sortingOrder = (int)FxLayer.BoardFx + 5; }
             var bc = bannerCol; bc.a = ht.bannerAlpha * f; bannerBg.color = bc;
             bannerText.color = new Color(1, 1, 1, f);

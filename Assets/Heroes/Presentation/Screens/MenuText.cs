@@ -235,12 +235,15 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool lure = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
             if (spread)
                 return "Every " + Data.MegaEvery + "th attack. The first attack of every cycle lights <b>" + Number(Data.SpreadSeed) + " embers</b>, and every move the fire spreads to " + (Data.SpreadMoves == 1 ? "a gem" : Number(Data.SpreadMoves) + " gems") + " next to an ember, up to " + Number(Data.SpreadCap) + "; a spark shows where it goes next. A match next to an ember puts it out. "
                     + "When it lands after " + Wait(m.T, sooner, timed) + " of charging, each ember left takes <b>" + (int)JsMath.Round(100 * Data.SpreadHit) + "% of every hero's health</b>. With none left it fizzles and the swarm is dazed.";
+            if (lure)
+                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + ". The swarm flies over the board and one square holds water. After every swap it flies <b>one square toward the gems you swapped</b>, slanting too, and leaves fire on the square it was over. "
+                    + "Lead it into the water and it drowns: every fire goes out, the mega is stopped and the boss dazed. If it still flies when Wildfire lands, each hero over a column with fire loses <b>" + (int)JsMath.Round(100 * Data.FireHit) + "% of full health</b>.";
             if (wall)
                 return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(m.T, sooner, timed) + " and raises an <b>ice wall</b> between two rows or two columns. Swap two gems across the ice and every link of that chain breaks one of its <b>" + Number(Data.WallLayers) + " layers</b>, even the links an ability adds. A chain from any other swap leaves it whole. "
                     + "Break the last layer and the mega is stopped and the boss dazed. Each layer left when it lands costs its target <b>" + (int)JsMath.Round(100 * Data.CounterHit / Data.WallLayers) + "% of full health</b>.";
@@ -257,10 +260,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How the daze meter fills and what a full one does.</summary>
-        public static string DazeLine(BossDef d, bool elements, bool wall = false)
+        public static string DazeLine(BossDef d, bool elements, bool wall = false, bool lure = false)
         {
             return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " When it is full, the boss's next attack is delayed and it takes <b>"
-                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (lure ? "It holds a charging mega back, but only the water stops the swarm." : wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
         }
 
         /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>

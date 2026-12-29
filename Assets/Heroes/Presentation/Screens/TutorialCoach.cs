@@ -614,6 +614,7 @@ namespace Heroes.Presentation
             {
                 case "special": return TutorialTuning.Now(k.hintSpecial);
                 case "mega": return SettingsStore.I.GetBool("counter") ? "Mega soon! Clear the marked squares to stop it." : TutorialTuning.Now(k.hintMega);
+                case "lure": return "Mega soon! The swarm follows your swaps. Lead it into the water.";   // Lab 'lure'
                 case "icewall": return "Mega soon! Swap gems across the ice to break it.";   // Lab 'icewall'
                 case "down": return TutorialTuning.Now(k.hintDown);
                 case "break": return TutorialTuning.Now(k.hintBreak);
@@ -640,7 +641,7 @@ namespace Heroes.Presentation
 
         void TickHints(Game g, float dt)
         {
-            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint(Rules.WallOn(g.lab, g.boss.D) ? "icewall" : "mega"); }
+            if (hintsOn && g != null && !g.over && g.boss != null && !megaSeen && g.boss.Kind == "mega") { megaSeen = true; Hint(Rules.LureOn(g.lab, g.boss.D) ? "lure" : Rules.WallOn(g.lab, g.boss.D) ? "icewall" : "mega"); }
             if (hintLine != null)
             {
                 hintT -= dt;

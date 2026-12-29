@@ -48,6 +48,9 @@ namespace Heroes.Logic
         // icewall (22 Dec): Whiteout is an ice wall on the line between two columns or two rows. Only a swap across that line
         // cracks it, once for each link of its chain. See Rules.WallOn.
         public bool icewall;
+        // lure (29 Dec, round 6): while Wildfire charges, the Cinder Swarm flies over the board and follows the player's swaps. Lead it
+        // into the water. See Rules.LureOn.
+        public bool lure;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
@@ -156,6 +159,9 @@ namespace Heroes.Logic
         public int Wall = -1;
         // The wall came down in the move being played: the Warden chills no gem at its end.
         public bool WallFell;
+        // Lab 'lure': the square the swarm is over and the square with the water while the mega charges, else -1; and the squares it has set on fire.
+        public int Swarm = -1, Well = -1;
+        public List<int> Fires;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of
