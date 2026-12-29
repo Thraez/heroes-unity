@@ -82,6 +82,9 @@ namespace Heroes.Logic.Bots
         public double Ahead = 0.5;
         /// <summary>How much stopping a mega counts, 0 to ignore it (for testing whether stopping it is skill or luck: see Tests/EditMode/TryingNowTests.MegaStopBotReport).</summary>
         public double MegaCare = 1;
+        /// <summary>Two swaps as one plan while the first is free (Sola's Double Step and Light Feet): this many of the best first swaps are
+        /// each judged by the best swap that can follow. 0, the default: one swap at a time, as every report before 29 Dec was made.</summary>
+        public int Pair;
         public Action<Game> BeforeStep;  // sees the board as the step will find it
         public Action<Game> AfterStep;   // sees g.ev after each step, before the bot clears it
         public int Locks;
@@ -248,6 +251,32 @@ namespace Heroes.Logic.Bots
             }
             return sum / seeds.Length;
         }
+        // The best first swap when it may be free. A swap that costs the move is worth what it leaves, as ever. A free one is worth what
+        // the best paid swap after it leaves. After a step without a match nothing falls, so every sample shares one board and is judged
+        // like any other move. After a free match the player sees what fell before choosing, so each sample finds its own best second swap
+        // on two refills; that reads a little high, but all first swaps are free matches then, so it reads high for all of them alike.
+        Act PairBest(Game g, int[] seeds, out double top)
+        {
+            var plain = new List<(Act a, double v)>(); foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v != null) plain.Add((a, v.Value)); }
+            bool match = Rules.FreeSwapReady(g); Act best = default; top = double.NegativeInfinity; int looked = 0;
+            foreach (var (a, one) in plain.OrderByDescending(x => x.v))
+            {
+                double v = one; var c = GameCopy.Of(g, new Rng(seeds[0])); if (!Do(c, a)) continue;
+                bool free = c.made == g.made, step = free && c.pair == g.pair;   // a step opens no pair, a free match does
+                if (step) { Rest(c); var w = Second(c, seeds); if (w != null) v = w.Value; }
+                else if (free && match)
+                {
+                    if (looked++ >= Pair) continue;
+                    double sum = 0; int n = 0;
+                    foreach (int s in seeds) { c = GameCopy.Of(g, new Rng(s)); Do(c, a); Rest(c); var w = c.over ? Value(c) : Second(c, new[] { s ^ 0x2545f491, s ^ 0x1b873593 }); if (w != null) { sum += w.Value; n++; } }
+                    if (n > 0) v = sum / n;
+                }
+                if (v > top) { top = v; best = a; }
+            }
+            return best;
+        }
+        static void Rest(Game c) { for (int i = 0; i < 600 && !AtRest(c); i++) { Rules.Step(c, Dt(c)); c.ev.Clear(); } }
+        double? Second(Game c, int[] seeds) { if (!Rules.CanSwap(c)) return null; double? top = null; foreach (var b in Acts(c)) { var w = Try(c, b, seeds); if (w != null && (top == null || w > top)) top = w; } return top; }
         int[] Seeds(int n) { var o = new int[n]; for (int i = 0; i < n; i++) o[i] = (int)(brng.Next() * 2000000000); return o; }
 
         // Tap to fire: cast when it is worth more now than the bar is kept for (the boss is dazed, another hero is ready),
@@ -287,7 +316,8 @@ namespace Heroes.Logic.Bots
                 next = 0;
                 if (g.lab.tapfire && Fire(g)) continue;
                 var seeds = Seeds(Samples); Act best = default; double top = double.NegativeInfinity;
-                foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
+                if (Pair > 0 && (Rules.FreeSwapReady(g) || Rules.FreeStepReady(g))) best = PairBest(g, seeds, out top);
+                else foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
                 if (double.IsNegativeInfinity(top) || !Do(g, best)) { if (Locks++ > 100) break; }
             }
             return new BotResult
