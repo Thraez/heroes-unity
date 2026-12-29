@@ -675,6 +675,8 @@ namespace Heroes.Logic
             var hit = g.hurtNow; if (hit.Count == 0) return; g.hurtNow = new List<int>();
             foreach (var x in Living(g)) if (x.Want == "hurt" && hit.Any(s => s != x.Slot)) AddCharge(g, x, WantHurt);
         }
+        /// <summary>The boss's own board puzzle (ice wall, swarm, curtains) has already stopped this mega: a full Daze meter after that is a plain daze.</summary>
+        public static bool PuzzleSolved(BossState b) => b.Kind == "mega" && b.Broken && (b.Wall >= 0 || b.Swarm >= 0 || b.Curtain != 0);
         static void AddBreak(Game g, double amt)
         {
             var b = g.boss; if (g.over || !g.lab.@break) return; b.Brk += amt;
@@ -682,8 +684,8 @@ namespace Heroes.Logic
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
                 bool held = MarksLeft(g) > 0 || SpreadOn(g.lab, b.D) || WallUp(g) || SwarmOut(g) || CurtainsUp(g);   // Lab 'counter' / 'spread': only the marks or the embers stop a mega; a daze buys time
-                if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
-                Ev(g, E("break").Add("mega", b.Kind == "mega" && !held));
+                bool told = PuzzleSolved(b); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                Ev(g, E("break").Add("mega", b.Kind == "mega" && !held && !told));
             }
         }
         // What a hit of d by colour c takes off the boss now.

@@ -133,6 +133,20 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual("mega", g.boss.Kind); Assert.AreEqual(0, g.boss.Curtain); Assert.AreEqual("mega", TutorialCoach.MegaHint(g)); StringAssert.Contains("no hero he can hide", MenuText.MegaLine(Data.Bosses[Tyrant], 3, 0, false, curtain: true));
         }
 
+        // Bug hunt 5: the puzzle has stopped the mega, so a Daze meter that fills in the same move does not stop it a second time.
+        [Test]
+        public void AFullDazeMeterAfterThePuzzleIsAPlainDaze()
+        {
+            var add = typeof(Rules).GetMethod("AddBreak", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            foreach (var (lab, boss) in new[] { ("curtain,break", Tyrant), ("lure,break", 3), ("icewall,break", 1) })
+                foreach (bool solved in new[] { true, false })
+                {
+                    var g = Charging(lab, boss, 5); Assert.IsTrue(g.boss.Curtain != 0 || g.boss.Swarm >= 0 || g.boss.Wall >= 0, lab); g.boss.Broken = solved; double timer = g.boss.Timer; add.Invoke(null, new object[] { g, g.boss.BrkMax });
+                    Assert.IsFalse(g.ev.Single(e => e.T == "break").Bool("mega"), lab); Assert.AreEqual(solved, g.boss.Broken); Assert.AreEqual(solved ? timer : timer + g.boss.D.Turns, g.boss.Timer); Assert.Greater(g.vuln, 0);
+                }
+            var plain = Charging("break", Tyrant, 5); add.Invoke(null, new object[] { plain, plain.boss.BrkMax }); Assert.IsTrue(plain.ev.Single(e => e.T == "break").Bool("mega"), "without a puzzle the meter stops the mega"); Assert.IsTrue(plain.boss.Broken);
+        }
+
         [Test]
         public void TheWordsNameTheCurtainAndNeverDamage()
         {
