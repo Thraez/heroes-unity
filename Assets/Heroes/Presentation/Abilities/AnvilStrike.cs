@@ -60,7 +60,7 @@ namespace Heroes.Presentation.Abilities
                 var top = at + new Vector2(0, 30);
                 Fx.Glow(FxLayer.BoardFx, top, hot, 240, 0.2f, 0.6f);
                 if (calm) return;
-                var s = Fx.Sparks(Color.white, hot); s.count = ElementFx.Bits(26); s.angle = 90; s.arc = 170; s.speedMin = 260; s.speedMax = 980; s.gravity = 1900; s.sizeMin = 9; s.sizeMax = 18; s.lifeMin = 0.3f; s.lifeMax = 0.6f; s.intensity = 2f; s.real = true;
+                var s = Fx.Sparks(Color.white, hot); s.count = ElementFx.Bits(26); s.angle = 90; s.arc = 170; s.speedMin = 260; s.speedMax = 980; s.gravity = 1900; s.sizeMin = 9; s.sizeMax = 18; s.lifeMin = 0.3f; s.lifeMax = 0.6f; s.intensity = 2f; s.real = true; s.Settle(3);
                 Fx.Emit(FxLayer.Travel, top, s);
                 var c = new FxBurst { count = ElementFx.Bits(9), lifeMin = 0.4f, lifeMax = 0.75f, speedMin = 240, speedMax = 620, sizeMin = 16, sizeMax = 30, angle = 90, arc = 150, gravity = 1700, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
                 Fx.Emit(FxLayer.Travel, top, c);

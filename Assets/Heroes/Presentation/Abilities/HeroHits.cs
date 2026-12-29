@@ -70,7 +70,7 @@ namespace Heroes.Presentation.Abilities
             var b = new FxBurst
             {
                 count = n, lifeMin = k.bitLife.x, lifeMax = k.bitLife.y, speedMin = k.bitSpeed.x * scale, speedMax = k.bitSpeed.y * scale, sizeMin = k.bitSize.x, sizeMax = k.bitSize.y,
-                angle = k.bitWay.x, arc = k.bitWay.y, gravity = k.bitFall, radius = Mathf.Min(70, k.width * 0.14f), drag = 0.03f, spin = 220, shrink = k.bitFall > 0, additive = false, real = true,
+                angle = k.bitWay.x, arc = k.bitWay.y, gravity = k.bitFall, radius = Mathf.Min(70, k.width * 0.14f), settle = 2.5f, spin = 220, shrink = k.bitFall > 0, additive = false, real = true,
             }.Cols(k.bitTint, k.bitTint).Art(k.bits, 1.15f);
             if (k.bits == "tide-drop" || k.bits == "tide-bubble") { b.upright = true; b.spin = 0; }
             Fx.EmitAt(FxLayer.Impact, at, b, Tuning<ElementFxTuning>.I.mostBits);

@@ -57,7 +57,7 @@ namespace Heroes.Presentation
         [Header("The live body of a thrown piece")]
         [Tooltip("Share of the flight's speed the trail's particles keep, so they run on behind the piece.")] [Range(0, 1)] public float carry = 0.4f;
         [Tooltip("Canvas pixels the trail swings to either side of the path, so it swirls.")] public float swirl = 20;
-        [Tooltip("How fast the trail's particles lose that speed (0 to 1).")] [Range(0, 1)] public float drag = 0.16f;
+        [Tooltip("How soon the trail's particles come to rest: they run on for about speed / this px.")] public float settle = 7;
         [Tooltip("Canvas pixels the particles wander.")] public float wander = 60;
         [Tooltip("Fire and shadow: width of the flame that streams back from the piece, against the piece.")] public float tailWidth = 2.4f;
         [Tooltip("Least and most width of that flame, canvas pixels. The cell is 256.")] public Vector2 tailSize = new Vector2(150, 480);

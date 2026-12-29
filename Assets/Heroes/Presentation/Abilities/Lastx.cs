@@ -75,7 +75,7 @@ namespace Heroes.Presentation.Abilities
             LastxSig.Backing(s, u);
 
             // lilac sparks and dark dusk shards thrown both ways along the first cut
-            var sparks = Fx.Sparks(u.sparkCore, u.sparkGlow); sparks.count = u.sparkCount + Mathf.RoundToInt(u.sparkCountGain * miss); sparks.angle = ang; sparks.arc = u.sparkArc; sparks.speedMax = u.sparkSpeedMax; sparks.gravity = u.sparkGravity; sparks.intensity = u.sparkIntensity;
+            var sparks = Fx.Sparks(u.sparkCore, u.sparkGlow); sparks.count = u.sparkCount + Mathf.RoundToInt(u.sparkCountGain * miss); sparks.angle = ang; sparks.arc = u.sparkArc; sparks.speedMax = u.sparkSpeedMax; sparks.gravity = u.sparkGravity; sparks.intensity = u.sparkIntensity; sparks.Settle(4);
             Fx.Emit(FxLayer.Impact, at, sparks);
             var back = sparks.Clone(); back.angle = ang + 180;
             Fx.Emit(FxLayer.Impact, at, back);

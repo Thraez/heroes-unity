@@ -48,7 +48,7 @@ namespace Heroes.Presentation.Abilities
                 {
                     foreach (int side in new[] { -1, 1 })
                     {
-                        var d = new FxBurst { count = 5, lifeMin = 0.35f, lifeMax = 0.65f, speedMin = 90, speedMax = 330, sizeMin = 40, sizeMax = 84, angle = side > 0 ? 14 : 166, arc = 30, radius = 26, drag = 0.12f, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.52f, 0.42f, 0.38f, 0.5f), new Color(0.36f, 0.28f, 0.27f, 0.5f));
+                        var d = new FxBurst { count = 5, lifeMin = 0.35f, lifeMax = 0.65f, speedMin = 90, speedMax = 330, sizeMin = 40, sizeMax = 84, angle = side > 0 ? 14 : 166, arc = 30, radius = 26, settle = 3, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.52f, 0.42f, 0.38f, 0.5f), new Color(0.36f, 0.28f, 0.27f, 0.5f));
                         Fx.Emit(FxLayer.BoardFx, at, s.Ruled(d.Art("fx-dust", 1f)));
                     }
                     var c = new FxBurst { count = 24, lifeMin = 0.4f, lifeMax = 0.9f, speedMin = 200, speedMax = 700, sizeMin = 14, sizeMax = 30, angle = 90, arc = 130, gravity = 1300, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
@@ -135,7 +135,7 @@ namespace Heroes.Presentation.Abilities
                 jet.rt.pivot = new Vector2(0.5f, 0.02f); fx.BehindFigures(jet);
             }
             if (ElementFx.Calm) return;
-            var c = new FxBurst { count = ElementFx.Bits(12 + 10 * n), lifeMin = 0.35f, lifeMax = 0.7f, speedMin = 500, speedMax = 1300, sizeMin = 14, sizeMax = 34, angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, arc = 34, gravity = 700, drag = 0.03f, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
+            var c = new FxBurst { count = ElementFx.Bits(12 + 10 * n), lifeMin = 0.35f, lifeMax = 0.7f, speedMin = 500, speedMax = 1300, sizeMin = 14, sizeMax = 34, angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, arc = 34, gravity = 700, settle = 1.5f, real = true }.Cols(Color.white, hot).Art("ember-coal", 1.2f);
             Fx.Emit(FxLayer.Impact, from, c);
         }
 
@@ -189,8 +189,6 @@ namespace Heroes.Presentation.Abilities
                 if (view != null) view.Key(new BossPose { dx = way.x * u.bossPush * (0.5f + 0.3f * n), dy = way.y * u.bossPush * 0.2f * n, rot = -Mathf.Sign(way.x) * u.bossPushTurn * (0.5f + 0.25f * n) }, 0.05f, 0.08f, 0.45f);
             }
             if (n >= 2) { NukeSig.FlameTongues(at, way, u); Fx.Flash(u.heat, u.flashAlpha * 0.1f * (n - 1)); }
-            var smoke = Fx.Smoke(u.smokeColour); smoke.count = ElementFx.Bits(2 + 2 * n); smoke.radius = u.smokeRadius; smoke.gravity = u.smokeGravity; smoke.real = true;
-            S.After(0.14f, () => Fx.Emit(FxLayer.Impact, at + u.smokeOffset, smoke.Art("fx-smoke", 1f)), true);
         }
     }
 }

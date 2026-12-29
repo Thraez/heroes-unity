@@ -144,7 +144,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Forge sparks: a gold to orange burst at brightness near 1 (the kit's default 3 burns them white).</summary>
         public static FxBurst Sparks(ForgeTuning u, Color a, Color b)
         {
-            var sp = Fx.Sparks(a, b); sp.intensity = u.sparkBright; return sp;
+            var sp = Fx.Sparks(a, b); sp.intensity = u.sparkBright; return sp.Settle(5);
         }
 
         // ------------------------------------------------------------------ the hot metal rim

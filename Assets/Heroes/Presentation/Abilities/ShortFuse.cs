@@ -37,7 +37,7 @@ namespace Heroes.Presentation.Abilities
             var go = new GameObject("Short fuse", typeof(RectTransform)); var k = go.AddComponent<ShortFuse>(); k.fx = fx; k.cell = j; k.Build(S); live.Add(k); fx.game.Seen += k.Saw;
             if (!Calm)
             {
-                var b = Fx.Sparks(Color.white, BombProp.Hot); b.count = ElementFx.Bits(18); b.angle = 90; b.arc = 360; b.speedMin = 140; b.speedMax = 520; b.gravity = 900; b.sizeMin = 9; b.sizeMax = 18; b.lifeMin = 0.25f; b.lifeMax = 0.5f; b.real = true; Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), b);
+                var b = Fx.Sparks(Color.white, BombProp.Hot); b.count = ElementFx.Bits(18); b.angle = 90; b.arc = 360; b.speedMin = 140; b.speedMax = 520; b.gravity = 900; b.sizeMin = 9; b.sizeMax = 18; b.lifeMin = 0.25f; b.lifeMax = 0.5f; b.real = true; b.Settle(3); Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), b);
             }
             return true;
         }

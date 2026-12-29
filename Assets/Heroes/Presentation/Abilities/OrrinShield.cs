@@ -116,7 +116,7 @@ namespace Heroes.Presentation.Abilities
 
         static FxBurst Sparks(int n, float speed)
         {
-            var b = Fx.Sparks(K.pale, K.sun).Count(n); b.lifeMin = 0.18f; b.lifeMax = 0.4f; b.speedMin = speed * 0.3f; b.speedMax = speed; b.sizeMin = 6; b.sizeMax = 13; b.gravity = 700; b.real = true; b.intensity = 1.2f; return b;
+            var b = Fx.Sparks(K.pale, K.sun).Count(n); b.lifeMin = 0.18f; b.lifeMax = 0.4f; b.speedMin = speed * 0.3f; b.speedMax = speed; b.sizeMin = 6; b.sizeMax = 13; b.gravity = 700; b.real = true; b.intensity = 1.2f; return b.Settle(4);
         }
 
         /// <summary>Crack <paramref name="i"/>'s place on the shield he holds now, play pixels.</summary>
@@ -258,7 +258,7 @@ namespace Heroes.Presentation.Abilities
             for (int side = -1; side <= 1; side += 2)
             {
                 var b = Fx.Smoke(Fx.Hdr(K.stone, 0.6f)).Count(n); b.arc = 50; b.angle = side > 0 ? 22 : 158; b.radius = 20; b.lifeMin = 0.3f; b.lifeMax = 0.6f;
-                b.speedMin = 70; b.speedMax = 260; b.sizeMin = 36; b.sizeMax = 78; b.gravity = -40; b.drag = 0.12f; b.real = true;
+                b.speedMin = 70; b.speedMax = 260; b.sizeMin = 36; b.sizeMax = 78; b.gravity = -40; b.Settle(3); b.real = true;
                 Fx.Emit(FxLayer.Impact, foot + new Vector2(side * half, 10), b);
             }
         }

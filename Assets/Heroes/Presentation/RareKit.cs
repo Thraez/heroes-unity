@@ -380,7 +380,7 @@ namespace Heroes.Presentation
                         for (int side = 0; side < 2; side++)
                         {
                             var b = Fx.Sparks(sp.hot, mid).Count(N(tk.emberHitCount, k));
-                            b.angle = side == 0 ? tk.emberHitAngleA : tk.emberHitAngleB; b.arc = tk.emberHitArc; b.speedMin = tk.emberHitSpeed.x; b.speedMax = tk.emberHitSpeed.y; b.lifeMin = tk.emberHitLife.x; b.lifeMax = tk.emberHitLife.y; b.gravity = tk.emberHitGravity;
+                            b.angle = side == 0 ? tk.emberHitAngleA : tk.emberHitAngleB; b.arc = tk.emberHitArc; b.speedMin = tk.emberHitSpeed.x; b.speedMax = tk.emberHitSpeed.y; b.lifeMin = tk.emberHitLife.x; b.lifeMax = tk.emberHitLife.y; b.gravity = tk.emberHitGravity; b.Settle(4);
                             Fx.Emit(L, at, b);
                         }
                         var e = Fx.Embers(sp.hot, mid).Count(N(tk.emberBitCount, k)); e.lifeMin = tk.emberBitLife.x; e.lifeMax = tk.emberBitLife.y; e.speedMin = tk.emberBitSpeed.x; e.speedMax = tk.emberBitSpeed.y; e.sizeMin = tk.emberBitSize.x; e.sizeMax = tk.emberBitSize.y;
@@ -408,7 +408,7 @@ namespace Heroes.Presentation
                 case RareStyle.Sun:
                     {
                         var b = Fx.Sparks(sp.hot, mid).Count(N(tk.sunHitCount, k));
-                        b.angle = tk.sunHitAngle; b.arc = tk.sunHitArc; b.speedMin = tk.sunHitSpeed.x; b.speedMax = tk.sunHitSpeed.y; b.lifeMin = tk.sunHitLife.x; b.lifeMax = tk.sunHitLife.y; b.gravity = tk.sunHitGravity;
+                        b.angle = tk.sunHitAngle; b.arc = tk.sunHitArc; b.speedMin = tk.sunHitSpeed.x; b.speedMax = tk.sunHitSpeed.y; b.lifeMin = tk.sunHitLife.x; b.lifeMax = tk.sunHitLife.y; b.gravity = tk.sunHitGravity; b.Settle(4);
                         Fx.Emit(L, at, b);
                         Fx.Glow(L, at, Color.Lerp(Color.white, sp.alt, tk.sunHitGlowMix), tk.sunHitGlowSize * Mathf.Sqrt(k) + tk.sunHitGlowAdd, tk.sunHitGlowLife, tk.sunHitGlowBright);
                         break;
@@ -416,7 +416,7 @@ namespace Heroes.Presentation
                 case RareStyle.Dusk:
                     {
                         var b = Fx.Smoke(new Color(sp.alt.r + tk.duskSmokeAdd.r, sp.alt.g + tk.duskSmokeAdd.g, sp.alt.b + tk.duskSmokeAdd.b, tk.duskSmokeAlpha)).Count(N(tk.duskHitCount, k));
-                        b.lifeMin = tk.duskHitLife.x; b.lifeMax = tk.duskHitLife.y; b.sizeMin = tk.duskHitSize.x; b.sizeMax = tk.duskHitSize.y; b.speedMin = tk.duskHitSpeed.x; b.speedMax = tk.duskHitSpeed.y; b.gravity = tk.duskHitGravity; b.sizeGrow = tk.duskHitGrow; b.angle = tk.duskHitAngle; b.arc = tk.duskHitArc; b.radius = tk.duskHitRadius;
+                        b.lifeMin = tk.duskHitLife.x; b.lifeMax = tk.duskHitLife.y; b.sizeMin = tk.duskHitSize.x; b.sizeMax = tk.duskHitSize.y; b.speedMin = tk.duskHitSpeed.x; b.speedMax = tk.duskHitSpeed.y; b.gravity = tk.duskHitGravity; b.Settle(3); b.sizeGrow = tk.duskHitGrow; b.angle = tk.duskHitAngle; b.arc = tk.duskHitArc; b.radius = tk.duskHitRadius;
                         Fx.Emit(L, at, b);
                         Fx.Glow(L, at, mid, tk.duskHitGlowSize * Mathf.Sqrt(k) + tk.duskHitGlowAdd, tk.duskHitGlowLife, tk.duskHitGlowBright);
                         break;

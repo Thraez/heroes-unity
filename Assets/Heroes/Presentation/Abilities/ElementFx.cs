@@ -101,7 +101,7 @@ namespace Heroes.Presentation.Abilities
         static void Throw(FxLayer layer, Vector2 at, float size, string art, int n, Vector2 dot, float gravity, float delay)
         {
             n = Bits(n); if (n <= 0 || Calm || !FxArt.Usable(art)) return;
-            var b = new FxBurst { count = n, lifeMin = 0.4f, lifeMax = 0.75f, speedMin = size * 0.5f, speedMax = size * 1.7f, sizeMin = dot.x, sizeMax = dot.y, radius = size * 0.12f, gravity = gravity, drag = 0.03f, spin = 260, real = true };
+            var b = new FxBurst { count = n, lifeMin = 0.4f, lifeMax = 0.75f, speedMin = size * 0.5f, speedMax = size * 1.7f, sizeMin = dot.x, sizeMax = dot.y, radius = size * 0.12f, gravity = gravity, settle = 3, spin = 260, real = true };
             b.Art(art, 1.2f);
             if (art == "grove-leaf") b.Flip("flip-tumble-leaf", 1f);   // leaves that turn over as they fly; the painted leaf without the sheet
             Soon(delay, () => Fx.Emit(layer, at, b));
@@ -217,7 +217,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Sets a trail recipe to run on behind its point and swirl round the path, instead of hanging where it was dropped.</summary>
         public static FxBurst Alive(FxBurst b)
         {
-            var k = K; b.carry = k.carry; b.swirl = k.swirl; b.arc = Mathf.Min(b.arc, 70); b.drag = Mathf.Max(b.drag, k.drag); b.noise = Mathf.Max(b.noise, k.wander);
+            var k = K; b.carry = k.carry; b.swirl = k.swirl; b.arc = Mathf.Min(b.arc, 70); b.Settle(k.settle); b.noise = Mathf.Max(b.noise, k.wander);
             return b;
         }
     }

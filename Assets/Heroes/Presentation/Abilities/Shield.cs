@@ -357,7 +357,7 @@ namespace Heroes.Presentation.Abilities
             KindsBKit.PushBoss(s, dir, k.bossPush, k.bossPushBack);
             var bark = Bark(k.hitBark, k, 2200); bark.radius = 70;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(bark));
-            var leaves = KindsBKit.Burst(k.hitLeaves, 260); leaves.radius = 90; leaves.drag = 0.05f; leaves.shrink = false;
+            var leaves = KindsBKit.Burst(k.hitLeaves, 260); leaves.radius = 90; leaves.Settle(3); leaves.shrink = false;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(leaves));
         }
 

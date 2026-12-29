@@ -182,7 +182,7 @@ namespace Heroes.Presentation.Abilities
         {
             tick = 1; swingV += now == 1 ? 190 : 120; HeroesAudio.Telegraph(now <= 1 ? 2 : 1);
             if (Calm) return;
-            var s = Fx.Sparks(Color.white, Hot); s.count = ElementFx.Bits(12); s.angle = 90; s.arc = 200; s.speedMin = 120; s.speedMax = 420; s.gravity = 1100; s.sizeMin = 8; s.sizeMax = 16; s.lifeMin = 0.25f; s.lifeMax = 0.5f; s.real = true; Fx.Emit(FxLayer.BoardFx, Tip(), s);
+            var s = Fx.Sparks(Color.white, Hot); s.count = ElementFx.Bits(12); s.angle = 90; s.arc = 200; s.speedMin = 120; s.speedMax = 420; s.gravity = 1100; s.sizeMin = 8; s.sizeMax = 16; s.lifeMin = 0.25f; s.lifeMax = 0.5f; s.real = true; s.Settle(3); Fx.Emit(FxLayer.BoardFx, Tip(), s);
         }
 
         void Draw(float dt)

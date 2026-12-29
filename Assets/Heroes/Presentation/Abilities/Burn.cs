@@ -24,7 +24,7 @@ namespace Heroes.Presentation.Abilities
             for (int i = 0; i < strikes.Length; i++)
                 if (s.At(strikes[i], "strike" + i))
                 {
-                    var fan = Fx.Sparks(Flint, Ember); fan.count = u.fanCount + u.fanCountStep * i; fan.angle = u.fanAngle + u.fanAngleStep * i; fan.arc = u.fanArc; fan.speedMin = u.fanSpeedMin; fan.speedMax = u.fanSpeedMax; fan.gravity = u.fanGravity; fan.lifeMin = u.fanLifeMin; fan.lifeMax = u.fanLifeMax; fan.intensity = 1.2f;
+                    var fan = Fx.Sparks(Flint, Ember); fan.count = u.fanCount + u.fanCountStep * i; fan.angle = u.fanAngle + u.fanAngleStep * i; fan.arc = u.fanArc; fan.speedMin = u.fanSpeedMin; fan.speedMax = u.fanSpeedMax; fan.gravity = u.fanGravity; fan.lifeMin = u.fanLifeMin; fan.lifeMax = u.fanLifeMax; fan.intensity = 1.2f; fan.Settle(2);
                     fan.Art("ember-coal", 1.2f, 3f);
                     s.Emit(FxLayer.CineFront, s.Prop("gauntlet"), fan);
                     s.S.Shake(1);

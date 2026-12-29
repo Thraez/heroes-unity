@@ -39,7 +39,7 @@ namespace Heroes.Presentation.Abilities
             if (s.impacted) return;
             if (s.At(0.28f, "strike") && !s.Calm)
             {
-                var b = Fx.Sparks(Color.white, Hot); b.count = 26; b.angle = 90; b.arc = 230; b.speedMin = 160; b.speedMax = 760; b.gravity = 1300; b.sizeMin = 9; b.sizeMax = 20; b.lifeMin = 0.3f; b.lifeMax = 0.7f; b.real = true; s.Emit(s.PropLayer, s.Prop("charge"), b);
+                var b = Fx.Sparks(Color.white, Hot); b.count = 26; b.angle = 90; b.arc = 230; b.speedMin = 160; b.speedMax = 760; b.gravity = 1300; b.sizeMin = 9; b.sizeMax = 20; b.lifeMin = 0.3f; b.lifeMax = 0.7f; b.real = true; b.Settle(3); s.Emit(s.PropLayer, s.Prop("charge"), b);
                 s.Trail(s.PropLayer, () => s.Prop("charge"), new FxBurst { rate = 70, lifeMin = 0.3f, lifeMax = 0.6f, speedMin = 120, speedMax = 420, sizeMin = 8, sizeMax = 18, angle = 90, arc = 240, gravity = 900, radius = 8 }.Cols(Color.white, Hot), 0.58f);
             }
             if (!s.At(0.62f, "throw")) return;
@@ -58,8 +58,8 @@ namespace Heroes.Presentation.Abilities
                 var at = HexSig.Spot(s.fx, new Vector2(0.02f, -0.17f));
                 if (!s.Calm)
                 {
-                    var b = Fx.Sparks(Color.white, Hot); b.count = 30; b.speedMin = 260; b.speedMax = 980; b.gravity = 1500; b.sizeMin = 9; b.sizeMax = 20; b.lifeMin = 0.25f; b.lifeMax = 0.55f; b.real = true; Fx.Emit(FxLayer.Impact, at, s.Ruled(b));
-                    var d = new FxBurst { count = 7, lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 120, speedMax = 330, sizeMin = 60, sizeMax = 110, radius = 50, drag = 0.1f, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.46f, 0.38f, 0.36f, 0.55f), new Color(0.32f, 0.26f, 0.26f, 0.5f));
+                    var b = Fx.Sparks(Color.white, Hot); b.count = 30; b.speedMin = 260; b.speedMax = 980; b.gravity = 1500; b.sizeMin = 9; b.sizeMax = 20; b.lifeMin = 0.25f; b.lifeMax = 0.55f; b.real = true; b.Settle(3); Fx.Emit(FxLayer.Impact, at, s.Ruled(b));
+                    var d = new FxBurst { count = 7, lifeMin = 0.4f, lifeMax = 0.7f, speedMin = 120, speedMax = 330, sizeMin = 60, sizeMax = 110, radius = 50, settle = 3, shrink = false, sizeGrow = 1.5f, additive = false, intensity = 1, real = true }.Cols(new Color(0.46f, 0.38f, 0.36f, 0.55f), new Color(0.32f, 0.26f, 0.26f, 0.5f));
                     Fx.Emit(FxLayer.Impact, at, s.Ruled(d.Art("fx-dust", 1f)));
                 }
                 var clap = Fx.Flip(FxLayer.Impact, "flip-fire-burst", at, 380, 0.4f, null, 20, 0.9f, 0, true); if (clap != null) s.fx.BehindFigures(clap);

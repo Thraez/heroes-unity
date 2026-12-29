@@ -50,7 +50,7 @@ namespace Heroes.Presentation.Abilities
             s.Own(g);
         }
 
-        static FxBurst Leaves(int n, float speed) => new FxBurst { count = ElementFx.Bits(n), lifeMin = 0.35f, lifeMax = 0.7f, speedMin = speed * 0.3f, speedMax = speed, sizeMin = 22, sizeMax = 46, gravity = 500, drag = 0.03f, spin = 260, real = true, additive = false }.Cols(Color.white, Color.white).Art("grove-leaf", 1f);
+        static FxBurst Leaves(int n, float speed) => new FxBurst { count = ElementFx.Bits(n), lifeMin = 0.35f, lifeMax = 0.7f, speedMin = speed * 0.3f, speedMax = speed, sizeMin = 22, sizeMax = 46, gravity = 500, settle = 3.5f, spin = 260, real = true, additive = false }.Cols(Color.white, Color.white).Art("grove-leaf", 1f);
 
         public override void Impact(CineShot s, GameEvent sp)
         {

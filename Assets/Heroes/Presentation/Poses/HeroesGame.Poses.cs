@@ -215,7 +215,7 @@ namespace Heroes.Presentation
             foreach (float way in new[] { 0f, 180f })
             {
                 var b = Heroes.VFX.Fx.Smoke(c).Count(count); b.arc = 36; b.angle = way == 0 ? 12 : 168; b.radius = 26; b.lifeMin = 0.35f; b.lifeMax = 0.6f;
-                b.speedMin = 90; b.speedMax = 260; b.sizeMin = 34; b.sizeMax = 70; b.gravity = -30; b.drag = 0.12f;
+                b.speedMin = 90; b.speedMax = 260; b.sizeMin = 34; b.sizeMax = 70; b.gravity = -30; b.Settle(3);
                 Heroes.VFX.Fx.Emit(FxLayer.Impact, at, b);
             }
             Director.S.Shake(k.thudShake, Vector2.down);
@@ -240,6 +240,7 @@ namespace Heroes.Presentation
             to.x = Mathf.Min(to.x, W - 6);
             var b = Heroes.VFX.Fx.Sparks(hot, glow).Count(count);
             b.lifeMin = 0.16f; b.lifeMax = 0.32f; b.speedMin = 120; b.speedMax = cast ? 520 : 340; b.sizeMin = 5; b.sizeMax = 12;
+            if (cast) b.Settle(4);   // a plain strike comes with every match, so its sparks stay on the tip
             Heroes.VFX.Fx.Emit(FxLayer.Impact, to, b);
         }
 

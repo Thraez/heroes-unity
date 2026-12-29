@@ -125,11 +125,11 @@ namespace Heroes.Presentation.Abilities
             float fwd = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(NukeSig.Coals(u.heavyCoals, u, 350, 1050, fwd + 20, 190, 2200)));
             var fine = Fx.Sparks(u.whiteHot, u.heat);
-            fine.count = u.fineSparks; fine.speedMin = 60; fine.speedMax = 420; fine.sizeMin = 8; fine.sizeMax = 18; fine.gravity = -220; fine.noise = 60; fine.drag = 0.15f;
+            fine.count = u.fineSparks; fine.speedMin = 60; fine.speedMax = 420; fine.sizeMin = 8; fine.sizeMax = 18; fine.gravity = -220; fine.noise = 60; fine.Settle(3);
             fine.lifeMin = 0.7f; fine.lifeMax = 1.2f; fine.radius = 110; fine.stretch = false; fine.shape = FxShape.Dot;
             fine.real = true;   // the few that keep moving while the hit-stop holds the rest
             Fx.Emit(FxLayer.Impact, at, s.Ruled(fine));
-            var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.hitSparks; sparks.speedMax = u.sparkSpeedMax; sparks.angle = fwd; sparks.arc = 220;
+            var sparks = Fx.Sparks(u.whiteHot, u.heat); sparks.count = u.hitSparks; sparks.speedMax = u.sparkSpeedMax; sparks.angle = fwd; sparks.arc = 220; sparks.Settle(4);
             Fx.Emit(FxLayer.Impact, at, s.Ruled(sparks));
             var embers = Fx.Embers(u.heat, u.whiteHot); embers.count = u.hitEmbers; embers.radius = u.emberRadius; embers.speedMax = u.emberSpeedMax;
             Fx.Emit(FxLayer.Impact, at, s.Ruled(embers));
