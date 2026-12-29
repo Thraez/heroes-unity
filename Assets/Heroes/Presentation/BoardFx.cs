@@ -152,6 +152,7 @@ namespace Heroes.Presentation
                     if (h > 0 && h < tk.bounce) o.y += tk.bounceHeight * Mathf.Sin(Mathf.PI * h / tk.bounce) * Mathf.Min(1, fallH[j] / tk.bounceFullAt);
                 }
             }
+            else if (giveT[j] < 99) o.y -= tk.gemHalf * tk.squashY * GiveNow(j);
             o += AimOffset(j) + PushOffset(j) + TideOffset(j) + NetOffset(j) + reachLean[j];
             if (swapT[j] < tk.swapTime) o += swapFrom[j] * (1 - SwapEase(swapT[j] / tk.swapTime, tk));
             if (failT[j] < tk.failOut + tk.failBack)
@@ -184,6 +185,7 @@ namespace Heroes.Presentation
                     s = new Vector2(1 - 0.5f * k, 1 + k);
                 }
             }
+            else if (giveT[j] < 99) { float k = GiveNow(j); s = new Vector2(1 + tk.squashX * k, 1 - tk.squashY * k); }
             if (swapT[j] < tk.swapTime && !ReducedMotion)
             {
                 // stretched along the slide while it moves fastest, back to round by the overshoot
@@ -230,7 +232,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++)
             {
                 float fdt = dt * fallRate; if (fallH[j] > 0) { fallT[j] += fdt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
-                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f));   // first gem down this frame; the gap limit drops the rest
+                if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) { Give(j); HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f)); }   // first gem down this frame; the gap limit drops the rest
                 if (swapT[j] < 99) swapT[j] += dt;
                 if (bornT[j] < 99) bornT[j] += dt;
                 if (failT[j] < 99) failT[j] += dt;
@@ -340,12 +342,13 @@ namespace Heroes.Presentation
             {
                 if (fall[j] <= 0) continue;
                 float h = fall[j] * tk.fallPerCell;
-                fallH[j] = h; fallT[j] = -wait * fallRate; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
+                fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
                 swapT[j] = 99;   // a gem falling into a swapped cell is not the swapped gem: no slide, overshoot or stretch on it
             }
             if (wait > 0) CarrySlide(fall, oldT);
             lastFall = new int[25];
             for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            HangFalls(wait * fallRate);
             if (!NetRound(fall)) TideRound(fall);
             LightNextAfterFall();
         }
@@ -360,7 +363,7 @@ namespace Heroes.Presentation
             if (u < 0 || u > tk.settle) return 0;
             // reduced motion: the first squash only, no stretch and no wobble after it
             if (ReducedMotion && u > tk.landQuarter) return 0;
-            float amp = Mathf.Min(1, fallH[j] / tk.squashFullAt);
+            float amp = LandWeight(j);
             float fade = u > tk.settle * 0.7f ? 1 - (u - tk.settle * 0.7f) / (tk.settle * 0.3f) : 1;   // reach exactly 1 x 1 at the end
             return amp * fade * Mathf.Exp(-tk.landDecay * u) * Mathf.Cos(0.5f * Mathf.PI * u / tk.landQuarter);
         }

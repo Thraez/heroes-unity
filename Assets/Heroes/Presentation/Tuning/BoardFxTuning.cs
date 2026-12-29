@@ -25,7 +25,6 @@ namespace Heroes.Presentation
         [Tooltip("Seconds from the landing to the end of the first squash; the gem then stretches and settles.")] public float landQuarter = 0.05f;
         [Tooltip("How fast the squash and stretch wobble dies away, per second.")] public float landDecay = 9f;
         [Tooltip("Seconds the landing wobble lasts in all.")] public float settle = 0.24f;
-        [Tooltip("Fall height in canvas pixels at which the landing squash is full size (200 = one cell).")] public float squashFullAt = 200f;
         [Tooltip("Half a gem's height in canvas pixels; a squash pushes the gem down by this times the squash so it stays on the cell floor.")] public float gemHalf = 80f;
         [Tooltip("Height stretch of a falling gem at full speed (0.1 = 10%).")] public float fallStretch = 0.1f;
         [Tooltip("Fall speed in canvas pixels per second at which the stretch is full.")] public float fallStretchAt = 4500f;
@@ -40,6 +39,12 @@ namespace Heroes.Presentation
         [Tooltip("Shortest flight of a match's light to its hero, seconds. It leaves with the burst and still lands when it always did.")] public float orbLeast = 0.15f;
         [Tooltip("A match pushes the gems beside it away: canvas pixels for a match of 3, 4, 5 and more. Reduced motion: none.")] public Vector3 push = new Vector3(9, 13, 17);
         [Tooltip("Seconds of that push, out and back, and the share of it spent going out.")] public Vector2 pushTime = new Vector2(0.18f, 0.25f);
+
+        [Header("Falls have weight")]
+        [Tooltip("Seconds the gems hang after the burst before they drop, and how much later each gem starts than the one under it. All of it is cut short when the last landing would miss the rules step.")] public float hang = 0.03f, stagger = 0.016f;
+        [Tooltip("Landing squash after a fall of one cell and after a long one, against squashX and squashY (1 = as they are).")] public Vector2 landWeight = new Vector2(0.6f, 1.1f);
+        [Tooltip("Fall in canvas pixels that counts as long.")] public float landLong = 600f;
+        [Tooltip("The gem at rest under a landing one gives way: share of that landing's squash, and seconds. Reduced motion: none.")] public Vector2 give = new Vector2(0.45f, 0.14f);
 
         [Header("Idle hint (feel pass): the gems of a legal move shimmer after a pause")]
         [Tooltip("Idle seconds with the board free before the hint shows; 0 turns it off.")] public float hintDelay = 5f;

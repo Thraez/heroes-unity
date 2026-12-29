@@ -22,7 +22,7 @@ namespace Heroes.Presentation
         void ResetMove()
         {
             System.Array.Clear(lift, 0, 25);
-            for (int j = 0; j < 25; j++) pushT[j] = 99;
+            for (int j = 0; j < 25; j++) pushT[j] = giveT[j] = 99;
             waitFrame = -1; lateBorn.Clear();
             Picked = Finger = slideA = slideB = -1;
         }
@@ -33,6 +33,7 @@ namespace Heroes.Presentation
             for (int j = 0; j < 25; j++)
             {
                 if (pushT[j] < 99) pushT[j] += dt;
+                if (giveT[j] < 99) giveT[j] += dt;
                 float want = j == Finger || j == Picked ? 1 : 0;
                 if (lift[j] != want) lift[j] = Mathf.MoveTowards(lift[j], want, dt / Mathf.Max(0.01f, tk.liftTime));
             }
@@ -155,6 +156,48 @@ namespace Heroes.Presentation
                 if (src == slideA && ta < tk.swapTime) { swapFrom[j] = fa; swapT[j] = ta; }
                 else if (src == slideB && tb < tk.swapTime) { swapFrom[j] = fb; swapT[j] = tb; }
             }
+        }
+
+        // ------------------------------------------------------------------ weight
+
+        readonly float[] giveT = new float[25], giveBy = new float[25];
+
+        /// <summary>From Fall: the gems hang for a moment, then drop one after another from the bottom of each column. The last still
+        /// lands inside the rules step, so nothing waits for it.</summary>
+        void HangFalls(float wait)
+        {
+            var tk = Tuning<BoardFxTuning>.I; float step = (float)Data.StepT - tk.landSpare;
+            for (int c = 0; c < 5; c++)
+            {
+                int k = 0;
+                for (int j = 20 + c; j >= 0; j -= 5)
+                {
+                    if (lastFall[j] <= 0) continue;
+                    float room = Mathf.Max(wait, step - fallLand[j]);
+                    fallT[j] = -Mathf.Min(wait + tk.hang + tk.stagger * k++, room);
+                }
+            }
+        }
+
+        /// <summary>How hard a gem lands: light after one cell, heavy after a long fall.</summary>
+        float LandWeight(int j)
+        {
+            var tk = Tuning<BoardFxTuning>.I;
+            return Mathf.Lerp(tk.landWeight.x, tk.landWeight.y, Mathf.InverseLerp(tk.fallPerCell, tk.landLong, fallH[j]));
+        }
+
+        /// <summary>A gem has landed on cell j: the one at rest under it gives way a little, and the one under that a little less.</summary>
+        void Give(int j)
+        {
+            if (ReducedMotion) return;
+            float by = LandWeight(j) * Tuning<BoardFxTuning>.I.give.x;
+            for (int d = j + 5; d < 25 && by > 0.05f; d += 5, by *= 0.5f) { if (fallH[d] > 0) return; giveT[d] = 0; giveBy[d] = by; }
+        }
+
+        float GiveNow(int j)
+        {
+            float life = Tuning<BoardFxTuning>.I.give.y; if (giveT[j] >= life || fallH[j] > 0) return 0;
+            return giveBy[j] * Ease.Bump(giveT[j] / life, 0.3f);
         }
 
         /// <summary>The later cell of two that are changing places: its tile would be drawn over the gem that leaves it. -1 when nothing slides.</summary>
