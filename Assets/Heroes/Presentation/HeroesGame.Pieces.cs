@@ -358,7 +358,7 @@ namespace Heroes.Presentation
                     {
                         // Ambush: the shark's second bite, or it leaves
                         string what = e.Str("what"); if (Director != null) Abilities.AmbushShark.Hear(Director, e);
-                        if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.AmbushBig.ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
+                        if (what == "bite") { Pulse(slot, true); PieceNote(slot, "Ambush! " + FirstOf(slot) + " bites " + KitTrials.BigBite(g.lab).ToString("0.#", CultureInfo.InvariantCulture) + " times as hard", false); }
                         break;
                     }
                 case "step":
@@ -445,7 +445,7 @@ namespace Heroes.Presentation
             {
                 case "anvil": return who + " left a blast behind";
                 case "spring": return who + " healed the team " + JsMath.Round(100.0 * Data.SpringHeal).ToString(CultureInfo.InvariantCulture) + "%";
-                case "buoy": return who + " healed the team " + JsMath.Round(100.0 * Data.BuoyHeal).ToString(CultureInfo.InvariantCulture) + "%";
+                case "buoy": return who + " healed the team " + JsMath.Round(100.0 * KitTrials.Buoy(g.lab)).ToString(CultureInfo.InvariantCulture) + "%";
                 case "thread": return who + " tied the row together";
                 case "afterimage": return who + " broke " + n + (n == 1 ? " new gem" : " new gems");
                 case "seedpod": return who + " left a seed: match through it for a shield";

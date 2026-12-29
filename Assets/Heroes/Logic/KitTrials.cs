@@ -20,6 +20,12 @@ namespace Heroes.Logic
 
         /// <summary>Ambush: Oska's two bites, in attacks.</summary>
         public static double AmbushBite = 1, AmbushBig = 3;
+        /// <summary>Lab 'oskabite': the two bites and his health (docs/hero-roster.md, "The ladder by bots"). One to three stays, so the
+        /// second bite is still the point.</summary>
+        public static double AmbushBiteMore = 3, AmbushBigMore = 9, OskaHp = 150;
+        const string Oska = "Oska Deepfang";
+        public static double Bite(Lab lab) => lab != null && lab.oskabite ? AmbushBiteMore : AmbushBite;
+        public static double BigBite(Lab lab) => lab != null && lab.oskabite ? AmbushBigMore : AmbushBig;
         /// <summary>The match size on the player's next swap that brings the second bite.</summary>
         public static int AmbushMatch = 4;
         const string Pell = "Pell Shoreling";
@@ -35,11 +41,19 @@ namespace Heroes.Logic
         /// <summary>Tamsin's Short Fuse under Lab 'bombonce': the same power, by its new words.</summary>
         public static readonly PiecePowerDef BombOnce = new PiecePowerDef("shortfuse", "Short Fuse", false, "When I am cleared, I leave a fuse on my space that goes off as a blast with your next swap, once per boss attack.");
 
+        /// <summary>Lab 'mirelbuoy': what Mirel's Buoy heals, and the hit of High Tide in attacks (docs/hero-roster.md, "The ladder by bots").</summary>
+        public static double BuoyMore = 0.2, TideHit = 10;
+        const string Mirel = "Mirel Tidecall";
+        /// <summary>Mirel's Buoy under Lab 'mirelbuoy': the same power, by its new number.</summary>
+        public static readonly PiecePowerDef StrongBuoy = new PiecePowerDef("buoy", "Buoy", true, "Once a move, when I reach the bottom row, I heal standing heroes 20% of their health.");
+        public static double Buoy(Lab lab) => lab != null && lab.mirelbuoy ? BuoyMore : BuoyHeal;
+
         /// <summary>The power a hero's piece has under these switches, given the one picked for the fight (null: none picked, the
         /// default). Null when the default stays.</summary>
         public static PiecePowerDef Piece(string hero, PiecePowerDef pick, Lab lab) =>
             lab != null && lab.twocolour && hero == Pell && (pick == null || pick.Key == TwoColour.Key) ? TwoColour
-            : lab != null && lab.bombonce && hero == Tamsin && (pick == null || pick.Key == BombOnce.Key) ? BombOnce : pick;
+            : lab != null && lab.bombonce && hero == Tamsin && (pick == null || pick.Key == BombOnce.Key) ? BombOnce
+            : lab != null && lab.mirelbuoy && hero == Mirel && (pick == null || pick.Key == StrongBuoy.Key) ? StrongBuoy : pick;
 
         /// <summary>The ability s as these switches make it, or s itself when none of them touches it.</summary>
         public static SpDef Sp(SpDef s, Lab lab)
@@ -49,6 +63,7 @@ namespace Heroes.Logic
             // the extra healing for each match belongs to Mirel's wave, and Pell keeps his flat heal
             if (lab.tideheal && s.Kind == "castnet") { s = s.Clone(); s.Rest = 0; s.Text = NetText; }
             if (lab.tideheal && s.Kind == "hightide") { s = s.Clone(); s.Rest = TideHeal; s.Text = TideText; }
+            if (lab.mirelbuoy && s.Kind == "hightide") { s = s.Clone(); s.Hit = TideHit; }
             // Pow is the share, and tells the menus which of the two rules it is
             if (lab.countswap && s.Kind == "countdown") { s = s.Clone(); s.Pow = CountShare; s.Hit = CountLeast; s.Cap = CountMost; s.Text = CountText; }
             // Rest 1 tells the menus that only own swaps count
@@ -58,8 +73,10 @@ namespace Heroes.Logic
         /// <summary>The hero with its ability under these switches, or h itself when nothing changes.</summary>
         public static HeroDef Of(HeroDef h, Lab lab)
         {
-            var s = h != null ? Sp(h.Sp, lab) : null; if (s == null || ReferenceEquals(s, h.Sp)) return h;
-            h = h.Clone(); h.Sp = s; return h;
+            if (h == null || lab == null) return h;
+            var s = Sp(h.Sp, lab); double hp = lab.oskabite && h.Name == Oska ? OskaHp : h.Hp;
+            if (ReferenceEquals(s, h.Sp) && hp == h.Hp) return h;
+            h = h.Clone(); h.Sp = s; h.Hp = hp; return h;
         }
     }
 
@@ -121,7 +138,7 @@ namespace Heroes.Logic
         static void AmbushLay(Game g, int j, int s)
         {
             bool fresh = !AmbushWaits(g, s); g.hpAmbush |= 1 << s;   // laid before the bite, so a bite that beats the boss takes it away again
-            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBite, g.team[s].C, false, s);
+            Ev(g, PowerEvent(g, j, s, "ambush").Add("laid", fresh)); HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.Bite(g.lab), g.team[s].C, false, s);
         }
         // The player's swap has made its first matches (groups, after Longshot) or none at all (null).
         static void AmbushSwap(Game g, List<Group> groups)
@@ -134,7 +151,7 @@ namespace Heroes.Logic
                 if (top == null) { AmbushGone(g, s, "swap"); continue; }
                 g.hpAmbush &= ~(1 << s); g.hpFires[s]++;
                 Ev(g, Hp("ambush").Add("what", "bite").Add("slot", s).Add("n", top.Cells.Count).Add("cells", new List<int>(top.Cells)));
-                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.AmbushBig, g.team[s].C, true, s);
+                HitBoss(g, g.team[s].Atk * g.atkMul * KitTrials.BigBite(g.lab), g.team[s].C, true, s);
             }
         }
         // why: "swap" (the next swap made no match of four), "fell" (Oska fell) or "boss" (the next boss is here).

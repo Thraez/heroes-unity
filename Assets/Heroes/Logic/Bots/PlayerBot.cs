@@ -82,6 +82,14 @@ namespace Heroes.Logic.Bots
         public double Ahead = 0.5;
         /// <summary>How much stopping a mega counts, 0 to ignore it (for testing whether stopping it is skill or luck: see Tests/EditMode/TryingNowTests.MegaStopBotReport).</summary>
         public double MegaCare = 1;
+        /// <summary>Two swaps as one plan while the first is free (Sola's Double Step and Light Feet): this many of the best first swaps are
+        /// each judged by the best swap that can follow. 0, the default: one swap at a time, as every report before 29 Dec was made.</summary>
+        public int Pair;
+        /// <summary>What Pair plans: 1 a free match and the move after it, 2 a free step and the move after it, 4 also two paid moves in a row,
+        /// for every hero alike. Added up.</summary>
+        public int PairWhat = 3;
+        /// <summary>The share of those chances it takes the time to plan. A person does not plan every swap.</summary>
+        public double PairOdds = 1;
         public Action<Game> BeforeStep;  // sees the board as the step will find it
         public Action<Game> AfterStep;   // sees g.ev after each step, before the bot clears it
         public int Locks;
@@ -171,7 +179,7 @@ namespace Heroes.Logic.Bots
         }
 
         // Ambush: what the waiting shark's bite would do.
-        static double Bite(Game g, Hero h) => h.Atk * g.atkMul * KitTrials.AmbushBig * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
+        static double Bite(Game g, Hero h) => h.Atk * g.atkMul * KitTrials.BigBite(g.lab) * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
 
         // Hero pieces: what a piece is worth where it stands, for the moves after this one. Only the powers that pay for a good
         // place are here; everything a power does in the move itself is already in the numbers above.
@@ -186,7 +194,7 @@ namespace Heroes.Logic.Bots
                 if (key == "hearth") for (int b = 0; b < g.gems.Length; b++) if (Rules.GemAdj(j, b) && g.gems[b] == h.C) v += 0.7 * HearthBurn * hit;
                 if (key == "stonefall") v += 0.3 * StoneHit * hit * (g.GR - 1 - j / Gemc);   // the rows left to fall
                 // Buoy: the nearer the bottom row she floats, the nearer the heal, for as much of it as the team has room for
-                if (key == "buoy" && j / Gemc < g.GR - 1) foreach (var x in g.team) if (x.Hp > 0 && !x.Bench) v += 0.25 * Health * Math.Min(BuoyHeal, 1 - x.Hp / x.Max) * (j / Gemc) / (g.GR - 1);
+                if (key == "buoy" && j / Gemc < g.GR - 1) foreach (var x in g.team) if (x.Hp > 0 && !x.Bench) v += 0.25 * Health * Math.Min(KitTrials.Buoy(g.lab), 1 - x.Hp / x.Max) * (j / Gemc) / (g.GR - 1);
                 if (key == "temper") for (int b = 0; b < g.sg.Length; b++) if (g.sg[b] == 1 && (b / Gemc == j / Gemc || b % Gemc == j % Gemc)) v += 100;   // it would go off three wide
             }
             return v;
@@ -248,6 +256,32 @@ namespace Heroes.Logic.Bots
             }
             return sum / seeds.Length;
         }
+        // The best first swap when it may be free. A swap that costs the move is worth what it leaves, as ever. A free one is worth what
+        // the best paid swap after it leaves. After a step without a match nothing falls, so every sample shares one board and is judged
+        // like any other move. After a free match the player sees what fell before choosing, so each sample finds its own best second swap
+        // on two refills; that reads a little high, but all first swaps are free matches then, so it reads high for all of them alike.
+        Act PairBest(Game g, int[] seeds, out double top)
+        {
+            var plain = new List<(Act a, double v)>(); foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v != null) plain.Add((a, v.Value)); }
+            bool match = Rules.FreeSwapReady(g) ? (PairWhat & 1) != 0 : (PairWhat & 4) != 0 && !((PairWhat & 2) != 0 && Rules.FreeStepReady(g)); bool steps = (PairWhat & 2) != 0; Act best = default; top = double.NegativeInfinity; int looked = 0;
+            foreach (var (a, one) in plain.OrderByDescending(x => x.v))
+            {
+                double v = one; var c = GameCopy.Of(g, new Rng(seeds[0])); if (!Do(c, a)) continue;
+                bool free = c.made == g.made, step = free && c.pair == g.pair;   // a step opens no pair, a free match does
+                if (step) { if (steps) { Rest(c); var w = Second(c, seeds); if (w != null) v = w.Value; } }
+                else if (match && free == Rules.FreeSwapReady(g))
+                {
+                    if (looked++ >= Pair) continue;
+                    double sum = 0; int n = 0;
+                    foreach (int s in seeds) { c = GameCopy.Of(g, new Rng(s)); Do(c, a); Rest(c); var w = c.over ? Value(c) : Second(c, new[] { s ^ 0x2545f491, s ^ 0x1b873593 }); if (w != null) { sum += w.Value; n++; } }
+                    if (n > 0) v = sum / n;
+                }
+                if (v > top) { top = v; best = a; }
+            }
+            return best;
+        }
+        static void Rest(Game c) { for (int i = 0; i < 600 && !AtRest(c); i++) { Rules.Step(c, Dt(c)); c.ev.Clear(); } }
+        double? Second(Game c, int[] seeds) { if (!Rules.CanSwap(c)) return null; double? top = null; foreach (var b in Acts(c)) { var w = Try(c, b, seeds); if (w != null && (top == null || w > top)) top = w; } return top; }
         int[] Seeds(int n) { var o = new int[n]; for (int i = 0; i < n; i++) o[i] = (int)(brng.Next() * 2000000000); return o; }
 
         // Tap to fire: cast when it is worth more now than the bar is kept for (the boss is dazed, another hero is ready),
@@ -287,7 +321,8 @@ namespace Heroes.Logic.Bots
                 next = 0;
                 if (g.lab.tapfire && Fire(g)) continue;
                 var seeds = Seeds(Samples); Act best = default; double top = double.NegativeInfinity;
-                foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
+                if (Pair > 0 && ((PairWhat & 1) != 0 && Rules.FreeSwapReady(g) || (PairWhat & 2) != 0 && Rules.FreeStepReady(g) || (PairWhat & 4) != 0) && (PairOdds >= 1 || brng.Next() < PairOdds)) best = PairBest(g, seeds, out top);
+                else foreach (var a in Acts(g)) { var v = Try(g, a, seeds); if (v > top) { top = v.Value; best = a; } }
                 if (double.IsNegativeInfinity(top) || !Do(g, best)) { if (Locks++ > 100) break; }
             }
             return new BotResult
