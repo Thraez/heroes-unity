@@ -399,7 +399,9 @@ namespace Heroes.Tests.PlayMode
                     int t = G[j]; G[j] = G[b]; G[b] = t;
                     Piece pj = null, pb = null;
                     if (g.piece != null) { pj = g.piece[j]; pb = g.piece[b]; g.piece[j] = pb; g.piece[b] = pj; }
-                    var groups = Rules.FindGroups(g);
+                    // the faces move with their gems, as in Rules.CountPlays: a board's only play can be one that Pell's Tide Pool makes
+                    int[] hp = null; if (g.hpc != null) { hp = (int[])g.hpc.Clone(); hp[j] = g.hpc[b]; hp[b] = g.hpc[j]; }
+                    var groups = Rules.FindGroups(g, G, g.piece, hp);
                     t = G[j]; G[j] = G[b]; G[b] = t;
                     if (g.piece != null) { g.piece[j] = pj; g.piece[b] = pb; }
                     if (groups.Count == 0 && !fuse) continue;
