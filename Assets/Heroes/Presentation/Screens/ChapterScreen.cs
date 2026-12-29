@@ -77,7 +77,7 @@ namespace Heroes.Presentation
         /// <summary>The chapter on the page, 0 the first.</summary>
         public int Chapter => chapter;
         /// <summary>Turns to a chapter. A locked one can be looked at. Its next fight is picked, or its first.</summary>
-        public void Turn(int to) { chapter = Mathf.Clamp(to, 0, J.chapters.Count - 1); int next = P.Next; picked = J.ChapterOf(next) == chapter ? next : J.Start(chapter); Rebuild(); }
+        public void Turn(int to) { chapter = Mathf.Clamp(to, 0, J.chapters.Count - 1); int next = P.Next; picked = J.ChapterOf(next) == chapter ? next : J.FirstOf(chapter); Rebuild(); }
 
         protected override void OnShow() { Rebuild(); }
 
@@ -136,7 +136,7 @@ namespace Heroes.Presentation
 
         void DrawPath(ChapterData data)
         {
-            var c = C; forks = data.fights.Exists(f => f.IsFork); int n = data.fights.Count, from = J.Start(chapter), next = P.Next; UiKit.Clear(path); stops.Clear();
+            var c = C; forks = data.fights.Exists(f => f.IsFork); int n = data.fights.Count, from = J.FirstOf(chapter), next = P.Next; UiKit.Clear(path); stops.Clear();
             for (int i = 0; i + 1 < n; i++)
                 foreach (int a in Ways(data.fights[i])) foreach (int b in Ways(data.fights[i + 1]))
                 {
@@ -195,7 +195,7 @@ namespace Heroes.Presentation
 
             // the words stand on the side the path leaves free
             bool right = at.x <= 0; var w = UiKit.VBox(s.rt, "Words", 4, 0, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); float gap = c.words.y + (forks && !AfterPlain(i - J.Start(chapter)) ? c.forkAside.y : 0); w.anchoredPosition = new Vector2(right ? gap : -gap, WordsOff(i - J.Start(chapter), J.chapters[chapter].fights.Count, right));
+            w.anchorMin = w.anchorMax = new Vector2(right ? 1 : 0, 0.5f); w.pivot = new Vector2(right ? 0 : 1, 0.5f); w.sizeDelta = new Vector2(c.words.x, s.size); float gap = c.words.y + (forks && !AfterPlain(i - J.FirstOf(chapter)) ? c.forkAside.y : 0); w.anchoredPosition = new Vector2(right ? gap : -gap, WordsOff(i - J.FirstOf(chapter), J.chapters[chapter].fights.Count, right));
             var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
             var line = UiParts.Text(w, f.name, c.nameFont, isNext ? k.gold : open ? k.white : k.ink2, true, right ? TextAlignmentOptions.Left : TextAlignmentOptions.Right, true); UiKit.Le(line.gameObject, flexW: 1);
             if (open || f.hard)

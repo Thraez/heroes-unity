@@ -52,7 +52,7 @@ namespace Heroes.Tests.PlayMode
 
         static IEnumerator Moments(int chapter)
         {
-            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var hg = FxCapture.Game; var fights = JourneyData.I.chapters[chapter].fights; int from = JourneyData.I.Start(chapter); string late = "";
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); var hg = FxCapture.Game; var fights = JourneyData.I.chapters[chapter].fights; int from = JourneyData.I.FirstOf(chapter); string late = "";
             for (int n = 0; n < fights.Count; n++)
             {
                 Win(app, from + n); app.StartChapterFight(from + n, false); yield return FxCapture.Frames(40);

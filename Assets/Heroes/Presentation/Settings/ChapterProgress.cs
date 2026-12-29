@@ -95,11 +95,11 @@ namespace Heroes.Presentation
         public int Next { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return i; return Mathf.Max(0, n - 1); } }
         public bool Finished { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return false; return n > 0; } }
         /// <summary>Whether a chapter (0 is the first) may be played: the one before it is won.</summary>
-        public bool ChapterOpen(int chapter) => Open(Journey.Start(chapter));
+        public bool ChapterOpen(int chapter) => Open(Journey.FirstOf(chapter));
         public bool Started => records.Count > 0;
         /// <summary>Stars over the whole journey.</summary>
         public int Stars { get { int n = 0, m = Journey.Count; for (int i = 0; i < m; i++) n += Of(i).Stars; return n; } }
-        public int StarsOf(int chapter) { int n = 0, from = Journey.Start(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; return n; }
+        public int StarsOf(int chapter) { int n = 0, from = Journey.FirstOf(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; return n; }
         /// <summary>The Easier button shows after ChapterData.easierAfter losses in a row on the same fight, until it is won.</summary>
         public bool OfferEasier(int i) => Of(i).Losses >= Mathf.Max(1, Journey.Chapter(i).easierAfter);
         /// <summary>A boss counts as beaten once a fight with it is won. Free play offers those.</summary>

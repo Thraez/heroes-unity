@@ -65,7 +65,7 @@ namespace Heroes.Presentation
         public ChapterFight InWayOrder(int step, Func<int, int> way)
         {
             var fights = Fights; var f = fights[step]; if (!f.wayOrder) return f; var met = new List<int>();
-            for (int i = Start(ChapterOf(step)); i < step; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
+            for (int i = FirstOf(ChapterOf(step)); i < step; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
             return new ChapterFight { id = f.id, name = f.name, news = f.news, teach = f.teach, point = f.point, bosses = f.bosses.OrderBy(b => met.Contains(b.boss) ? met.IndexOf(b.boss) : met.Count).ToArray(), wayOrder = true,
                 freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard };
         }
@@ -82,13 +82,13 @@ namespace Heroes.Presentation
         }
         public int IndexOf(string id) => Fights.FindIndex(f => f.id == id);
         /// <summary>The place in the whole journey of a chapter's first fight.</summary>
-        public int Start(int chapter) { int n = 0; for (int i = 0; i < chapter && i < chapters.Count; i++) n += chapters[i].fights.Count; return n; }
+        public int FirstOf(int chapter) { int n = 0; for (int i = 0; i < chapter && i < chapters.Count; i++) n += chapters[i].fights.Count; return n; }
         /// <summary>Which chapter (0 is the first) a fight belongs to.</summary>
-        public int ChapterOf(int fight) { int c = 0; while (c < chapters.Count - 1 && fight >= Start(c + 1)) c++; return c; }
+        public int ChapterOf(int fight) { int c = 0; while (c < chapters.Count - 1 && fight >= FirstOf(c + 1)) c++; return c; }
         /// <summary>The chapter a fight belongs to: its rules for Easier, and how its fights are built.</summary>
         public ChapterData Chapter(int fight) => chapters[ChapterOf(fight)];
         /// <summary>A fight's number inside its chapter, 1 for the first.</summary>
-        public int Number(int fight) => fight - Start(ChapterOf(fight)) + 1;
+        public int Number(int fight) => fight - FirstOf(ChapterOf(fight)) + 1;
         public bool EndsChapter(int fight) => Number(fight) == Chapter(fight).fights.Count;
     }
 }
