@@ -16,7 +16,8 @@ namespace Heroes.VFX
         public float radius = 6;                 // spawn circle radius
         public float arc = 360, angle = 0;       // emit arc (degrees) and its centre direction (0 = right, 90 = up)
         public float gravity = 0;                // px/s^2 downward (negative rises)
-        public float drag = 0;                   // 0..1 velocity damping
+        public float drag = 0;                   // grows with the square of the speed in px/s: from about 0.01 a particle stands still within a frame. To slow one down, use settle
+        public float settle = 0;                 // > 0: flies out and comes to rest. Loses speed evenly, so it gets about speed / settle px far (4: 1000 px/s goes 250 px). Reduced motion sends half
         public float spin = 0;                   // degrees/s random spin range
         public float intensity = 2f;             // HDR boost: above 1 blooms
         public bool additive = true;
@@ -48,6 +49,8 @@ namespace Heroes.VFX
 
         public FxBurst Clone() => (FxBurst)MemberwiseClone();
         public FxBurst Count(int n) { count = n; return this; }
+        /// <summary>Lets the particles fly out and come to rest about speed / <paramref name="k"/> px away, in place of the recipe's drag.</summary>
+        public FxBurst Settle(float k) { settle = k; drag = 0; return this; }
         /// <summary>
         /// Switches this recipe to a painted sheet when the file is there and the piece is not a weak one; otherwise leaves
         /// it alone, so the drawn shape and its colours stay as the fallback. A painted piece is drawn on its own blend
@@ -122,13 +125,16 @@ namespace Heroes.VFX
                 var places = new System.Collections.Generic.List<Vector2>(points); int next = 0;
                 return Follow(Emit(layer, points[0], b), () => places[next++ % places.Count]);
             }
-            int per = PerPoint(b.count, points.Count, most, S.feel.particleScale);
+            int per = PerPoint(b.count, points.Count, most, S.feel.particleScale * Fewer(b));
             b.count = per * points.Count;
             var ps = Build(S.Layer(layer), Vector2.zero, b, FxStage.Order(layer) - 1 + b.sortOffset, true, true);
             for (int i = 0; i < points.Count; i++)
                 ps.Emit(new ParticleSystem.EmitParams { position = points[i], applyShapeToPosition = true }, per);
             return ps;
         }
+
+        /// <summary>Share of a recipe's particles that are sent: half of those that fly and settle with Reduced motion, else all.</summary>
+        static float Fewer(FxBurst b) => b.settle > 0 && S != null && S.feel.reducedMotion ? 0.5f : 1f;
 
         /// <summary>Particles each point gets: the count times the quality scale, at least 1, cut so the total stays under <paramref name="most"/> (0: no cap) when there is room for one each.</summary>
         public static int PerPoint(int count, int points, int most, float scale)
@@ -173,7 +179,7 @@ namespace Heroes.VFX
             rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = Vector2.zero;
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            float scale = S != null ? S.feel.particleScale : 1f;
+            float scale = S != null ? S.feel.particleScale * Fewer(b) : 1f;
             int count = byHand ? b.count : Mathf.Max(1, Mathf.RoundToInt(b.count * scale));   // by hand: EmitAt has scaled it
 
             var m = ps.main;
@@ -226,7 +232,12 @@ namespace Heroes.VFX
                 var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.Local;
                 f.x = new ParticleSystem.MinMaxCurve(0); f.y = new ParticleSystem.MinMaxCurve(-b.gravity); f.z = new ParticleSystem.MinMaxCurve(0);
             }
-            if (b.drag > 0)
+            if (b.settle > 0)
+            {
+                // dampen is the share of the speed lost in 1/30 s, whatever the frame rate
+                var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.limit = new ParticleSystem.MinMaxCurve(0); lim.dampen = 1 - Mathf.Exp(-b.settle / 30);
+            }
+            else if (b.drag > 0)
             {
                 var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.drag = new ParticleSystem.MinMaxCurve(b.drag * 10); lim.multiplyDragByParticleSize = false; lim.multiplyDragByParticleVelocity = true;
                 lim.limit = new ParticleSystem.MinMaxCurve(100000);

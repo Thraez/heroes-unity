@@ -147,9 +147,6 @@ namespace Heroes.Presentation
         [Tooltip("Chain link from which the burst plays.")] public int chainBurstFrom = 5;
         [Tooltip("The painted burst (fx-impact): size, size per link past chainBurstFrom (for four), seconds and brightness.")] public float chainBurstSize = 420;
         public float chainBurstStep = 40, chainBurstLife = 0.32f, chainBurstBright = 1.2f;
-        [Tooltip("Sparks thrown with the rays.")] public int chainSparks = 10;
-        [Tooltip("Spark speed range, canvas px per second; with their 0.45 s life they travel at most 180 px.")] public Vector2 chainSparkSpeed = new Vector2(250, 400);
-        [Tooltip("Spark size range, canvas px.")] public Vector2 chainSparkSize = new Vector2(10, 18);
 
         [Header("Stamp (mega names, BROKEN)")]
         public float stampRise = 20;

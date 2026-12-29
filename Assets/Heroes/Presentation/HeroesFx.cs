@@ -1072,7 +1072,7 @@ namespace Heroes.Presentation
                     if (Cine.Active) return;
                     Fx.Glow(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), col, tk.readyRowGlow.x, tk.readyRowGlow.y, tk.readyRowGlow.z);
                     var b = Fx.Sparks(hot, col).Count(tk.readySparks); b.radius = half * 0.6f; b.gravity = 0; b.angle = 90; b.arc = 160;
-                    b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.2f; b.lifeMax = 0.34f; b.sizeMin = 8; b.sizeMax = 16;
+                    b.speedMin = tk.readySparkSpeed.x; b.speedMax = tk.readySparkSpeed.y; b.lifeMin = 0.24f; b.lifeMax = 0.38f; b.sizeMin = 14; b.sizeMax = 24; b.Settle(tk.readySettle);
                     Fx.Emit(FxLayer.Impact, new Vector2(FightLayout.Col(s), y), b);
                     // a rim in the plain element colour behind the figure: a flash over it (even capped, and worse with a lerp
                     // toward white) turned pale Mirel white

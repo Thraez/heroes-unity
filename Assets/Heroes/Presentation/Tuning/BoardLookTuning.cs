@@ -44,6 +44,7 @@ namespace Heroes.Presentation
         public float fourRing2From = 40, fourRing2To = 220, fourRing2Life = 0.22f, fourRing2Bright = 2.5f;
         public float fourGlowSize = 440, fourGlowLife = 0.24f, fourGlowBright = 1.5f;
         public int fourSparks = 26;
+        [Tooltip("How soon the sparks of a match of four come to rest: they get about speed / this px far.")] public float fourSettle = 3.5f;
         public float fourRadius = 70, fourSpeedMin = 600, fourSpeedMax = 1300, fourSizeMin = 22, fourSizeMax = 30, fourLifeMin = 0.3f, fourLifeMax = 0.6f, fourGravity = 900;
         [Tooltip("How far the five-match centre glow leans from the gem colour to white (0 to 1).")] public float fiveGlowWhite = 0.4f;
         public float fiveGlowSize = 560, fiveGlowLife = 0.26f, fiveGlowBright = 1.6f, fiveGlowDelay = 0.1f;
@@ -54,6 +55,7 @@ namespace Heroes.Presentation
         public float fiveRing2From = 40, fiveRing2To = 160, fiveRing2Life = 0.28f, fiveRing2Bright = 3.5f;
         [Tooltip("How far the five-match inner ring and its sparks lean from the gem colour to white (0 to 1); white drew board-wide white rings.")] [Range(0, 1)] public float fiveRing2White = 0.3f;
         public int fiveSparks = 40;
+        [Tooltip("The same for a match of five.")] public float fiveSettle = 3;
         [Tooltip("Five-match spark size range, canvas px (without it the burst used the 10 px default).")] public float fiveSizeMin = 22, fiveSizeMax = 30;
         public float fiveRadius = 90, fiveSpeedMin = 700, fiveSpeedMax = 1600, fiveLifeMin = 0.35f, fiveLifeMax = 0.7f;
         public float fivePulse = 0.2f;
@@ -136,6 +138,7 @@ namespace Heroes.Presentation
         [Header("Blast cell pops")]
         [Tooltip("Chain heat given to blast cell pops: it whitens and brightens their flash, so keep it low.")] public float blastPopHeat = 0.2f, blastPopSwell = 0.4f;
         public int blastPopSparks = 6;
+        [Tooltip("How soon a blasted cell's sparks come to rest: they get about speed / this px far.")] public float blastPopSettle = 3;
 
         [Header("Spell, shape trace")]
         public float traceSize = 180, traceLife = 0.32f, traceBright = 1.8f, traceAlpha = 0.45f, traceBump = 0.25f, traceDelay = 0.06f, traceStep = 0.025f;
@@ -158,6 +161,7 @@ namespace Heroes.Presentation
         public float boltGlow2Size = 520, boltGlow2Life = 0.3f, boltGlow2Bright = 2.5f;
         public float boltSparkDelay = 0.1f;
         public int boltSparks = 22;
+        [Tooltip("How soon the bolt's sparks on the boss come to rest: they get about speed / this px far.")] public float boltSettle = 2.5f;
         public float boltRingWhite = 0.5f;
         public float boltRingFrom = 240, boltRingTo = 90, boltRingLife = 0.5f, boltRingBright = 2.2f, boltRingDelay = 0.2f;
         public float boltRing2From = 300, boltRing2To = 110, boltRing2Bright = 1.8f, boltRing2Delay = 0.3f;
@@ -183,8 +187,6 @@ namespace Heroes.Presentation
         [Tooltip("Chips are drawn over the colour behind them (true adds light, which turns them white over a pop).")] public bool shardAdditive = false;
         [Tooltip("Sort steps above the board effects layer, so chips draw over the pop ghost and flash.")] public int shardSort = 2;
         [Tooltip("Spawn circle radius of a cell's chips, canvas pixels.")] public float shardRadius = 40;
-        [Tooltip("Spawn circle radius of the match of 3 spark burst.")] public float threeSparkRadius = 60;
-        [Tooltip("Spark burst at the middle of a match of 3 (bigger matches have their own burst).")] public int threeSparks = 12;
         [Tooltip("Extra swell of the pop ghost per chain step past 1 (counted up to 4 steps).")] public float chainSwell = 0.05f;
 
         [Header("Match feel (feel pass): squash before the pop, painted sparks, a short hold")]

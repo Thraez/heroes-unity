@@ -533,7 +533,7 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.BoardFx, at, rc, tk.bornGlowSize * less, tk.bornGlowLife, tk.bornGlowBright);
                 if (kind == 2)
                 {
-                    var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius;
+                    var b = Fx.Sparks(Color.white, light).Count(tk.prismSparks); b.speedMin = tk.prismSparkSpeed * 0.7f; b.speedMax = tk.prismSparkSpeed; b.gravity = 0; b.radius = tk.prismSparkRadius; b.Settle(tk.prismSettle);
                     Fx.Emit(FxLayer.BoardFx, at, b);
                     S.Shake(tk.prismSlamShake);
                 }
@@ -570,7 +570,7 @@ namespace Heroes.Presentation
             Fx.Glow(FxLayer.BoardFx, at, glow, tk.popGlowSize, tk.popGlowLife, tk.popGlowBright, delay);
             if (sparks > 0)
             {
-                var b = Fx.Sparks(glow, core).Count(Mathf.RoundToInt(tk.popSparks * sparks)); b.speedMin = tk.sparkSpeedMin; b.speedMax = tk.sparkSpeedMax; b.sizeMin = tk.sparkSizeMin; b.sizeMax = tk.sparkSizeMax; b.gravity = tk.sparkGravity;
+                var b = Fx.Sparks(glow, core).Count(Mathf.RoundToInt(tk.popSparks * sparks)); b.speedMin = tk.sparkSpeedMin; b.speedMax = tk.sparkSpeedMax; b.sizeMin = tk.sparkSizeMin; b.sizeMax = tk.sparkSizeMax; b.gravity = tk.sparkGravity; b.Settle(tk.popSettle);
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, b); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, b));
             }
         }
@@ -1101,7 +1101,7 @@ namespace Heroes.Presentation
                     fx.FlashHero(slot);
                 }
                 Fx.ArtRing(FxLayer.Impact, top, col, tk.boomRingFrom, tk.boomRingTo, tk.boomRingLife, tk.boomRingBright);
-                var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed;
+                var b = Fx.Sparks(col, Color.white).Count(tk.boomSparks); b.speedMax = tk.boomSparkSpeed; b.Settle(tk.boomSettle);
                 Fx.Emit(FxLayer.Impact, top, b);
                 fx.CardGlow(slot, tk.boomCardGlow);
                 if (hit) { S.Shake(3); S.HitStop(2); } else S.Shake(1);

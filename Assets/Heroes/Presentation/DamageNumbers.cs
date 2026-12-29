@@ -738,8 +738,6 @@ namespace Heroes.Presentation
             var col = k.chainColours[k.chainColours.Length - 1];
             var at = ComboOn ? k.comboPotAt : ChainAt(k.chainSizes[k.chainSizes.Length - 1], k);
             Fx.ArtImpact(FxLayer.Impact, at, col, k.chainBurstSize + k.chainBurstStep * Mathf.Min(4, n - k.chainBurstFrom), k.chainBurstLife, k.chainBurstBright);
-            var b = Fx.Sparks(Color.Lerp(col, Color.white, 0.3f), col).Count(k.chainSparks); b.gravity = 0; b.lifeMin = 0.3f; b.lifeMax = 0.45f; b.speedMin = k.chainSparkSpeed.x; b.speedMax = k.chainSparkSpeed.y; b.sizeMin = k.chainSparkSize.x; b.sizeMax = k.chainSparkSize.y;
-            Fx.Emit(FxLayer.Impact, at, b);
         }
 
         /// <summary>A big word stamped over a point: 140% to 100%, held, then faded (mega names, BROKEN).</summary>

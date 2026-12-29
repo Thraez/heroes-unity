@@ -58,11 +58,6 @@ namespace Heroes.Presentation
                 PaintedSparks(S, cells[i], c, d, tk);
                 if (dress != 0) DressCell(S, dress, cells[i], c, d, tk);
             }
-            if (n == 3 && tk.threeSparks > 0 && loud >= 1)
-            {
-                var sp3 = Fx.Sparks(glow, core).Count(tk.threeSparks); sp3.radius = tk.threeSparkRadius; sp3.speedMin = tk.sparkSpeedMin; sp3.speedMax = tk.sparkSpeedMax * 1.2f; sp3.sizeMin = tk.sparkSizeMin; sp3.sizeMax = tk.sparkSizeMax; sp3.gravity = tk.sparkGravity; sp3.lifeMin = tk.sparkLifeMin; sp3.lifeMax = tk.sparkLifeMax;
-                Fx.Emit(FxLayer.BoardFx, mid, sp3);
-            }
             // a big group flashes as one soft glow in its gem colour over the cells it covers (an outline drew a plain box
             // round the row)
             if (n >= tk.outlineAt) GroupGlow(S, cells, glow, tk);
@@ -93,7 +88,7 @@ namespace Heroes.Presentation
                 if (dress != 0) DressGroup(S, dress, mid, c, tk);
                 else Fx.ArtImpact(FxLayer.BoardFx, mid, core, tk.fourRing2To * 2, tk.fourRing2Life, tk.groupImpactBright);
                 Fx.Glow(FxLayer.BoardFx, mid, core, tk.fourGlowSize, tk.fourGlowLife, tk.fourGlowBright);
-                var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity;
+                var burst = Fx.Sparks(glow, core).Count(tk.fourSparks); burst.radius = tk.fourRadius; burst.speedMin = tk.fourSpeedMin; burst.speedMax = tk.fourSpeedMax; burst.sizeMin = tk.fourSizeMin; burst.sizeMax = tk.fourSizeMax; burst.lifeMin = tk.fourLifeMin; burst.lifeMax = tk.fourLifeMax; burst.gravity = tk.fourGravity; burst.Settle(tk.fourSettle);
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 fx.HoldFx(tk.fourHold);
             }
@@ -107,7 +102,7 @@ namespace Heroes.Presentation
                 Fx.ArtRing(FxLayer.BoardFx, mid, glow, tk.fiveRingFrom, tk.fiveRingTo, tk.fiveRingLife, tk.fiveRingBright, false, 0, tk.artRingBright);
                 if (dress != 0) DressGroup(S, dress, mid, c, tk);
                 else Fx.ArtImpact(FxLayer.BoardFx, mid, glow, tk.fiveRing2To * 3 * less, tk.fiveRing2Life, tk.groupImpactBright);
-                var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax;
+                var burst = Fx.Sparks(Color.Lerp(glow, Color.white, tk.fiveRing2White), glow).Count(tk.fiveSparks); burst.sizeMin = tk.fiveSizeMin; burst.sizeMax = tk.fiveSizeMax; burst.radius = tk.fiveRadius; burst.speedMin = tk.fiveSpeedMin; burst.speedMax = tk.fiveSpeedMax; burst.lifeMin = tk.fiveLifeMin; burst.lifeMax = tk.fiveLifeMax; burst.Settle(tk.fiveSettle);
                 Fx.Emit(FxLayer.BoardFx, mid, burst);
                 if (ladder != null) { S.Shake(ladder.five.x); S.HitStop(ladder.five.y); } else S.Shake(1);
                 fx.HoldFx(tk.fiveHold); S.PostPulse(tk.fivePulse);
@@ -319,7 +314,7 @@ namespace Heroes.Presentation
             }
             else if (sparks > 0)
             {
-                var bu = Fx.Sparks(glow, core).Count(sparks); bu.speedMin = tk.sparkSpeedMin; bu.speedMax = tk.sparkSpeedMax; bu.sizeMin = tk.sparkSizeMin; bu.sizeMax = tk.sparkSizeMax; bu.gravity = tk.sparkGravity; bu.lifeMin = tk.sparkLifeMin; bu.lifeMax = tk.sparkLifeMax;
+                var bu = Fx.Sparks(glow, core).Count(sparks); bu.speedMin = tk.sparkSpeedMin; bu.speedMax = tk.sparkSpeedMax; bu.sizeMin = tk.sparkSizeMin; bu.sizeMax = tk.sparkSizeMax; bu.gravity = tk.sparkGravity; bu.lifeMin = tk.sparkLifeMin; bu.lifeMax = tk.sparkLifeMax; bu.Settle(tk.blastPopSettle);
                 if (delay <= 0) Fx.Emit(FxLayer.BoardFx, at, bu); else S.After(delay, () => Fx.Emit(FxLayer.BoardFx, at, bu));
             }
         }
@@ -852,7 +847,7 @@ namespace Heroes.Presentation
                 Fx.Glow(FxLayer.Impact, to, glow, tk.boltGlow2Size, tk.boltGlow2Life, tk.boltGlow2Bright, tk.boltGlowDelay);
                 S.After(tk.boltSparkDelay, () =>
                 {
-                    var sp = Fx.Sparks(Color.white, glow).Count(tk.boltSparks);
+                    var sp = Fx.Sparks(Color.white, glow).Count(tk.boltSparks).Settle(tk.boltSettle); sp.sizeMin = 16; sp.sizeMax = 28; sp.radius = 40;
                     Fx.Emit(FxLayer.Impact, to, sp);
                 });
                 Fx.Ring(FxLayer.Impact, to, Color.Lerp(glow, Color.white, tk.boltRingWhite), tk.boltRingFrom, tk.boltRingTo, tk.boltRingLife, tk.boltRingBright, true, tk.boltRingDelay);

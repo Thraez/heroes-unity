@@ -84,6 +84,7 @@ namespace Heroes.Presentation
         public float slamRingFrom = 50, slamRingTo = 150, slamRingLife = 0.28f, slamRingBright = 3.4f;
         public int prismSparks = 8;
         public float prismSparkSpeed = 900, prismSparkRadius = 30;
+        [Tooltip("How soon the sparks come to rest: they get about speed / this px far.")] public float prismSettle = 3;
         [Tooltip("Shake tier at the slam of a blast gem and of a prism (HTML S1 and S2).")] public int blastSlamShake = 1, prismSlamShake = 2;
 
         [Tooltip("Painted burst as a new special slams in (gold sun-flare for a blast gem, the gem's light for a prism): canvas px across, seconds, brightness.")] public Vector3 slamBurst = new Vector3(380, 0.32f, 1.2f);
@@ -101,6 +102,7 @@ namespace Heroes.Presentation
         [Tooltip("How far the ghost lightens towards white (0 to 1). Keep it low so a popped gem keeps its colour.")] public float popWhite = 0.25f;
         public float popGlowSize = 220, popGlowLife = 0.2f, popGlowBright = 2.2f;
         public int popSparks = 6;
+        [Tooltip("How soon a popped cell's sparks come to rest: they get about speed / this px far.")] public float popSettle = 3;
         public float sparkSpeedMin = 250, sparkSpeedMax = 700, sparkSizeMin = 8, sparkSizeMax = 16, sparkGravity = 1200;
 
         [Header("Plain match, blast, spell")]
@@ -210,6 +212,7 @@ namespace Heroes.Presentation
         public float boomRingFrom = 30, boomRingTo = 220, boomRingLife = 0.3f, boomRingBright = 3f;
         public int boomSparks = 14;
         public float boomSparkSpeed = 900;
+        [Tooltip("How soon the sparks on the struck hero come to rest: they get about speed / this px far.")] public float boomSettle = 3;
         public float boomCardGlow = 0.8f;
         public Color boomFrameDark = new Color(0.18f, 0.03f, 0.03f);
 
