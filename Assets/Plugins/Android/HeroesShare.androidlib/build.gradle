@@ -9,5 +9,6 @@ android {
 
     defaultConfig {
         minSdk Integer.parseInt(getProperty("unity.minSdkVersion"))
+        consumerProguardFiles 'consumer-rules.pro'
     }
 }

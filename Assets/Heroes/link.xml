@@ -1,0 +1,11 @@
+<linker>
+  <!-- The game finds its abilities, bosses, hero bands and tuning by looking through its own classes (Assembly.GetTypes,
+       GetFields), which the code stripping of a phone build cannot see. So nothing of ours is ever stripped. -->
+  <assembly fullname="Heroes.Logic" preserve="all"/>
+  <assembly fullname="Heroes.VFX" preserve="all"/>
+  <assembly fullname="Heroes.Presentation" preserve="all"/>
+  <!-- PlayerBot copies the rules' state with this one. -->
+  <assembly fullname="mscorlib">
+    <type fullname="System.Object" preserve="all"/>
+  </assembly>
+</linker>
