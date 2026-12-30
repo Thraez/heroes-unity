@@ -93,3 +93,38 @@ Read "Job J" above first: folder, sizes, grid, speed and the frame plan still ho
    Each big chip has a light side and a dark side. At 150 pixels wide it must read as a joyful hit of gold.
 2. **`hero-join.png`.** What is wrong: it reads as a stone goblet or a plant in a pot, with hard edges and a clear object in the middle. Wanted: only light and air, no object. A wide soft glow rises from the ground, as wide as two thirds of the cell, with long rays of different
    lengths fanning out upwards. Two or three broad see-through veils drift round it, thin at their edges. Motes float up in front and behind. The middle is the calmest part, because the hero stands in front of it. From frame to frame the rays and veils keep moving.
+
+# Job M: the Dusk boss, all pictures
+
+I picked idea B from Job H, the bird of torn paper and ink. But every boss in the game is a living creature, and the first bird looks like folded paper: the head is tiny, it has no legs, and both wings are the same stiff shape. So first bring it to life, then make the set.
+
+Read the STYLE paragraph in Chat 1 of `C:/Users/pvpro/Documents/heroes-unity/docs/boss-chatgpt-messages.md`: it holds for every picture. Look at `dusk-boss/b-figure.png` and `dusk-boss/b-place.png` in `C:/Users/pvpro/Documents/heroes-art-raw/`, and at the four bosses in
+`C:/Users/pvpro/Documents/heroes-unity/Assets/Heroes/Art/Bosses/`, which it must stand next to. Save in `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/`.
+
+**The boss: The Last Folio.** The keeper of a drowned archive folded the names of the missing into a bird and hid inside it. Now it is awake, old, clever and hungry for names. Keep from idea B: the wide wings of torn pages, violet and near black with pale ivory paper, the folded breast that glows
+pale ivory, the paper clasp under it. Change:
+- A real head, about a quarter as wide as the body: a heavy hooked beak of black lacquered paper, a crest of torn page edges, and two deep eyes with a small ivory light that look at the player. It has a mood: watchful, sad, dangerous.
+- A living body: a strong neck, a deep chest, weight on two big ink-black talons. Feathers and pages grow out of each other, soft near the body and torn paper at the tips. Wet ink runs down the longest feathers and drips.
+- The two wings are never the same shape. One is a little higher or more open.
+- Pages carry only blots, strokes and faded lines. No readable letters.
+
+**The pictures.** Make number 1 first, up to three tries, and go on only when the head, eyes and talons are right. Every other picture is an edit of it or uses it as the reference: same head, same clasp, same colours. Where it says clear background, make it really transparent, with no rim. If your tool can't, use flat green 0 200 60 and say so.
+1. `last-folio-figure.png`, 1024 x 1536, clear: the whole boss from the front in a calm stance on its talons, wings half folded and hanging like a cloak, head a little to one side. 8 percent empty at every side.
+2. `last-folio.png`, 1254 x 1254, clear: head, neck and chest, the glow on the breast at the bottom third, nothing important in the lowest 15 percent.
+3. `last-folio-charge.png`, 1024 x 1536, clear: the moment before its big attack. Wings spread and lifted, head low and forward, beak open, the breast blazing ivory, loose pages pulled in towards it. Talons in the same place as in picture 1.
+4. `last-folio-break.png`, 1024 x 1536, clear: the attack was stopped. The clasp is torn, the breast hangs open and dim, one wing is crushed and dragging, the head hangs, pages fall out. Sad, not gory.
+5. `last-folio-strike.png`, 1024 x 1536, clear: the hit. It lunges towards the viewer, one talon forward, wings swept back.
+6. `last-folio-cutin.png`, 1536 x 1024, full picture: very close on one eye and the beak, the ivory light flaring, torn pages rushing past, violet speed streaks.
+7. `last-folio-splash.png`, 1024 x 1536, full picture: the big entrance, seen from low down. It drops out of the dark between broken bookshelves with its wings wide open, ivory light through the pages, ink rain.
+8. `last-folio-bg.png`, 1024 x 1536, full picture, no boss: the flooded archive of `b-place.png`, dark and calm in the middle, a little softer and darker than the boss.
+9. `last-folio-fx.png`, 1024 x 1536, clear, no boss: its big attack alone. A whirl of torn pages and black ink that closes in from all sides, ivory light in the cracks, the middle left fairly clear.
+10. `sheet.png`: pictures 1, 3, 4 and 5 side by side at the same scale, and each once more 100 pixels tall.
+
+# Job N: a living bell, for a later boss
+
+The bell from Job H (`C:/Users/pvpro/Documents/heroes-art-raw/dusk-boss/a-figure.png`) is a strong idea, but it is a thing with something in it. Make it a creature. Same rules and STYLE as Job M. Save in `C:/Users/pvpro/Documents/heroes-art-raw/bell-boss/`.
+Three different ways, each 1024 x 1536, the whole boss from the front on flat green 0 200 60, no green light on it:
+- `bell-1.png`: a huge hermit creature from the deep that wears the cracked bell as its shell. Heavy claws and long feelers reach out from under the rim, two old eyes in the dark.
+- `bell-2.png`: a drowned giant whose head and shoulders are the bell. Long arms wrapped in chains, the glowing clapper is its heart.
+- `bell-3.png`: your own best way to make the bell alive.
+Then `bells.png`: the three side by side, and each once more 100 pixels tall.
