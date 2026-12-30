@@ -104,7 +104,7 @@ namespace Heroes.Presentation.Bosses
             megaSeen = time; megaGlow = Mathf.Max(megaGlow, 0.3f + 0.7f * charge);
         }
 
-        public override void OnMegaBreak() { megaGlow = 0; base.OnMegaBreak(); Scraps(FxLayer.Impact, Chest, 18, 160); }
+        public override void OnMegaBreak() { megaGlow = 0; base.OnMegaBreak(); if (Fx.Flip(FxLayer.Impact, "flip-folio-burst", Chest, K.burstSize) == null) Scraps(FxLayer.Impact, Chest, 18, 160); else Scraps(FxLayer.Impact, Chest, 8, 160); }
         public override void Hit(double d, bool big, int c) { base.Hit(d, big, c); if (big) Scraps(FxLayer.Impact, BodyToPlay(chestAt), 6, 90); }
         protected override void PlainChips(PlainHitTuning k, Vector2 at, float share) => Scraps(FxLayer.Impact, at, Mathf.RoundToInt(PlainHitTuning.Of(k.ice, PlainSize) * share), 30);
 
@@ -113,6 +113,7 @@ namespace Heroes.Presentation.Bosses
         {
             if (n <= 0 || Calm) return;
             var b = Fx.Shards(Paper, Violet).Count(n); b.radius = radius; b.gravity = 700; b.speedMin = 180; b.speedMax = 620; b.lifeMin = 0.6f; b.lifeMax = 1.1f; b.noise = 60; b.sizeMin = 14; b.sizeMax = 34;
+            if (FxArt.Usable("flip-folio-scrap")) { b.Flip("flip-folio-scrap", 1f); b.sizeMin = K.scrapSize.x; b.sizeMax = K.scrapSize.y; }
             Fx.Emit(layer, at, b);
         }
 
@@ -131,11 +132,16 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dy = 22, sy = 0.05f, rot = side * 2 }, k.rakeTime.x * 0.8f, k.rakeTime.x * 0.2f, 0.3f);
             Fx.Glow(FxLayer.Impact, Chest, Paper, 200, k.rakeTime.x, 1.6f, 0, 0.8f);
             if (Posed) Streak(at, land);
-            var dir = new Vector2(side * 0.45f, -1).normalized; var across = new Vector2(-dir.y, dir.x);
-            for (int i = -1; i <= 1; i++)
+            // the painted cuts run from the top right to the bottom left, so they are turned over for a hero on the right
+            var claw = Fx.Flip(FxLayer.Impact, "flip-folio-claw", at, k.clawSize, 0, null, 0, 1f, land - 0.04f, true, (it, g, p) => it.rt.localScale = new Vector3(-side, 1, 1));
+            if (claw == null)
             {
-                var mid = at + across * i * k.rake.z; float len = k.rake.x * (i == 0 ? 1 : 0.8f);
-                Gash(FxLayer.Impact, mid - dir * len / 2, mid + dir * len / 2, k.rake.y, Paper, new Color(Ink.r, Ink.g, Ink.b, 0.85f), 1.3f, land - 0.03f + 0.02f * (i + 1), 0.06f, 0.06f, 0.2f);
+                var dir = new Vector2(side * 0.45f, -1).normalized; var across = new Vector2(-dir.y, dir.x);
+                for (int i = -1; i <= 1; i++)
+                {
+                    var mid = at + across * i * k.rake.z; float len = k.rake.x * (i == 0 ? 1 : 0.8f);
+                    Gash(FxLayer.Impact, mid - dir * len / 2, mid + dir * len / 2, k.rake.y, Paper, new Color(Ink.r, Ink.g, Ink.b, 0.85f), 1.3f, land - 0.03f + 0.02f * (i + 1), 0.06f, 0.06f, 0.2f);
+                }
             }
             S.After(land, () => { Land(at, 1); Scraps(FxLayer.Impact, at, k.rakeScraps, 60); }, true);
             return land;
@@ -148,10 +154,13 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dy = 26, sy = 0.06f, sx = -0.03f }, land * 0.6f, 0.04f, 0.1f);
             Key(new BossPose { dy = -14, sy = -0.05f, sx = 0.07f }, 0.06f, 0.12f, 0.35f, land * 0.75f);
             float from = Mathf.Max(0, land - (HeroesFx.Card(0).x + 60) / speed), life = 5 * step + 0.25f;
-            if (FxArt.Usable("flip-slash-arc"))
+            bool painted = FxArt.Usable("flip-folio-gust");
+            if (painted)
+                Fx.Flip(FxLayer.Travel, "flip-folio-gust", new Vector2(-600, y), k.gustSize, life, null, 0, 1f, from, true, (it, g, p) => it.rt.anchoredPosition = new Vector2(RowX(from + it.age, land, step), y));
+            else if (FxArt.Usable("flip-slash-arc"))
                 Fx.Flip(FxLayer.Travel, "flip-slash-arc", new Vector2(-600, y), k.gustArc.x, life, new Color(Violet.r, Violet.g, Violet.b, k.gustArc.y), -90, 1.3f, from, true,
                     (it, g, p) => it.rt.anchoredPosition = new Vector2(RowX(from + it.age, land, step) - k.gustArc.x * 0.2f, y));
-            for (int i = 0; i < (Calm ? 5 : (int)k.gust.x); i++)
+            for (int i = 0; i < (painted ? 0 : Calm ? 5 : (int)k.gust.x); i++)
             {
                 float back = Random.value * k.gustSpread.x, up = (Random.value - 0.5f) * k.gustSpread.y, size = Mathf.Lerp(k.gust.y, k.gust.z, Random.value * Random.value), spin = Random.Range(-420f, 420f), ph = Random.value * 6.28f, turn = Random.value * 360; bool pale = i % 3 != 0;
                 var col = pale ? Paper : Violet; bool behind = i % 2 == 0;
@@ -180,7 +189,7 @@ namespace Heroes.Presentation.Bosses
             Key(new BossPose { dy = 34, sy = 0.08f }, wind * 0.9f, wind * 0.1f, 0.4f); Key(new BossPose { dy = -18, sy = -0.07f, sx = 0.05f }, 0.05f, 0.16f, 0.45f, wind);
             Fx.Dim(FxLayer.Back, Color.black, 0.6f, 1.2f, 0.25f, 0.3f, true);
             Fx.Glow(FxLayer.Impact, from, Paper, 460, wind + 0.1f, 2.6f, 0, 0.85f);
-            if (!Calm) { var m = Fx.Motes(Paper, Violet).Count(28); m.inward = 460; m.lifeMin = m.lifeMax = wind; Fx.Emit(FxLayer.Impact, from, m); }
+            if (Fx.Flip(FxLayer.Impact, "flip-folio-gather", from, k.gatherSize, wind * 24 / 20f, null, 0, 1f, 0, true) == null && !Calm) { var m = Fx.Motes(Paper, Violet).Count(28); m.inward = 460; m.lifeMin = m.lifeMax = wind; Fx.Emit(FxLayer.Impact, from, m); }
             bool led = false;
             for (int s = 0; s < 5; s++)
             {

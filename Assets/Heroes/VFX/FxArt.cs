@@ -137,6 +137,9 @@ namespace Heroes.VFX
             { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
             { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling
             { "flip-fuse-wave", new FlipSheet(5, 4, 20, 48, false, 11) },            // 288 px: one wave over the whole board
+            // The Last Folio (docs/chatgpt-jobs-6.md, Tools/flipbooks/pack_vfx6.py): three claw cuts, the front of a wing beat in the middle of its cell, pages pulled in to a flash on frame 20, pages thrown out, one page that tumbles; a page on the board that folds into a bird, or tears
+            { "flip-folio-claw", new FlipSheet(6, 4, 24, 30, false, 5) }, { "flip-folio-gust", new FlipSheet(6, 4, 24, 30, true, 0) }, { "flip-folio-gather", new FlipSheet(6, 4, 24, 30, false, 14) }, { "flip-folio-burst", new FlipSheet(6, 4, 24, 30, false, 8) },
+            { "flip-folio-scrap", new FlipSheet(6, 4, 24, 30, true, 0) }, { "flip-page-fold", new FlipSheet(6, 4, 24, 30, false, 14) }, { "flip-page-tear", new FlipSheet(6, 4, 24, 30, false, 10) },
             // menus (Job L, docs/chatgpt-jobs-5.md), played by MenuFlip: chips fly off a landing star, light rises behind a hero who joins
             { "flip-star-land", new FlipSheet(6, 4, 24, 30, false, 3) }, { "flip-hero-join", new FlipSheet(6, 4, 24, 30, false, 12, true) },
         };
