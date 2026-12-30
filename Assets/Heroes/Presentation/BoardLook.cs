@@ -17,8 +17,8 @@ namespace Heroes.Presentation
         // board edges in play px (cells 140..940 x 700..1500, 200 px each)
         const float BoardL = 40, BoardR = 1040;
         // where the board is now: fixed numbers here sent every upright beam and band over the heroes after the board moved down
-        static float BoardT => HeroesFx.Cell(0).y + 100;
-        static float BoardB => HeroesFx.Cell(24).y - 100;
+        static float BoardT => FightLayout.BoardTop;
+        static float BoardB => FightLayout.BoardTop - FightLayout.BoardHeight;
 
         static Vector2 Centre => new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2);
         /// <summary>The board's square in play px.</summary>
@@ -161,7 +161,7 @@ namespace Heroes.Presentation
         /// </summary>
         static void DressCell(FxStage S, int dress, int j, int c, float delay, BoardLookTuning tk)
         {
-            if (j < 0 || j >= 25) return;
+            if (j < 0 || j >= FightLayout.Cells) return;
             var at = HeroesFx.Cell(j); var glow = HeroesPalette.Glow(c); var core = HeroesPalette.Core(c);
             if (dress == 2)
             {
@@ -272,7 +272,7 @@ namespace Heroes.Presentation
         /// </summary>
         internal static void Pop(BoardFx b, FxStage S, int j, int c, float delay, float heat, int sparks, float swell = 0.35f, Color? tint = null, FxBurst chips = null, float flashMul = 1f)
         {
-            if (j < 0 || j >= 25 || c < 0 || c > 4) return;
+            if (j < 0 || j >= FightLayout.Cells || c < 0 || c > 4) return;
             var tk = Tuning<BoardLookTuning>.I;
             var GemSize = new Vector2(tk.gemSize, tk.gemSize);
             var at = HeroesFx.Cell(j); var sp = Gem(c, 0);
@@ -326,7 +326,7 @@ namespace Heroes.Presentation
         /// </summary>
         static void PaintedSparks(FxStage S, int j, int c, float delay, BoardLookTuning tk)
         {
-            if (tk.paintedSparks <= 0 || j < 0 || j >= 25 || c < 0 || c > 4) return;
+            if (tk.paintedSparks <= 0 || j < 0 || j >= FightLayout.Cells || c < 0 || c > 4) return;
             var glow = HeroesPalette.Glow(c); var at = HeroesFx.Cell(j);
             var ps = Fx.Sparks(Color.Lerp(glow, Color.white, 0.35f), glow).Count(tk.paintedSparks);
             ps.additive = true; ps.intensity = tk.paintedSparkBright; ps.gravity = 0; ps.drag = 0.1f;
@@ -368,7 +368,7 @@ namespace Heroes.Presentation
         {
             if (S == null || cells == null || cells.Count == 0) return;
             Vector2 lo = new Vector2(1e5f, 1e5f), hi = new Vector2(-1e5f, -1e5f);
-            foreach (int j in cells) { if (j < 0 || j >= 25) continue; var p = HeroesFx.Cell(j); lo = Vector2.Min(lo, p); hi = Vector2.Max(hi, p); }
+            foreach (int j in cells) { if (j < 0 || j >= FightLayout.Cells) continue; var p = HeroesFx.Cell(j); lo = Vector2.Min(lo, p); hi = Vector2.Max(hi, p); }
             if (hi.x < lo.x) return;
             var size = hi - lo + Vector2.one * (2 * tk.groupGlowPad);
             float a0 = tk.groupGlowAlpha;
@@ -387,7 +387,7 @@ namespace Heroes.Presentation
             var tex = FxTex.Get(FxShape.Square);
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue;
+                if (j < 0 || j >= FightLayout.Cells) continue;
                 int r = j / 5, c = j % 5; var p = HeroesFx.Cell(j);
                 // row 0 is the top row: its top edge is +y
                 if (r == 0 || !set.Contains(j - 5)) Edge(p + new Vector2(0, 100), true);
@@ -443,7 +443,7 @@ namespace Heroes.Presentation
             if (kind == 6) { Abilities.WashSig.Wave(b, e); return; }   // wash: the bottom rows, its own wave
             if (kind == 7 && Abilities.DiveShark.Break(b, e)) return;   // Dive: the gems her shark has bitten through
             if (kind == 7 && Abilities.ShadeCut.Break(b, e)) return;   // Afterimage: the gems in her shadows fall in two
-            if (S == null || at < 0 || at >= 25 || kind < 1 || kind > 4) { b.BlastBasic(e); return; }
+            if (S == null || at < 0 || at >= FightLayout.Cells || kind < 1 || kind > 4) { b.BlastBasic(e); return; }
             var cells = e.Ints("cells"); var ks = e.Ints("ks");
             var p = HeroesFx.Cell(at);
             var tk = Tuning<BoardLookTuning>.I;
@@ -468,7 +468,7 @@ namespace Heroes.Presentation
             bool bitsFly = kind != 4 && count > 0 && FxArt.Usable(Bit(k));
             if (bitsFly && !Abilities.ElementFx.Calm)
             {
-                var from = new List<Vector2>(); foreach (int j in cells) if (j >= 0 && j < 25) from.Add(HeroesFx.Cell(j));
+                var from = new List<Vector2>(); foreach (int j in cells) if (j >= 0 && j < FightLayout.Cells) from.Add(HeroesFx.Cell(j));
                 Fx.EmitAt(FxLayer.BoardFx, from, ShardBurst(k, ek.blastBits.x, 2, 2, tk), ek.blastBits.y);
             }
 
@@ -505,7 +505,7 @@ namespace Heroes.Presentation
                         // the side rows and columns it also clears get their own beams, from the cell beside the origin
                         foreach (int side in new[] { -1, 1 })
                         {
-                            var ph = p + new Vector2(0, side * 200); var pv = p + new Vector2(side * 200, 0);
+                            var ph = p + new Vector2(0, side * FightLayout.RowStep); var pv = p + new Vector2(side * 200, 0);
                             if (ph.y > BoardB && ph.y < BoardT) { Beam(S, ph, 0, EdgeDist(ph, 0), col, tk.b3SideBeam); Beam(S, ph, 180, EdgeDist(ph, 2), col, tk.b3SideBeam); }
                             if (pv.x > BoardL && pv.x < BoardR) { Beam(S, pv, 90, EdgeDist(pv, 1), col, tk.b3SideBeam); Beam(S, pv, 270, EdgeDist(pv, 3), col, tk.b3SideBeam); }
                         }
@@ -560,7 +560,7 @@ namespace Heroes.Presentation
                         // top tier: spokes rush in to the origin, then every cell lights in a rainbow wave and the board throws chunks
                         Spokes(S, p);
                         var centre = new Vector2((BoardL + BoardR) / 2, (BoardB + BoardT) / 2);
-                        for (int j = 0; j < 25; j++)
+                        for (int j = 0; j < FightLayout.Cells; j++)
                         {
                             var cp = HeroesFx.Cell(j); float dist = Vector2.Distance(cp, p);
                             CellFlash(S, cp, Color.HSVToRGB(Mathf.Repeat(dist / tk.b4TintReach, 1), tk.b4TintSat + tk.b4CellSat, 1f), tk.b4SpokeLife + dist / tk.b4CellSweep);
@@ -613,7 +613,7 @@ namespace Heroes.Presentation
             var s = b.Host.S;
             int at = e.Int("at"), c = Mathf.Clamp(e.Int("k"), 0, 4);
             var cells = e.Ints("cells");
-            if (at < 0 || at >= 25 || cells == null) return;
+            if (at < 0 || at >= FightLayout.Cells || cells == null) return;
             var k = Tuning<HitFeelTuning>.I;
             var atPx = HeroesFx.Cell(at);
             var colour = HeroesPalette.Glow(c);
@@ -628,7 +628,7 @@ namespace Heroes.Presentation
             Fx.Ring(FxLayer.BoardFx, atPx, colour, k.starRingFrom, radius, life, k.starSmallAlpha);
             var tk = Tuning<BoardLookTuning>.I;
             var points = new List<Vector2>();
-            foreach (int j in cells) if (j >= 0 && j < 25) points.Add(HeroesFx.Cell(j));
+            foreach (int j in cells) if (j >= 0 && j < FightLayout.Cells) points.Add(HeroesFx.Cell(j));
             var dust = ShardBurst(c, Mathf.Max(1, Mathf.RoundToInt(tk.shards3 * k.starSmallBits)), 1, 2, tk);
             Fx.EmitAt(FxLayer.BoardFx, points, dust, k.starSmallParticleCap);
         }
@@ -909,7 +909,7 @@ namespace Heroes.Presentation
         public static void Frost(BoardFx b, int j, float delay, HeroesPalette.BossCols pal)
         {
             var fx = b.Host; var S = fx != null ? fx.S : null;
-            if (S == null || j < 0 || j >= 25) return;
+            if (S == null || j < 0 || j >= FightLayout.Cells) return;
             var tk = Tuning<BoardLookTuning>.I;
             var IceCol = tk.iceColour;
             var to = HeroesFx.Cell(j); var from = fx.BossCentre;

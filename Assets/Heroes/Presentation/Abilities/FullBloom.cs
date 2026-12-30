@@ -150,7 +150,7 @@ namespace Heroes.Presentation.Abilities
                 Blossom(FxLayer.BoardFx, at, 150 + 34 * Mathf.Abs(Mathf.Sin(r * 2.3f + c * 1.7f)), fast ? 0.14f : 0.24f, fast ? 0.05f : 0.16f, fast ? 0.3f : 0.5f, d * time, 0, 40 * Mathf.Sin(r * 1.9f + c * 3.1f));
             }
             // the petals the wind takes along, row by row, and a soft light with them
-            for (int r = 0; r < 5; r++)
+            for (int r = 0; r < FightLayout.Rows; r++)
             {
                 var pts = new List<Vector2>(); for (int c = 0; c < 5; c++) pts.Add(HeroesFx.Cell(r * 5 + c) + new Vector2(0, 100));
                 S.After(time * (r * 200f + 60) / far, () => { var b = Petals(ElementFx.Bits(2), 160, 420, 24, 46); b.angle = -90; b.arc = 120; b.real = true; Fx.EmitAt(FxLayer.BoardFx, pts, b); }, true);
@@ -195,7 +195,7 @@ namespace Heroes.Presentation.Abilities
         sealed class Link { public FlipGraphic pic; public float from; }
         HeroesFx fx; Hero hero; int slot; readonly List<Link> links = new List<Link>(); readonly Shoot[] buds = new Shoot[Buds]; readonly FlipGraphic[] corners = new FlipGraphic[2];
         float reach, speed, heldTo, age; bool budding, leaving, show;
-        readonly List<(int cell, int left)> open = new List<(int, int)>(); readonly int[] fall = new int[25];
+        readonly List<(int cell, int left)> open = new List<(int, int)>(); readonly int[] fall = new int[FightLayout.MostCells];
 
         /// <summary>Buds that stand open now (tests).</summary>
         public static int Standing { get { int n = 0; if (live != null) foreach (var b in live.buds) if (b.age >= 0 && b.gone < 0) n++; return n; } }
@@ -220,7 +220,7 @@ namespace Heroes.Presentation.Abilities
         {
             this.fx = fx; this.hero = hero; this.slot = slot; speed = Full / Mathf.Max(0.05f, time * 1.25f); heldTo = HeroesFx.Now + time + 1.5f;
             var rt = (RectTransform)transform; rt.SetParent(S.Layer(FxLayer.BoardFx), false); rt.SetAsFirstSibling(); rt.anchorMin = rt.anchorMax = rt.pivot = rt.anchoredPosition = rt.sizeDelta = Vector2.zero;
-            float top = HeroesFx.Cell(0).y + 100, low = top - 1014;
+            float top = HeroesFx.Cell(0).y + 100, low = top - FightLayout.BoardHeight - 14;
             for (int side = 0; side < 2; side++)
             {
                 float x = side == 0 ? In : 1080 - In, m = side == 0 ? 1 : -1;
@@ -250,14 +250,14 @@ namespace Heroes.Presentation.Abilities
         {
             if (e.T == "bloomed" && e.Int("slot") == slot) { if (open.Count == 0) System.Array.Clear(fall, 0, 25); open.Add((e.Int("cell"), e.Int("left"))); }
             else if (e.T == "match" && open.Count > 0) { var c = e.Ints("cells"); if (c != null) foreach (var o in open) foreach (int j in c) if (j == o.cell) { Small(c, j); break; } }
-            else if (e.T == "fall" && open.Count > 0) { var f = e.Ints("fall"); if (f != null && f.Count == 25) for (int j = 0; j < 25; j++) fall[j] = f[j]; }
+            else if (e.T == "fall" && open.Count > 0) { var f = e.Ints("fall"); if (f != null && f.Count == FightLayout.Cells) for (int j = 0; j < FightLayout.Cells; j++) fall[j] = f[j]; }
         }
 
         /// <summary>A small flower on each of the other gems of the match.</summary>
         static void Small(IReadOnlyList<int> cells, int but)
         {
             if (ElementFx.Calm) return; bool fast = CutsceneDirector.FastMode;
-            foreach (int j in cells) if (j != but && j >= 0 && j < 25) Spring.Blossom(FxLayer.BoardFx, HeroesFx.Cell(j), 176, 0.12f, 0.04f, fast ? 0.26f : 0.4f, 0, 3, Fx.Rand(-40, 40));
+            foreach (int j in cells) if (j != but && j >= 0 && j < FightLayout.Cells) Spring.Blossom(FxLayer.BoardFx, HeroesFx.Cell(j), 176, 0.12f, 0.04f, fast ? 0.26f : 0.4f, 0, 3, Fx.Rand(-40, 40));
         }
 
         /// <summary>The rules place the blast before its column falls: where it lies now.</summary>

@@ -155,8 +155,8 @@ namespace Heroes.Presentation.Abilities
         public static bool Bite(HeroesFx fx, GameEvent e, Game g)
         {
             int j = e.Int("j"), slot = e.Int("slot"), to = e.Has("to") ? e.Int("to") : -1; var S = FxStage.I;
-            if (fx == null || S == null || !Usable || j < 0 || j >= 25) return false;
-            bool calm = ElementFx.Calm; Vector2 cell = HeroesFx.Cell(j), from = Painted(fx, slot), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < 25 ? HeroesFx.Cell(to) : cell;
+            if (fx == null || S == null || !Usable || j < 0 || j >= FightLayout.Cells) return false;
+            bool calm = ElementFx.Calm; Vector2 cell = HeroesFx.Cell(j), from = Painted(fx, slot), boss = fx.BossCentre + new Vector2(0, -40), den = to >= 0 && to < FightLayout.Cells ? HeroesFx.Cell(to) : cell;
             float bite = calm ? 0.08f : 0.13f; const float hold = 0.05f, swim = 0.34f;   // the teeth stay in for a moment; the way home
             hitSlot = slot; hitAt = HeroesFx.Now; hitIn = bite; prey = to; missed = false;
             fx.CardGlow(slot, 0.5f); Shoulder(fx, slot, 0.4f, 0.75f);

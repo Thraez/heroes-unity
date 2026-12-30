@@ -24,7 +24,7 @@ namespace Heroes.Presentation
         readonly HeroesFx fx;
         readonly List<GameEvent> atBurst = new List<GameEvent>(), atFall = new List<GameEvent>();
         readonly List<(float t, int j)> landings = new List<(float, int)>();
-        readonly bool[] hidden = new bool[25];
+        readonly bool[] hidden = new bool[FightLayout.MostCells];
         Game before;
         bool playing, burst, falling;
         Kind kind; int a, b, colA, colB; float t, burstAt, fallAt = -1; Vector2 mid;
@@ -38,7 +38,7 @@ namespace Heroes.Presentation
         /// <summary>A hero's cutscene waits for this: the scene runs and the gems have not landed.</summary>
         public bool Busy => playing || t < fallAt + 0.27f;
         /// <summary>Cell j is empty on the screen: its gem is in the pull, or the burst took it.</summary>
-        internal bool Hidden(int j) => j >= 0 && j < 25 && hidden[j];
+        internal bool Hidden(int j) => j >= 0 && j < FightLayout.Cells && hidden[j];
 
         FxStage S => fx.S;
         bool Calm => S.feel != null && S.feel.reducedMotion;
@@ -128,7 +128,7 @@ namespace Heroes.Presentation
             foreach (var e in all) { try { play(e); } catch (Exception ex) { Debug.LogException(ex); } }
         }
 
-        void Hide(int j) { if (j >= 0 && j < 25) hidden[j] = true; }
+        void Hide(int j) { if (j >= 0 && j < FightLayout.Cells) hidden[j] = true; }
         void Hide(IReadOnlyList<int> cells) { if (cells != null) foreach (int j in cells) Hide(j); }
 
         /// <summary>The wide cross and the board clear, in place of BoardLook.Blast: true when this drew it.</summary>
@@ -315,7 +315,7 @@ namespace Heroes.Presentation
             }
         }
 
-        void Turned(List<int> list, int j) { if (j >= 0 && j < 25 && !hidden[j] && Shown.sg[j] == 0 && !list.Contains(j)) list.Add(j); }
+        void Turned(List<int> list, int j) { if (j >= 0 && j < FightLayout.Cells && !hidden[j] && Shown.sg[j] == 0 && !list.Contains(j)) list.Add(j); }
 
         /// <summary>A drop lands: the gem on the screen is a blast from now on, as it is in the rules already.</summary>
         void Land(int j)

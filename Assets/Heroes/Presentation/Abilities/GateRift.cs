@@ -25,27 +25,27 @@ namespace Heroes.Presentation.Abilities
 
         public static GateRift Open(CineShot s, int col, IReadOnlyList<int> cells)
         {
-            var r = new GateRift { fx = s.fx, calm = s.Calm, full = s.full, Step = s.Calm ? 0 : s.full ? 0.06f : 0.042f, mid = HeroesFx.Cell(10 + col) };
+            var r = new GateRift { fx = s.fx, calm = s.Calm, full = s.full, Step = s.Calm ? 0 : s.full ? 0.06f : 0.042f, mid = new Vector2(FightLayout.Col(col), FightLayout.BoardMid.y) };
             r.item = s.S.Group(FxLayer.Impact, Vector2.zero, 99, null, 0, true); r.item.go.name = "gate rift"; var root = r.item.rt; root.SetAsFirstSibling(); r.all = root.gameObject.AddComponent<CanvasGroup>();
             var g = s.G; var stone = UiArt.Cell; int n = 0;
-            foreach (int j in cells) if (j >= 0 && j < 25) KindsBKit.Child(root, null, HeroesFx.Cell(j), Vector2.one * 200, Dark, FxMat.Alpha());
+            foreach (int j in cells) if (j >= 0 && j < FightLayout.Cells) KindsBKit.Child(root, null, HeroesFx.Cell(j), new Vector2(200, FightLayout.RowStep), Dark, FxMat.Alpha());
             r.light = KindsBKit.Child(root, FxShape.Glow, r.mid, new Vector2(150, 1180), Color.clear, FxMat.Add(0.9f));
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue;
+                if (j < 0 || j >= FightLayout.Cells) continue;
                 var x = new Leaf { cell = j, home = HeroesFx.Cell(j), at = r.Step * n++, special = g != null && g.sg[j] != 0 };
                 x.left = Half(root, stone, x.home, 0); x.right = Half(root, stone, x.home, 1); r.leaves.Add(x);
             }
             foreach (var x in r.leaves) { x.gem = r.Gem(x.cell); if (x.gem != null) { x.gem.anchoredPosition = x.home; x.gemA = x.gem.gameObject.AddComponent<CanvasGroup>(); } }
             // the new gems come in at the top edge of the board, not over the bars above it
-            r.falling = KindsBKit.Child(root, null, r.mid, new Vector2(200, 1000), Color.clear, null).rectTransform; r.falling.gameObject.AddComponent<RectMask2D>();
+            r.falling = KindsBKit.Child(root, null, r.mid, new Vector2(200, FightLayout.BoardHeight), Color.clear, null).rectTransform; r.falling.gameObject.AddComponent<RectMask2D>();
             r.front = KindsBKit.Child(root, FxShape.Glow, r.mid, new Vector2(330, 150), Color.clear, FxMat.Add(1.1f));
             r.item.tick = (it, q) => r.Tick(it.age); r.Tick(0); return r;
         }
 
         static RectTransform Half(RectTransform root, Sprite stone, Vector2 at, int side)
         {
-            var img = KindsBKit.Child(root, null, at, Vector2.one * 194, Color.white, FxMat.Alpha()); if (stone != null) img.sprite = stone; else { img.sprite = FxTex.Get(FxShape.Glow); img.color = Tuning<HeroesGameTuning>.I.cellColour; }
+            var img = KindsBKit.Child(root, null, at, new Vector2(194, FightLayout.RowStep - 6), Color.white, FxMat.Alpha()); if (stone != null) img.sprite = stone; else { img.sprite = FxTex.Get(FxShape.Glow); img.color = Tuning<HeroesGameTuning>.I.cellColour; }
             img.type = Image.Type.Filled; img.fillMethod = Image.FillMethod.Horizontal; img.fillOrigin = side; img.fillAmount = 0.5f; return img.rectTransform;
         }
 

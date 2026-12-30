@@ -19,7 +19,7 @@ namespace Heroes.Presentation.Abilities
         sealed class Bite { public int cell; public float turn; public bool gone, shut; public FxItem it; }
         static readonly List<Bite> bites = new List<Bite>();
         static bool Calm => FxStage.I != null && FxStage.I.feel != null && FxStage.I.feel.reducedMotion;
-        static bool Shown(int j) => j >= 0 && j < 25;
+        static bool Shown(int j) => j >= 0 && j < FightLayout.Cells;
 
         /// <summary>The event comes with her last fall. False when the sheet is missing.</summary>
         public static bool Play(HeroesFx fx, Game g, GameEvent e)
@@ -42,7 +42,7 @@ namespace Heroes.Presentation.Abilities
         // straight down through the gems under her; with none there it goes in where she lands
         static void Down(FxStage S, Game g, int j, int rows, List<int> under, float land)
         {
-            var home = HeroesFx.Cell(j); float top = Mathf.Min(HeroesFx.Cell(j % 5).y, home.y + rows * 200) + 60, y1 = under.Count > 0 ? HeroesFx.Cell(under[0]).y : home.y, y2 = under.Count > 1 ? HeroesFx.Cell(under[1]).y : y1;
+            var home = HeroesFx.Cell(j); float top = Mathf.Min(HeroesFx.Cell(j % 5).y, home.y + rows * FightLayout.RowStep) + 60, y1 = under.Count > 0 ? HeroesFx.Cell(under[0]).y : home.y, y2 = under.Count > 1 ? HeroesFx.Cell(under[1]).y : y1;
             float total = Mathf.Max(0.2f, Left(g)), broke = -1; bool first = under.Count < 2, calm = Calm; var mine = new List<Bite>(); foreach (int b in under) mine.Add(new Bite { cell = b, turn = Fx.Rand(-9, 9) });
             const float Out = 0.24f; float last = y2 - 74; Wake(home.x, top, () => nose, () => broke, calm); nose = top;
             var it0 = Fx.Flip(FxLayer.BoardFx, Sheet, new Vector2(home.x, calm ? y1 : top), Wide, 2.5f, null, 0, 1, 0, false, (it, f, _) =>

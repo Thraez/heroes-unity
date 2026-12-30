@@ -22,7 +22,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The board rectangle the cells cover (centre and size), with the cells' full 200 px pitch.</summary>
         public static void Bounds(IReadOnlyList<int> cells, out Vector2 centre, out Vector2 size)
         {
-            if (cells == null || cells.Count == 0) { centre = HeroesFx.Cell(22); size = new Vector2(1000, 200); return; }
+            if (cells == null || cells.Count == 0) { centre = HeroesFx.Cell(FightLayout.LowRow + 2); size = new Vector2(1000, 200); return; }
             float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
             foreach (int j in cells) { var p = HeroesFx.Cell(j); x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y); }
             centre = new Vector2((x0 + x1) / 2, (y0 + y1) / 2); size = new Vector2(x1 - x0 + 200, y1 - y0 + 200);

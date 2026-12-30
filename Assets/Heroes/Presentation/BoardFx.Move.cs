@@ -16,13 +16,13 @@ namespace Heroes.Presentation
         public int Picked = -1;
         /// <summary>The cell under the finger, or -1: its gem lifts.</summary>
         public int Finger = -1;
-        readonly float[] lift = new float[25];
+        readonly float[] lift = new float[FightLayout.MostCells];
         int slideA = -1, slideB = -1;
 
         void ResetMove()
         {
             System.Array.Clear(lift, 0, 25);
-            for (int j = 0; j < 25; j++) pushT[j] = giveT[j] = 99;
+            for (int j = 0; j < FightLayout.Cells; j++) pushT[j] = giveT[j] = 99;
             waitFrame = -1; lateBorn.Clear();
             Picked = Finger = slideA = slideB = -1;
         }
@@ -30,7 +30,7 @@ namespace Heroes.Presentation
         void MoveTick(float dt)
         {
             var tk = Tuning<BoardFxTuning>.I;
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 if (pushT[j] < 99) pushT[j] += dt;
                 if (giveT[j] < 99) giveT[j] += dt;
@@ -50,7 +50,7 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ arrive, then burst
 
-        readonly Vector2[] pushBy = new Vector2[25]; readonly float[] pushT = new float[25];
+        readonly Vector2[] pushBy = new Vector2[FightLayout.MostCells]; readonly float[] pushT = new float[FightLayout.MostCells];
         int waitFrame = -1; float waitFor;
         readonly List<(int land, int kind, IReadOnlyList<int> group, int from)> lateBorn = new List<(int, int, IReadOnlyList<int>, int)>();
 
@@ -87,7 +87,7 @@ namespace Heroes.Presentation
             if (fx.game == null) return;
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue;
+                if (j < 0 || j >= FightLayout.Cells) continue;
                 bool slides = j == slideA || j == slideB; int was = j == slideA ? slideB : j == slideB ? slideA : j;
                 Vector2 home = HeroesFx.Cell(j), from = slides ? swapFrom[j] : Vector2.zero; float born = HeroesFx.Now, up = LiftScale(j);
                 var tk = Tuning<BoardFxTuning>.I;
@@ -128,14 +128,14 @@ namespace Heroes.Presentation
             if (cells == null || ReducedMotion) return;
             var tk = Tuning<BoardFxTuning>.I; int n = Mathf.Max(cells.Count, e.Int("n"));
             float px = n >= 5 ? tk.push.z : n == 4 ? tk.push.y : tk.push.x;
-            var by = new Vector2[25];
+            var by = new Vector2[FightLayout.MostCells];
             foreach (int m in cells)
                 foreach (int d in new[] { -5, 5, -1, 1 })
                 {
-                    int j = m + d; if (j < 0 || j >= 25 || (d == 1 && j % 5 == 0) || (d == -1 && m % 5 == 0) || Contains(cells, j)) continue;
+                    int j = m + d; if (j < 0 || j >= FightLayout.Cells || (d == 1 && j % 5 == 0) || (d == -1 && m % 5 == 0) || Contains(cells, j)) continue;
                     by[j] += (HeroesFx.Cell(j) - HeroesFx.Cell(m)).normalized;
                 }
-            for (int j = 0; j < 25; j++) if (by[j] != Vector2.zero) { pushBy[j] = by[j].normalized * px; pushT[j] = 0; }
+            for (int j = 0; j < FightLayout.Cells; j++) if (by[j] != Vector2.zero) { pushBy[j] = by[j].normalized * px; pushT[j] = 0; }
         }
 
         Vector2 PushOffset(int j)
@@ -150,7 +150,7 @@ namespace Heroes.Presentation
         {
             if (slideA < 0) return; var tk = Tuning<BoardFxTuning>.I;
             Vector2 fa = swapFrom[slideA], fb = swapFrom[slideB]; float ta = oldT[0], tb = oldT[1];
-            for (int j = 5; j < 25 && j < fall.Count; j++)
+            for (int j = 5; j < FightLayout.Cells && j < fall.Count; j++)
             {
                 int src = fall[j] > 0 ? j - 5 * fall[j] : -1; if (src < 0) continue;
                 if (src == slideA && ta < tk.swapTime) { swapFrom[j] = fa; swapT[j] = ta; }
@@ -160,7 +160,7 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ weight
 
-        readonly float[] giveT = new float[25], giveBy = new float[25];
+        readonly float[] giveT = new float[FightLayout.MostCells], giveBy = new float[FightLayout.MostCells];
 
         /// <summary>From Fall: the gems hang for a moment, then drop one after another from the bottom of each column. The last still
         /// lands inside the rules step, so nothing waits for it.</summary>
@@ -170,7 +170,7 @@ namespace Heroes.Presentation
             for (int c = 0; c < 5; c++)
             {
                 int k = 0;
-                for (int j = 20 + c; j >= 0; j -= 5)
+                for (int j = FightLayout.LowRow + c; j >= 0; j -= 5)
                 {
                     if (lastFall[j] <= 0) continue;
                     float room = Mathf.Max(wait, step - fallLand[j]);
@@ -191,7 +191,7 @@ namespace Heroes.Presentation
         {
             if (ReducedMotion) return;
             float by = LandWeight(j) * Tuning<BoardFxTuning>.I.give.x;
-            for (int d = j + 5; d < 25 && by > 0.05f; d += 5, by *= 0.5f) { if (fallH[d] > 0) return; giveT[d] = 0; giveBy[d] = by; }
+            for (int d = j + 5; d < FightLayout.Cells && by > 0.05f; d += 5, by *= 0.5f) { if (fallH[d] > 0) return; giveT[d] = 0; giveBy[d] = by; }
         }
 
         float GiveNow(int j)

@@ -48,7 +48,7 @@ namespace Heroes.Presentation.Bosses
         Mark gatherAt = Mark.Crown;
         float lockK, lockWant, gatherK, rimK, rimPeakNow;
         // cells whose ice the HUD is still holding back; when one shows, crystals grow on it
-        readonly bool[] icePending = new bool[25];
+        readonly bool[] icePending = new bool[FightLayout.MostCells];
 
         /// <summary>Use the painted art from <see cref="HeroArtLibrary"/> when it is there. False forces the code-painted body
         /// (tests flip it for a fallback capture). Each slot is checked on its own, so a missing bg or cutin just drops that part.</summary>
@@ -586,8 +586,8 @@ namespace Heroes.Presentation.Bosses
             }
         }
 
-        readonly FxItem[] frostMarks = new FxItem[25];
-        readonly bool[] frostLatched = new bool[25];
+        readonly FxItem[] frostMarks = new FxItem[FightLayout.MostCells];
+        readonly bool[] frostLatched = new bool[FightLayout.MostCells];
         float frostPlanEnded = -1;
 
         /// <summary>

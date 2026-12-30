@@ -210,7 +210,7 @@ namespace Heroes.Presentation.Abilities
             coverAt[s] = HeroesFx.Now + land - (calm ? 0 : up);
             var foot = HeroesFx.CardFeet(s); float wide = k.cover, high = wide * Tall; var chest = foot + new Vector2(0, high * 0.55f);
             // the piece sends it: light runs up the column to the ledge
-            if (j >= 0 && j < 25)
+            if (j >= 0 && j < FightLayout.Cells)
             {
                 var at = HeroesFx.Cell(j); Fx.Glow(FxLayer.BoardFx, at, k.sun, 230, 0.35f, 1.6f);
                 if (!calm) BandShot.Dart(FxLayer.BoardFx, at, foot, 0, 0, Mathf.Max(0.06f, land - up), "sun-glint", 1, 90, null);

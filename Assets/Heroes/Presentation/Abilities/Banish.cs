@@ -35,7 +35,7 @@ namespace Heroes.Presentation.Abilities
         public override bool LeavesFromRow => false;
         readonly List<int> targets = new List<int>();
         FxItem sweep, edge; Thread thread; EclipseMoon moon; bool wispy;
-        static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
+        static float MidY => FightLayout.BoardMid.y;
 
         static void Own(Game g, int c, List<int> cells)
         {

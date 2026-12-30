@@ -660,10 +660,10 @@ namespace Heroes.Presentation
             FxClock.HitStop(Mathf.Min(sec, 0.12f));
         }
         /// <summary>Hide ice on cell j until <paramref name="sec"/> from now (its crystal lands then).</summary>
-        public void HideIce(int j, float sec) { if (j >= 0 && j < 25) shown.iceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
+        public void HideIce(int j, float sec) { if (j >= 0 && j < FightLayout.Cells) shown.iceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
         public bool IceShown(int j) => G.ice[j] > 0 && Now >= shown.iceReveal[j];
         /// <summary>Hold a newly placed boss piece off the board until the placement beat lands.</summary>
-        public void HidePiece(int j, float sec) { if (j >= 0 && j < 25) shown.pieceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
+        public void HidePiece(int j, float sec) { if (j >= 0 && j < FightLayout.Cells) shown.pieceReveal[j] = Now + Mathf.Min(sec, MaxHold); }
         /// <summary>True when cell j has a piece and its placement beat has landed (the HUD draws pieces through this).</summary>
         public bool PieceShown(int j) => G.piece != null && j >= 0 && j < G.piece.Length && G.piece[j] != null && Now >= shown.pieceReveal[j];
 
@@ -1248,14 +1248,14 @@ namespace Heroes.Presentation
         public readonly double[] hp = new double[5], max = new double[5], shield = new double[5], ghost = new double[5];
         readonly float[] ghostHold = new float[5];
         public float bossHold; public readonly float[] heroHold = new float[5];
-        public readonly float[] iceReveal = new float[25], pieceReveal = new float[25];
+        public readonly float[] iceReveal = new float[FightLayout.MostCells], pieceReveal = new float[FightLayout.MostCells];
         public bool ready;
 
         public void Snap(Game g)
         {
             bossDef = g.boss.D; stage = g.stage; bossHp = bossGhost = g.boss.Hp; bossMax = g.boss.Max; bossHold = 0;
             for (int s = 0; s < 5 && s < g.team.Length; s++) { hp[s] = ghost[s] = g.team[s].Hp; max[s] = g.team[s].Max; shield[s] = g.team[s].Shield; heroHold[s] = 0; }
-            for (int j = 0; j < 25; j++) { iceReveal[j] = 0; pieceReveal[j] = 0; }
+            for (int j = 0; j < FightLayout.Cells; j++) { iceReveal[j] = 0; pieceReveal[j] = 0; }
             bossGhostHold = 0; System.Array.Clear(ghostHold, 0, ghostHold.Length);
             ready = false;
         }

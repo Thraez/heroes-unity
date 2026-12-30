@@ -57,6 +57,8 @@ namespace Heroes.Logic
         // names (30 Dec, docs/dusk-boss.md): Free play shows a fifth boss, The Last Folio. The rules never read it: his own rule comes with
         // BossDef.Pages. While his big attack charges, pages lie on the board, each wanting a gem of one hero's colour. See Rules.NamesOn.
         public bool names;
+        // sixrows, fourrows (31 Dec): the height of the board (docs/board-sizes.md), to try in Free play. A level says it itself, with GameOptions.Rows.
+        public bool sixrows, fourrows;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
@@ -110,6 +112,8 @@ namespace Heroes.Logic
         public PiecePick[] Pieces;
         // Each boss of this fight in its own numbers, in fight order (the chapter's shorter fights). Null: the boss's data.
         public BossTweak[] Tweaks;
+        // Rows of the board, Data.RowsLeast to Data.RowsMost; 0: five. It is always five columns wide, one under each hero.
+        public int Rows;
     }
 
     /// <summary>One boss's numbers for one fight, in place of its data. 0 and null keep the data's. Par is the moves its part of the third star allows.</summary>

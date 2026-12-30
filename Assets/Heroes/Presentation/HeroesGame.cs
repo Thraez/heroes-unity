@@ -47,7 +47,7 @@ namespace Heroes.Presentation
         public RectTransform HeroRect(int i) => heroes[i].root;
         public RectTransform CellRect(int j) => cells[j].gem.rectTransform;
         readonly Color[] cols = new Color[5];
-        readonly CellView[] cells = new CellView[25];
+        readonly CellView[] cells = new CellView[FightLayout.MostCells];
         readonly HeroView[] heroes = new HeroView[N];
         int selected = -1;
 
@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         float bannerT; Color bannerCol;
         readonly List<Floater> floaters = new List<Floater>();
 
-        class CellView { public Image border, gem, mark, ice, flash, sun, sunRays; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
+        class CellView { public RectTransform root; public Image border, gem, mark, ice, flash, sun, sunRays; public TextMeshProUGUI label; public float flashT; public Color flashCol; }
         class Floater { public TextMeshProUGUI t; public float age, life; public Vector2 from; }
         class Bar
         {
@@ -90,7 +90,7 @@ namespace Heroes.Presentation
         public void StartWith(GameOptions o)
         {
             if (o.Seed == 0) o.Seed = Random.Range(1, int.MaxValue);
-            g = Rules.NewGame(o);
+            g = Rules.NewGame(o); LayBoard(g.GR);
             bool noLeftovers = NoLog || PlayLog.NextKind == "tutorial";   // read before the log takes the kind
             if (NoLog) PlayLog.End("left"); else PlayLog.Begin(g, o, RuleStep);   // play logs (PlayLog.cs); never the Lab's stand-in
             if (Fx != null) Fx.Clear();
@@ -267,7 +267,7 @@ namespace Heroes.Presentation
                     + "  \u00B7  " + standing + "/5 heroes standing";
             status.text = saidStatus.text;
 
-            for (int i = 0; i < 25; i++) RefreshCell(i);
+            for (int i = 0; i < FightLayout.Cells; i++) RefreshCell(i);
             PieceRefresh();
             for (int i = 0; i < N; i++) RefreshHero(i);
             TrimPoses();
@@ -302,7 +302,7 @@ namespace Heroes.Presentation
             bool has = k >= 0 && k < 5 && !Director.Fuse.Hidden(j) && !Director.Left.Gone(j);
             v.gem.gameObject.SetActive(has);
             var bfx = Director.Board;
-            v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j);
+            v.gem.rectTransform.anchoredPosition = new Vector2(96, 96) + bfx.Offset(j) / FightLayout.CellScale;
             var gs = bfx.Scale(j); v.gem.rectTransform.localScale = new Vector3(gs.x, gs.y, 1);
             v.border.color = j == selected ? gt.cellSelectedColour : UiArt.Cell != null ? Color.white : gt.cellColour;
             AimTile(j, v);
@@ -406,15 +406,16 @@ namespace Heroes.Presentation
             var gt = Tuning<HeroesGameTuning>.I;
             BuildBoardFrame(gt);
             // gems that fall in from above the board are clipped to the board square (heroes.html 2231, cx.clip())
-            int boardY = BoardTop - 1000;
+            int boardY = BoardTop - 1000;   // five rows; LayBoard changes it for a fight with more or fewer
             var clip = Box(play, "BoardClip", BoardX, boardY, 1000, 1000, new Color(0, 0, 0, 0));
-            clip.GetComponent<Image>().enabled = false; clip.gameObject.AddComponent<RectMask2D>();
-            for (int j = 0; j < 25; j++)
+            clip.GetComponent<Image>().enabled = false; clip.gameObject.AddComponent<RectMask2D>(); boardClip = clip;
+            for (int j = 0; j < cells.Length; j++)
             {
                 int r = j / N, c = j % N;
                 float x = c * CellPitch, y = 1000 - (r + 1) * CellPitch;
                 var v = new CellView();
                 var root = Box(clip, "Cell" + j, x + 4, y + 4, 192, 192, gt.cellColour);
+                v.root = root; if (j >= 25) root.gameObject.SetActive(false);   // LayBoard shows the rows a fight has
                 v.border = root.GetComponent<Image>(); StyleCell(v.border);
                 var ci = root.gameObject.AddComponent<CellInput>(); ci.owner = this; ci.index = j;
                 v.gem = Box(root, "Gem", 8, 8, 176, 176, Color.white).GetComponent<Image>(); v.gem.raycastTarget = false;

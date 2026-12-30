@@ -27,7 +27,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Her piece left a seed on <paramref name="j"/>. False without the sheets, so the caller keeps its mark.</summary>
         public static bool Drop(HeroesFx fx, int j)
         {
-            var S = FxStage.I; if (S == null || fx == null || j < 0 || j >= 25 || !FxArt.Usable(Sheet) || !Spring.Usable) return false;
+            var S = FxStage.I; if (S == null || fx == null || j < 0 || j >= FightLayout.Cells || !FxArt.Usable(Sheet) || !Spring.Usable) return false;
             if (live != null && live.game != fx.G) { Destroy(live.gameObject); live = null; }
             if (live == null)
             {
@@ -99,7 +99,7 @@ namespace Heroes.Presentation.Abilities
 
         void Saw(GameEvent e)
         {
-            if (e.T != "hpiece" || e.Str("op") != "seed") return; int j = e.Int("j"), slot = e.Int("slot"); if (j < 0 || j >= 25 || slot < 0 || slot >= 5) return;
+            if (e.T != "hpiece" || e.Str("op") != "seed") return; int j = e.Int("j"), slot = e.Int("slot"); if (j < 0 || j >= FightLayout.Cells || slot < 0 || slot >= 5) return;
             bool calm = ElementFx.Calm, fast = CutsceneDirector.FastMode; Vector2 from = HeroesFx.Cell(j), to = HeroesFx.CardFeet(slot) + new Vector2(0, 92);
             float open = calm ? 0 : fast ? 0.12f : 0.2f, fly = calm ? 0 : fast ? 0.2f : 0.3f, size = 250; var S = FxStage.I;
             if (!calm)

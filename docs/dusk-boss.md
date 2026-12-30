@@ -60,5 +60,5 @@ Nothing new to learn, only its own mix of what the other bosses do: a **peck** a
 
 1. The owner plays the dark curtains and says whether steps without a match feel fine.
 2. The rule behind a Lab switch, off, with the Tyrant's body as a stand-in, and the bot table above. **Done 30 December.** The pages are a plain drawing in code; their art is Job P in `docs/chatgpt-jobs-5.md`.
-3. The bird itself. **Done 30 December,** with stand-ins that `docs/chatgpt-jobs-6.md` replaces: its rage and fallen poses are copies of strike and break, and the talon cuts, the gust and the scraps are plain shapes in code (`Boss/LastFolio.cs`, numbers in `LastFolioTuning`). A first check with the bots, 100 fights and a team of Commons: 42% won, against its own rule 94% stopped when going for it, 32% ignoring it.
+3. The bird itself. **Done 30 December,** and in its own pictures since 31 December: `Tools/flipbooks/pack_vfx6.py` turns ChatGPT's files into the sheets, `Boss/LastFolio.cs` and `BoardFx.Pages.cs` play them (numbers in `LastFolioTuning`). A first check with the bots, 100 fights and a team of Commons: 42% won, against its own rule 94% stopped when going for it, 32% ignoring it.
 4. A place in the journey. It should not go into the three chapters that are done: it is the natural last boss of a fourth.

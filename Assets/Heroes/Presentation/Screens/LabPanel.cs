@@ -37,7 +37,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The Rules section in three parts (the owner's list, 16 Dec): what is being tried now, the rest, and ideas kept for much later.</summary>
-        public static readonly string[] TryNow = { "chapter", "allopen", "twocolour", "tideheal", "rallyless", "bombonce", "countswap", "bloomown", "names", "lure", "curtain", "mirelbuoy", "oskabite", "icewall", "fuselink", "fuseleft", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "leftovers", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
+        public static readonly string[] TryNow = { "chapter", "allopen", "sixrows", "fourrows", "twocolour", "tideheal", "rallyless", "bombonce", "countswap", "bloomown", "names", "lure", "curtain", "mirelbuoy", "oskabite", "icewall", "fuselink", "fuseleft", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "leftovers", "counter", "wounded", "hpcharge", "revive", "freepick", "chaintaper", "noblastchain" }, Later = { "wants", "bonds" };
         /// <summary>The Rules rows in the order shown: TryNow, the others, Later.</summary>
         public static List<SettingInfo> RulesOrder(List<SettingInfo> l)
         {

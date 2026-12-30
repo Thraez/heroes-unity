@@ -18,7 +18,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Call it on the power's event. False without the picture, so the caller keeps its mark.</summary>
         public static bool Play(HeroesFx fx, int j)
         {
-            var S = FxStage.I; if (S == null || fx == null || fx.game == null || j < 0 || j >= 25 || FxArt.Pick("vessa-anvil", 0) == null) return false;
+            var S = FxStage.I; if (S == null || fx == null || fx.game == null || j < 0 || j >= FightLayout.Cells || FxArt.Pick("vessa-anvil", 0) == null) return false;
             // the event says where her piece was cleared; the blast falls with its column in the same step, so wait for that
             int cell = j; System.Action<GameEvent> saw = e => { if (e.T == "fall") cell = Landed(e.Ints("fall"), j); };
             fx.game.Seen += saw;

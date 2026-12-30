@@ -19,7 +19,7 @@ namespace Heroes.Presentation
         {
             public bool closing, sinking, landed; public float age, time; public System.Func<float> level; public Vector2 from;
             public Vector2[] home, pos, vel, goal; public bool[] rim; public readonly List<Vector2Int> ropes = new List<Vector2Int>();
-            public FxItem it; public ShieldMesh glow, mesh; public float open, alpha = 1, tight; public readonly int[] fall = new int[25];
+            public FxItem it; public ShieldMesh glow, mesh; public float open, alpha = 1, tight; public readonly int[] fall = new int[FightLayout.MostCells];
             public readonly List<(int cell, FxItem it)> bags = new List<(int, FxItem)>(); public int color;
         }
         Net net;
@@ -116,14 +116,14 @@ namespace Heroes.Presentation
         /// <summary>From Fall: true when this is the fall of a net, which then moves the gems itself.</summary>
         bool NetRound(IReadOnlyList<int> fall)
         {
-            var g = fx.G; bool rose = false; for (int j = 0; j < 25 && j < fall.Count; j++) rose |= fall[j] < 0;
+            var g = fx.G; bool rose = false; for (int j = 0; j < FightLayout.Cells && j < fall.Count; j++) rose |= fall[j] < 0;
             bool mine = rose && (g == null || g.last == null || g.last.Kind != "hightide");
             if (!mine) { if (net != null) NetEnd(); return false; }
             TideEnd(); var k = Tuning<CastNetTuning>.I; var t = net;
             if (t == null || !t.closing) { NetEnd(); t = net = new Net { closing = true, time = NetTime(false), alpha = 0 }; }
-            t.sinking = true; for (int j = 0; j < 25; j++) { t.fall[j] = j < fall.Count ? fall[j] : 0; if (t.fall[j] != 0) { fallH[j] = 0; swapT[j] = 99; } }
-            for (int j = 0; j < 25; j++) if (t.fall[j] > 0 && g != null && g.gems[j] >= 0) t.color = g.gems[j];
-            if (FxArt.Usable(Bag) && g != null) for (int j = 0; j < 25; j++)
+            t.sinking = true; for (int j = 0; j < FightLayout.Cells; j++) { t.fall[j] = j < fall.Count ? fall[j] : 0; if (t.fall[j] != 0) { fallH[j] = 0; swapT[j] = 99; } }
+            for (int j = 0; j < FightLayout.Cells; j++) if (t.fall[j] > 0 && g != null && g.gems[j] >= 0) t.color = g.gems[j];
+            if (FxArt.Usable(Bag) && g != null) for (int j = 0; j < FightLayout.Cells; j++)
             {
                 if (g.gems[j] != t.color || g.ice[j] > 0) continue; int cell = j; bool drawn = false;
                 float life = ReducedMotion ? 0.7f : t.time * k.beats.z + 0.16f;
@@ -199,9 +199,9 @@ namespace Heroes.Presentation
         void NetLand(Net t)
         {
             t.landed = true; if (!t.sinking) return; var tk = Tuning<BoardFxTuning>.I; var at = new List<Vector2>();
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
-                if (t.fall[j] <= 0) continue; fallH[j] = tk.fallPerCell * Mathf.Min(2, t.fall[j]); fallLand[j] = Mathf.Sqrt(2 * fallH[j] / tk.gravity); fallT[j] = fallLand[j] - 0.0001f; at.Add(HeroesFx.Cell(j) + Vector2.down * 60);
+                if (t.fall[j] <= 0) continue; fallH[j] = tk.fallPerCell * FightLayout.CellScale * Mathf.Min(2, t.fall[j]); fallLand[j] = Mathf.Sqrt(2 * fallH[j] / tk.gravity); fallT[j] = fallLand[j] - 0.0001f; at.Add(HeroesFx.Cell(j) + Vector2.down * 60);
             }
             if (at.Count == 0) return;
             if (S != null) S.Shake(2, Vector2.down);
@@ -217,7 +217,7 @@ namespace Heroes.Presentation
         Vector2 NetOffset(int j)
         {
             var t = net; if (t == null || !t.sinking || t.landed || t.fall[j] == 0) return Vector2.zero;
-            bool dragged = t.fall[j] > 0; float e = SinkAt(t, dragged), rows = t.fall[j] * 200f, side = Mathf.Sin(Mathf.PI * e);
+            bool dragged = t.fall[j] > 0; float e = SinkAt(t, dragged), rows = t.fall[j] * FightLayout.RowStep, side = Mathf.Sin(Mathf.PI * e);
             return new Vector2(dragged ? 5 * Mathf.Sin(t.age * 60) * side : (j % 2 == 0 ? 1 : -1) * Tuning<CastNetTuning>.I.pass.x * side, rows * (1 - e));
         }
         float NetScale(int j) { var t = net; return t == null || !t.sinking || t.landed || t.fall[j] >= 0 ? 1 : Mathf.Lerp(1, Tuning<CastNetTuning>.I.pass.y, Mathf.Sin(Mathf.PI * SinkAt(t, false))); }

@@ -30,10 +30,10 @@ namespace Heroes.Presentation.Abilities
             var g = s.G; var cell = UiArt.Cell;
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue;
+                if (j < 0 || j >= FightLayout.Cells) continue;
                 var st = new Stone { cell = j, home = HeroesFx.Cell(j), turn = Fx.Rand(-1f, 1f), stays = g != null && g.piece[j] != null && g.piece[j].K == "shell" };
                 st.tide = !st.stays && g != null && g.gems[j] == s.c; st.at = (st.home - p.mid).magnitude * 0.00028f + Fx.Rand(0, 0.03f);
-                st.slab = KindsBKit.Child(root, null, st.home, Vector2.one * 200, Back, FxMat.Alpha()).rectTransform; st.slabA = st.slab.gameObject.AddComponent<CanvasGroup>();
+                st.slab = KindsBKit.Child(root, null, st.home, new Vector2(200, FightLayout.RowStep), Back, FxMat.Alpha()).rectTransform; st.slabA = st.slab.gameObject.AddComponent<CanvasGroup>();
                 var face = KindsBKit.Child(st.slab, null, Vector2.zero, Vector2.one * 192, Color.white, FxMat.Alpha()); if (cell != null) face.sprite = cell; else face.color = Tuning<HeroesGameTuning>.I.cellColour;
                 p.stones.Add(st); if (st.tide) p.tides++;
             }

@@ -21,14 +21,14 @@ namespace Heroes.Presentation
             public readonly List<int> cells = new List<int>(), colours = new List<int>();
         }
 
-        readonly HeroesFx fx; readonly bool[] gone = new bool[25]; List<Shot> plan; int next; float sinceWon, sinceFall, end; bool off, looked, calm;
+        readonly HeroesFx fx; readonly bool[] gone = new bool[FightLayout.MostCells]; List<Shot> plan; int next; float sinceWon, sinceFall, end; bool off, looked, calm;
         public Leftovers(HeroesFx fx) { this.fx = fx; }
 
         /// <summary>A new fight starts. <paramref name="never"/>: not in this one (the tutorial, the Lab's stand-in).</summary>
         public void Reset(bool never) { off = never; System.Array.Clear(gone, 0, 25); plan = null; next = 0; sinceWon = sinceFall = end = 0; looked = false; }
 
         /// <summary>The gem of this cell has gone off or was taken by one that did.</summary>
-        public bool Gone(int j) => j >= 0 && j < 25 && gone[j];
+        public bool Gone(int j) => j >= 0 && j < FightLayout.Cells && gone[j];
         /// <summary>From the win until the last one has left the board. False when there are none, and after a skip.</summary>
         public bool Playing => plan != null;
         /// <summary>How many have gone off so far (tests).</summary>
@@ -55,11 +55,11 @@ namespace Heroes.Presentation
                 waits.Remove(s.cell); Take(s, g, s.cell, taken);
                 // one that another reaches keeps its own moment, as in play
                 bool Can(int j) => !taken.Contains(j) && !waits.Contains(j) && Free(g, j);
-                if (s.kind == 1) { for (int j = 0; j < 25; j++) if ((j / 5 == s.cell / 5 || j % 5 == s.cell % 5) && Can(j)) Take(s, g, j, taken); continue; }
+                if (s.kind == 1) { for (int j = 0; j < FightLayout.Cells; j++) if ((j / 5 == s.cell / 5 || j % 5 == s.cell % 5) && Can(j)) Take(s, g, j, taken); continue; }
                 // a prism whose colour is gone takes the one the board has most of (Rules)
-                int best = s.colour, most = 0; var n = new int[5]; for (int j = 0; j < 25; j++) if (Can(j)) n[g.gems[j]]++;
+                int best = s.colour, most = 0; var n = new int[5]; for (int j = 0; j < FightLayout.Cells; j++) if (Can(j)) n[g.gems[j]]++;
                 if (n[best] == 0) for (int c = 0; c < 5; c++) if (n[c] > most) { most = n[c]; best = c; }
-                s.colour = best; for (int j = 0; j < 25; j++) if (Can(j) && g.gems[j] == best) Take(s, g, j, taken);
+                s.colour = best; for (int j = 0; j < FightLayout.Cells; j++) if (Can(j) && g.gems[j] == best) Take(s, g, j, taken);
             }
             return o;
         }

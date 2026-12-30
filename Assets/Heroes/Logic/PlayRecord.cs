@@ -262,7 +262,7 @@ namespace Heroes.Logic
         public static Dictionary<string, object> OptionsJson(GameOptions o, int seed) => new Dictionary<string, object>
         {
             ["seed"] = seed, ["mode"] = o.Mode ?? "moves", ["boss"] = o.Boss, ["bossList"] = o.Bosses, ["inOrder"] = o.InOrder,
-            ["level"] = o.Level, ["rank"] = o.Rank, ["lab"] = string.Join(",", LabOn(o.Lab ?? new Lab())),
+            ["level"] = o.Level, ["rank"] = o.Rank, ["rows"] = o.Rows, ["lab"] = string.Join(",", LabOn(o.Lab ?? new Lab())),
             ["contracts"] = o.Contracts ?? new string[0],
             ["team"] = (o.Team ?? new TeamPick[0]).Select(p => (object)new Dictionary<string, object> { ["c"] = p.C, ["pick"] = p.Pick, ["pair"] = p.IsPair }).ToList(),
             ["abilities"] = (o.Abilities ?? new AbilityPick[0]).Select(a => (object)new Dictionary<string, object> { ["hero"] = a.Hero, ["need"] = a.Need, ["sp"] = SpJson(a.Sp) }).ToList(),
@@ -272,7 +272,7 @@ namespace Heroes.Logic
 
         // ---------------------------------------------------------------- the board
 
-        /// <summary>25 characters: the gem colour 0-4, or '.' for an empty cell.</summary>
+        /// <summary>One character a square, 25 on the usual board: the gem colour 0-4, or '.' for an empty cell.</summary>
         public static string Board(Game g)
         {
             var sb = new StringBuilder(g.gems.Length);

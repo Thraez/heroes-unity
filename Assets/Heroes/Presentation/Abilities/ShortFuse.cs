@@ -32,7 +32,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Lays the fuse on a space. False without the sheet, so the caller keeps its mark.</summary>
         public static bool Lay(HeroesFx fx, int j)
         {
-            var S = FxStage.I; if (S == null || fx == null || fx.game == null || j < 0 || j >= 25 || !FxArt.Usable(Sheet)) return false;
+            var S = FxStage.I; if (S == null || fx == null || fx.game == null || j < 0 || j >= FightLayout.Cells || !FxArt.Usable(Sheet)) return false;
             foreach (var x in live) if (x != null && x.cell == j && x.goAge < 0 && x.goneAge < 0) return true;
             var go = new GameObject("Short fuse", typeof(RectTransform)); var k = go.AddComponent<ShortFuse>(); k.fx = fx; k.cell = j; k.Build(S); live.Add(k); fx.game.Seen += k.Saw;
             if (!Calm)
@@ -52,7 +52,7 @@ namespace Heroes.Presentation.Abilities
         {
             rt = (RectTransform)transform; rt.SetParent(S.Layer(FxLayer.BoardFx), false); rt.SetAsFirstSibling(); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.one * 0.5f;
             var at = HeroesFx.Cell(cell); rt.anchoredPosition = at; rt.sizeDelta = new Vector2(Wide, Wide * 1.2f);
-            int col = cell % 5, row = cell / 5; float l = HeroesFx.Cell(row * 5).x - 100, r = HeroesFx.Cell(row * 5 + 4).x + 100, t = HeroesFx.Cell(col).y + 100, b = HeroesFx.Cell(20 + col).y - 100;
+            int col = cell % 5, row = cell / 5; float l = HeroesFx.Cell(row * 5).x - 100, r = HeroesFx.Cell(row * 5 + 4).x + 100, t = HeroesFx.Cell(col).y + 100, b = HeroesFx.Cell(FightLayout.LowRow + col).y - 100;
             across = Pic(rt, FxShape.Streak, new Vector2((l + r) / 2 - at.x, 0), new Vector2((r - l) * 1.15f, 34), 0); down = Pic(rt, FxShape.Streak, new Vector2(0, (t + b) / 2 - at.y), new Vector2((t - b) * 1.15f, 34), 90);
             reach[0] = r - at.x; reach[1] = t - at.y; reach[2] = at.x - l; reach[3] = at.y - b;
             for (int i = 0; i < 4; i++) { runners[i] = Pic(rt, FxShape.Glow, Vector2.zero, new Vector2(150, 56), 90 * i); }

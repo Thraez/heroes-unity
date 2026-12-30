@@ -53,6 +53,8 @@ namespace Heroes.Presentation
                 "Dark curtains", "@LAB@", "The Veil Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.") },
             { "names", new Line("The Last Folio", "A fifth boss in Free play: a bird of torn paper. Swap the right gem onto each page to stop its big attack.",
                 "Give back the names", "@LAB@", "A new boss rule, tried on the Veil Tyrant: swap the right gem onto each page to stop his big attack.", "Give back the names") },
+            { "sixrows", new Line("Six rows", "Free play: a board six gems high. More choices and longer chains. The gems are a little smaller.", null, null) },
+            { "fourrows", new Line("Four rows", "Free play: a board four gems high. Fewer choices, so every swap counts more.", null, null) },
             { "icewall", new Line("Ice wall", "Whiteout becomes a wall of ice. Swap gems across it to break it.",
                 "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Damage no longer stops Whiteout", "Swap gems across the Rime Warden's wall of ice to stop Whiteout.") },
             { "rallyless", new Line("Moss: smaller Rally", "Rally fills " + Pct(KitTrials.RallyLess) + " of every other hero's bar, not 30%.",

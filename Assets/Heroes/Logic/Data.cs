@@ -389,6 +389,8 @@ namespace Heroes.Logic
             new SwitchDef("lure", "Lure the swarm", "Lure the swarm: while the Cinder Swarm charges Wildfire, the swarm flies over the board and one square holds water. After every swap it flies one step toward the gems you swapped, slanting steps too, and leaves fire on the square it was over. Lead it over the water and it drowns, every fire goes out and the boss is dazed. If it still flies when Wildfire lands, each hero over a column with fire in it loses 60% of full health. Damage no longer stops Wildfire, a full Daze meter only holds it back, and the Swarm places no embers or other pieces. Takes the place of Boss counter and Spreading embers on this boss"),
             new SwitchDef("curtain", "Dark curtains", "Dark curtains: while the Veil Tyrant charges Void Verdict, he hides and two dark curtains fall over two columns with two or three hero pieces behind them. Swap a hero's gem sideways out of the curtain, with or without a match, and that hero is out and gets 25% of a full bar. Matching a hero behind a curtain does not free it: it falls back in from the top. With every hero out the curtains tear and the boss is dazed. Each hero still behind them when Void Verdict lands loses 70% of full health and is silenced. Damage no longer stops Void Verdict, a full Daze meter only holds it back, and the Tyrant places no pieces. Takes the place of Boss counter on this boss. Needs Hero pieces"),
             new SwitchDef("names", "The Last Folio", "The Last Folio: a fifth boss in Free play, a huge bird of torn paper. While it charges Final Page, three torn pages lie on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match, and the page folds up. With every page gone the attack is stopped and the bird dazed. Each hero whose page is still open is hit hard and silenced."),
+            new SwitchDef("sixrows", "Six rows", "Six rows: the board is six gems high, so there is more to choose from and chains run longer. The gems are a little smaller"),
+            new SwitchDef("fourrows", "Four rows", "Four rows: the board is four gems high. Fewer choices and shorter chains, so every swap counts more. Six rows wins if both are on"),
             new SwitchDef("rallyless", "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%"),
             new SwitchDef("twocolour", "Pell: two colours", "Two colours: the gem on the right of Pell's gem counts as Tide and as its own colour, so it can finish a match of each at once. A ring of water marks it and its own gem stays clear. Needs Hero pieces"),
             new SwitchDef("tideheal", "Mirel: matches heal", "High Tide heals for its matches: Mirel's High Tide heals standing heroes 10% more for each match the rising row makes right away. Pell's Cast Net no longer does and keeps its flat heal"),
@@ -453,6 +455,8 @@ namespace Heroes.Logic
         /// <summary>Lab 'revive': matches of its colour that bring a fallen hero back. Was 12 until 17 Dec.</summary>
         public static double RevNeed = 6;
         public const int Gemc = 5;
+        /// <summary>How low and how high a board may be. Below four a column match is barely possible.</summary>
+        public const int RowsLeast = 4, RowsMost = 7;
         public const double Cine = 1.2, CineHit = 0.3;
         // Seconds between resolve steps, and between steps while primed specials wait to fire one at a time. Not const, so
         // RulesTuning (presentation) can tune the special step.

@@ -304,7 +304,11 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 ## Next
 
-The owner plays, in this order, and says what stays:
+**Direction since 31 Dec** (owner: "focusing on making the core loop satisfying and good is more important"): the core loop
+first, then special levels and board heights (`docs/board-sizes.md`), and the fourth chapter after that. To try in Free
+play now: Lab switches `sixrows` and `fourrows`, and `names` for the Last Folio. No level uses another height yet.
+
+Older list. The owner plays, in this order, and says what stays:
 1. A normal fight with nothing changed in the Lab: stall past move 35 once to see the angry boss, and watch the new
    attack and death effects.
 2. The Revive meter at 6 matches, and then "Wounded heroes", in a fight where a hero really falls.

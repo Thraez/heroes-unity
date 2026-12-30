@@ -19,7 +19,7 @@ namespace Heroes.Presentation
 
         static Color Glow(int c) => HeroesPalette.Glow(Mathf.Clamp(c, 0, 4));
         static Color Core(int c) => HeroesPalette.Core(Mathf.Clamp(c, 0, 4));
-        static bool Cell(int j) => j >= 0 && j < 25;
+        static bool Cell(int j) => j >= 0 && j < FightLayout.Cells;
 
         /// <summary>A cleared piece: a ghost medallion pops and fades where it stood, with a burst of its colour and a few glints.</summary>
         public void Ghost(int j, int c)

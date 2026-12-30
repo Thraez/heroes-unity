@@ -8,7 +8,7 @@ namespace Heroes.Presentation
         /// While a step's events play the cells still show the board from before it. Null for an empty cell.</summary>
         public RectTransform GemCopy(int j, Transform parent)
         {
-            var v = j >= 0 && j < 25 ? cells[j] : null; if (v == null || !v.gem.gameObject.activeSelf) return null;
+            var v = j >= 0 && j < FightLayout.Cells ? cells[j] : null; if (v == null || !v.gem.gameObject.activeSelf) return null;
             var root = PNode(parent, "GemCopy", 176);
             void Add(GameObject from)
             {

@@ -9,11 +9,11 @@ namespace Heroes.Presentation
     public sealed partial class BoardFx
     {
         static readonly Color Paper = new Color(0.97f, 0.92f, 0.78f);
-        readonly FxItem[] pageMark = new FxItem[25]; readonly bool[] pageHome = new bool[25];
+        readonly FxItem[] pageMark = new FxItem[FightLayout.MostCells]; readonly bool[] pageHome = new bool[FightLayout.MostCells];
 
         void UpdatePages(Game g)
         {
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 int c = Rules.PageWants(g, j);
                 if (c >= 0 && (pageMark[j] == null || !pageMark[j].Alive)) pageMark[j] = PageMark(j, c);

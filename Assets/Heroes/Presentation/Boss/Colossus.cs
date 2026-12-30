@@ -924,14 +924,14 @@ namespace Heroes.Presentation.Bosses
             else BarkArm(start, total, k.rootWidthStrike, k.rootWristStrike, w, Head, Alpha, Scale, t => t >= rear && t < land + through);
 
             // the marks: three on the hero as the claws pass, then straight on down the board. The names and health bars between stay clear
-            var dark = new Color(0.07f, 0.02f, 0.09f, 0.75f); float boardTop = HeroesFx.Cell(0).y + 96, boardFoot = HeroesFx.Cell(20).y - 90;
+            var dark = new Color(0.07f, 0.02f, 0.09f, 0.75f); float boardTop = HeroesFx.Cell(0).y + 96, boardFoot = HeroesFx.Cell(FightLayout.LowRow).y - 90;
             for (int i = -1; i <= 1; i++)
             {
                 float x = i * k.clawGap, up = i == 0 ? 0 : -30;
                 Gash(FxLayer.Impact, new Vector2(from.x + x, top + up), new Vector2(to.x + x, foot + up * 0.5f), k.clawMark, Rot, dark, k.clawBright, land - 0.07f + 0.015f * (i + 1), 0.13f, k.clawHold, 0.25f);
                 Gash(FxLayer.BoardFx, new Vector2(at.x + x, boardTop), new Vector2(at.x + x + side * 14, boardFoot - up), k.clawMark * 0.8f, Rot, dark, k.clawBright, land + through + 0.015f * (i + 1), k.clawRun, k.clawHold, 0.25f);
             }
-            for (int r = 0; r < 5; r++)
+            for (int r = 0; r < FightLayout.Rows; r++)
             {
                 var cell = new Vector2(at.x, HeroesFx.Cell(r * 5).y);
                 S.After(land + through + k.clawRun * (r + 0.5f) / 5f, () =>

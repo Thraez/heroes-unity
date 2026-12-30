@@ -47,7 +47,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>The hush: light gathers in the column while his fists hang over his head.</summary>
         static void Gather(CineShot s, int col)
         {
-            float time = s.Real(Release, Fall), gone = s.Real(Fall, Hit); var mid = HeroesFx.Cell(10 + col);
+            float time = s.Real(Release, Fall), gone = s.Real(Fall, Hit); var mid = new Vector2(FightLayout.Col(col), FightLayout.BoardMid.y);
             s.S.Sprite(FxLayer.Impact, FxTex.Get(FxShape.Glow), mid, new Vector2(250, 1240), Color.clear, FxMat.Add(0.8f), time + gone, (it, p) =>
             {
                 float q = Mathf.Clamp01(it.age / Mathf.Max(0.01f, time)); it.rt.localScale = new Vector3(Mathf.Lerp(1.25f, 0.5f, q), 1, 1); it.img.color = Fx.Hdr(Color.Lerp(Gold, Sap, 0.6f), 0.5f * q);

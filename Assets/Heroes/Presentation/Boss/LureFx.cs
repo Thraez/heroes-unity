@@ -34,7 +34,7 @@ namespace Heroes.Presentation
         sealed class Square { public FlipGraphic back, front; public int cell = -1, first; public float on, lit = float.MaxValue, outAt = float.MaxValue; public bool water; }
         sealed class Moth { public Image body, glow; public float a, r, spin, wob, size, k, phase, up, leave, goes = -1; public Vector2 at, dir = Vector2.up; public bool scout; }
 
-        readonly Square[] fires = new Square[25]; Square well; readonly List<Moth> moths = new List<Moth>(); FxItem root; Image stepBack, stepArrow, heat, cooling;
+        readonly Square[] fires = new Square[FightLayout.MostCells]; Square well; readonly List<Moth> moths = new List<Moth>(); FxItem root; Image stepBack, stepArrow, heat, cooling;
         int waiting = -1, waitingWell = -1, at = -1; float openAt = -1, landAt = -1, flyAt = -9, flyFor = 1, scoutsTo = -1, sinkAt = -1, leaveAt = -1, goneAt = -1, orphan, seen = 1, flareAt = -9, held;
         Vector2 from, to, bait; int leaveCol = -1;
 

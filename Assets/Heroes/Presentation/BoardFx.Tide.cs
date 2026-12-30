@@ -23,8 +23,8 @@ namespace Heroes.Presentation
         const string Surge = "flip-tide-surge";
         int bobCell = -1; float bobAge;
 
-        static float BoardLow => HeroesFx.Cell(20).y - 100;
-        static float BoardHigh => HeroesFx.Cell(0).y + 100;
+        static float BoardLow => FightLayout.BoardTop - FightLayout.BoardHeight;
+        static float BoardHigh => FightLayout.BoardTop;
         /// <summary>True when the wave can play: the sheet is there and things may move.</summary>
         public bool TideRuns => S != null && !ReducedMotion && FxArt.Usable(Surge);
         /// <summary>The wave is on its way up now.</summary>
@@ -96,7 +96,7 @@ namespace Heroes.Presentation
             {
                 TideEnd(); if (S == null || !FxArt.Usable(Surge)) return;
                 // nothing travels: still water over the row they left and the row they are in
-                foreach (float y in new[] { HeroesFx.Cell(20).y, HeroesFx.Cell(0).y })
+                foreach (float y in new[] { HeroesFx.Cell(FightLayout.LowRow).y, HeroesFx.Cell(0).y })
                 {
                     var still = new Tide { swell = false, frame = 6, crest = y - 20 }; for (int c = 0; c < 5; c++) still.on[c] = fall[c] < 0;
                     BuildWave(still); var it0 = still.wave; it0.life = 0.7f; var move = it0.tick; it0.tick = (it, p) => { still.alpha = 0.85f * Ease.Bump(p, 0.3f); move(it, p); };
@@ -109,9 +109,9 @@ namespace Heroes.Presentation
             for (int c = 0; c < 5; c++)
             {
                 t.on[c] = fall[c] < 0; if (!t.on[c]) continue;
-                int low = 20 + c; var home = HeroesFx.Cell(low);
+                int low = FightLayout.LowRow + c; var home = HeroesFx.Cell(low);
                 var it0 = S.Group(FxLayer.BoardFx, home, 99f, null, 0, true); if (fx.game != null) fx.game.GemCopy(low, it0.rt); t.rider[c] = it0;
-                for (int r = 1; r < 5; r++)
+                for (int r = 1; r < FightLayout.Rows; r++)
                 {
                     // the gem that drops into this row starts as the crest has gone by
                     int j = r * 5 + c; float wait = 0, y = HeroesFx.Cell(j).y + 40; while (wait < k.rise * t.pace && CrestAt(k, wait, t.pace) < y) wait += 0.01f;
@@ -147,7 +147,7 @@ namespace Heroes.Presentation
             for (int c = 0; c < 5; c++)
             {
                 var it = t.rider[c]; if (it == null || !it.Alive) continue;
-                Vector2 low = HeroesFx.Cell(20 + c), to = HeroesFx.Cell(c); float bob = Mathf.Sin(t.age * 16 + c * 1.9f), on = Mathf.Clamp01(t.age / (rise * 0.3f));
+                Vector2 low = HeroesFx.Cell(FightLayout.LowRow + c), to = HeroesFx.Cell(c); float bob = Mathf.Sin(t.age * 16 + c * 1.9f), on = Mathf.Clamp01(t.age / (rise * 0.3f));
                 float y = Mathf.Max(low.y + TideLift(k, c, 1), CrestAt(k, Mathf.Min(t.age, rise), t.pace) + k.rider.x + (k.crestOf.Length > c ? k.crestOf[c] * Mathf.Clamp01(0.4f + t.age / rise) : 0) + 12 * bob * on), q = Ease.Win(t.age, rise, rise + drop);
                 it.rt.anchoredPosition = new Vector2(to.x + 8 * bob * on * (1 - q), Mathf.Lerp(y, to.y, Ease.InQuad(q)));
                 it.rt.localRotation = Quaternion.Euler(0, 0, k.rider.z * Mathf.Sin(t.age * 13 + c * 2.3f) * on * (1 - q)); it.rt.localScale = Vector3.one * Mathf.Lerp(Mathf.Lerp(1, k.rider.y, on), 1, q);
@@ -159,7 +159,7 @@ namespace Heroes.Presentation
                 for (int c = 0; c < 5; c++)
                 {
                     if (!t.on[c]) continue;
-                    EndItem(t.rider[c]); t.rider[c] = null; fallH[c] = tk.fallPerCell; fallLand[c] = Mathf.Sqrt(2 * fallH[c] / tk.gravity); fallT[c] = fallLand[c] - 0.0001f; at.Add(HeroesFx.Cell(c) + Vector2.down * 50);
+                    EndItem(t.rider[c]); t.rider[c] = null; fallH[c] = tk.fallPerCell * FightLayout.CellScale; fallLand[c] = Mathf.Sqrt(2 * fallH[c] / tk.gravity); fallT[c] = fallLand[c] - 0.0001f; at.Add(HeroesFx.Cell(c) + Vector2.down * 50);
                 }
                 Fx.EmitAt(FxLayer.BoardFx, at, Spray(k), 24);
             }
@@ -179,7 +179,7 @@ namespace Heroes.Presentation
         Vector2 TideOffset(int j)
         {
             var o = Vector2.zero; var k = Tuning<HighTideTuning>.I;
-            if (tide != null && tide.swell && j >= 20 && tide.on[j - 20]) o.y += TideLift(k, j - 20, tide.level);
+            if (tide != null && tide.swell && j >= FightLayout.LowRow && tide.on[j - FightLayout.LowRow]) o.y += TideLift(k, j - FightLayout.LowRow, tide.level);
             if (j == bobCell && bobAge > 0) o.y += k.bob.x * Mathf.Sin(2 * Mathf.PI * k.bob.y * bobAge) * (1 - bobAge / k.bob.z);
             return o;
         }
@@ -193,7 +193,7 @@ namespace Heroes.Presentation
         /// <summary>Seconds until the gem on j lies still: the rest of its fall or of its swap.</summary>
         public float LandIn(int j)
         {
-            if (j < 0 || j >= 25) return 0; if (fallH[j] > 0) return Mathf.Max(0, fallLand[j] - fallT[j]);
+            if (j < 0 || j >= FightLayout.Cells) return 0; if (fallH[j] > 0) return Mathf.Max(0, fallLand[j] - fallT[j]);
             return Mathf.Max(0, Tuning<BoardFxTuning>.I.swapTime - swapT[j]);
         }
     }

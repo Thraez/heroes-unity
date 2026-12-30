@@ -81,7 +81,7 @@ namespace Heroes.Presentation.Abilities
         void Saw(GameEvent e)
         {
             if (waiting.Count == 0 || e.T != "blast") return;
-            int kind = e.Int("kind"), at = e.Int("at"); if ((kind != 1 && kind != 3) || at < 0 || at >= 25) return;
+            int kind = e.Int("kind"), at = e.Int("at"); if ((kind != 1 && kind != 3) || at < 0 || at >= FightLayout.Cells) return;
             Fly(HeroesFx.Cell(at));
         }
 
@@ -154,7 +154,7 @@ namespace Heroes.Presentation.Abilities
             else if (leaveAge >= 0) leaveAge += dt;
             else if (r != null) { heldTo = HeroesFx.Now + 0.12f; left = r.Left; shown = Mathf.Clamp(r.N - coming, 0, 3); }
             else if (HeroesFx.Now > heldTo) { leaveAge = 0; if (!Calm) Smoke(4); }   // she fell, or the boss did: it goes cold
-            if (waiting.Count > 0 && HeroesFx.Now - waiting[0].at > 0.25f) Fly(HeroesFx.Cell(12));   // no blast came with it: from the middle of the board
+            if (waiting.Count > 0 && HeroesFx.Now - waiting[0].at > 0.25f) Fly(FightLayout.BoardMid);   // no blast came with it: from the middle of the board
             for (int i = 0; i < 3; i++)
             {
                 bool on = i < shown && (leaveAge < 0 || openAge >= 0 && leaveAge < 0.07f * (3 - i));

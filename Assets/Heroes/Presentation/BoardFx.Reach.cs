@@ -20,7 +20,7 @@ namespace Heroes.Presentation
         readonly List<(int a, int b)> reachPairs = new List<(int, int)>(40);
         readonly bool[] reachOn = new bool[Reaches], reachDropped = new bool[Reaches];
         readonly float[] reachK = new float[Reaches];
-        readonly Vector2[] reachLean = new Vector2[25], reachWant = new Vector2[25];
+        readonly Vector2[] reachLean = new Vector2[FightLayout.MostCells], reachWant = new Vector2[FightLayout.MostCells];
         float reachClock, reachStill; ReachArcs reachArcs;
 
         static int ReachId(int a, int b) => Mathf.Min(a, b) * 2 + (Mathf.Abs(a - b) == 1 ? 0 : 1);
@@ -43,7 +43,7 @@ namespace Heroes.Presentation
         /// <summary>Ends the link between two cells at once. It stays away until the board has moved and come to rest again.</summary>
         public void DropReach(int a, int b)
         {
-            if (a < 0 || b < 0 || a >= 25 || b >= 25 || !Rules.GemAdj(a, b)) return;
+            if (a < 0 || b < 0 || a >= FightLayout.Cells || b >= FightLayout.Cells || !Rules.GemAdj(a, b)) return;
             int id = ReachId(a, b); reachK[id] = 0; reachDropped[id] = true;
             if (reachArcs != null) reachArcs.Hide(id);
         }
@@ -62,7 +62,7 @@ namespace Heroes.Presentation
         {
             if (!Rules.CanSwap(g)) return true;
             var tk = Tuning<BoardFxTuning>.I;
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
                 if (fallH[j] > 0 || swapT[j] < tk.swapTime || failT[j] < tk.failOut + tk.failBack || slamT[j] < tk.gather + tk.slamTime || bornT[j] < tk.bornTime) return true;
             return false;
         }
@@ -87,7 +87,7 @@ namespace Heroes.Presentation
                     reachWant[a] += to; reachWant[b] -= to;
                 }
             bool leaning = false;
-            for (int j = 0; j < 25; j++) { reachLean[j] = Vector2.MoveTowards(reachLean[j], reachWant[j], k.leanSpeed * dt); leaning |= reachLean[j] != Vector2.zero; }
+            for (int j = 0; j < FightLayout.Cells; j++) { reachLean[j] = Vector2.MoveTowards(reachLean[j], reachWant[j], k.leanSpeed * dt); leaning |= reachLean[j] != Vector2.zero; }
 
             if (reachArcs == null) reachArcs = ReachArcs.Make(S.Layer(FxLayer.BoardFx), S.size, FxMat.Add(k.bright), Reaches);
             bool any = false;

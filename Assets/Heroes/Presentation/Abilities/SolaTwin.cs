@@ -92,7 +92,7 @@ namespace Heroes.Presentation.Abilities
         public static void Use(HeroesFx fx, int slot, int a, int b)
         {
             var t = Get(fx, slot); if (t == null) return;
-            var k = K; bool cells = a >= 0 && a < 25 && b >= 0 && b < 25; t.calm = Calm;
+            var k = K; bool cells = a >= 0 && a < FightLayout.Cells && b >= 0 && b < FightLayout.Cells; t.calm = Calm;
             if (t.calm || !cells)
             {
                 if (cells) { Touch(a, 0); Touch(b, 0.08f); }
@@ -132,7 +132,7 @@ namespace Heroes.Presentation.Abilities
             var k = K; int old = -1;
             // the rules have let go of the swap by now (it made no match), so the slide of her gem says where she came from
             var slide = fx.Board.Offset(j); if (slide.sqrMagnitude > 1) old = j + (Mathf.Abs(slide.x) > Mathf.Abs(slide.y) ? (slide.x > 0 ? 1 : -1) : slide.y > 0 ? -5 : 5);
-            if (!Calm && old >= 0 && old < 25)
+            if (!Calm && old >= 0 && old < FightLayout.Cells)
             {
                 Vector2 a = HeroesFx.Cell(old), b = HeroesFx.Cell(j), side = Vector2.Perpendicular(b - a) * 0.34f; float t0 = HeroesFx.Now, time = 0.24f * Pace;
                 Func<Vector2> way(float s) => () => { float q = Ease.OutQuad((HeroesFx.Now - t0) / time); return Vector2.Lerp(a, b, q) + side * (s * Mathf.Sin(Mathf.PI * q)); };

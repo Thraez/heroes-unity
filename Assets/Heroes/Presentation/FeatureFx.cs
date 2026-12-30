@@ -116,7 +116,7 @@ namespace Heroes.Presentation
             var col = roots ? Violet : Mark; var boss = fx.BossCentre; float d = 0;
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue; var at = HeroesFx.Cell(j);
+                if (j < 0 || j >= FightLayout.Cells) continue; var at = HeroesFx.Cell(j);
                 if (Fx.Flip(FxLayer.BoardFx, "flip-counter-break", at, 300, Len(0.55f), col, 0, 1.1f, d, true) == null) Fx.Glow(FxLayer.BoardFx, at, col, 200, 0.35f, 1.4f, d);
                 if (!Calm)
                 {
@@ -156,7 +156,7 @@ namespace Heroes.Presentation
         /// <summary>The charge a group gives: a painted bit in the hero's colour runs from its piece up to the hero, whose card lights as it lands.</summary>
         public static void Charge(HeroesFx fx, int cell, int slot, int c)
         {
-            if (S == null || cell < 0 || cell >= 25 || slot < 0 || slot >= 5) return;
+            if (S == null || cell < 0 || cell >= FightLayout.Cells || slot < 0 || slot >= 5) return;
             var col = HeroesPalette.Glow(Mathf.Clamp(c, 0, 4)); float fly = Calm ? 0 : Len(0.42f);
             if (!Calm) for (int i = 0; i < 3; i++) BoardLook.Mote(S, FxLayer.Travel, HeroesFx.Cell(cell), HeroesFx.Card(slot) + new Vector2((i - 1) * 26, -70), c, col, fly, 62 - 10 * i, 0.1f + 0.07f * i);
             fx.FigureGlow(slot, col, Len(0.5f), p => 0.65f * Ease.Bump(p, 0.2f), 1f, false, true, 1.2f, fly + (Calm ? 0 : 0.1f));

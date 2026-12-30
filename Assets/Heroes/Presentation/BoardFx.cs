@@ -17,15 +17,15 @@ namespace Heroes.Presentation
     {
         readonly HeroesFx fx;
         public HeroesFx Host => fx;
-        readonly float[] fallH = new float[25], fallT = new float[25], fallLand = new float[25];
+        readonly float[] fallH = new float[FightLayout.MostCells], fallT = new float[FightLayout.MostCells], fallLand = new float[FightLayout.MostCells];
         /// <summary>How fast the fall clock runs. Above 1 while Lab 'quickchain' shortens the step, so gems land before the next link.</summary>
         float fallRate = 1;
-        readonly Vector2[] swapFrom = new Vector2[25]; readonly float[] swapT = new float[25];
-        readonly float[] bornT = new float[25];
-        readonly bool[] prevIce = new bool[25];
+        readonly Vector2[] swapFrom = new Vector2[FightLayout.MostCells]; readonly float[] swapT = new float[FightLayout.MostCells];
+        readonly float[] bornT = new float[FightLayout.MostCells];
+        readonly bool[] prevIce = new bool[FightLayout.MostCells];
         // failed swap: direction to the other gem and the clock; a new special: gather and slam clock (99 = idle)
-        readonly Vector2[] failTo = new Vector2[25]; readonly float[] failT = new float[25];
-        readonly float[] slamT = new float[25];
+        readonly Vector2[] failTo = new Vector2[FightLayout.MostCells]; readonly float[] failT = new float[FightLayout.MostCells];
+        readonly float[] slamT = new float[FightLayout.MostCells];
         // this frame's match groups (match events come before born in one rules step) and borns waiting for the fall
         readonly List<IReadOnlyList<int>> groups = new List<IReadOnlyList<int>>();
         readonly List<(int j, int kind, IReadOnlyList<int> group)> pendingBorn = new List<(int, int, IReadOnlyList<int>)>();
@@ -38,7 +38,7 @@ namespace Heroes.Presentation
 
         public void Reset()
         {
-            for (int j = 0; j < 25; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
+            for (int j = 0; j < FightLayout.Cells; j++) { fallH[j] = 0; fallT[j] = 99; swapT[j] = 99; bornT[j] = 99; prevIce[j] = false; failT[j] = 99; slamT[j] = 99; }
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
             ClearHint(); idleT = 0; ResetAim(); ResetReach(); ResetMove();
             ResetBlastLooks();
@@ -229,7 +229,7 @@ namespace Heroes.Presentation
             if (fx.Fuse == null || fx.Fuse.Shown == null) { groups.Clear(); nextBlastOrigin = -1; newlyPrimed = null; }
             TideTick(dt); NetTick(dt);
             float settleEnd = Mathf.Max(tk.bounce + tk.landQuarter, tk.settle);
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 float fdt = dt * fallRate; if (fallH[j] > 0) { fallT[j] += fdt; if (fallT[j] > fallLand[j] + settleEnd) fallH[j] = 0; }
                 if (fallH[j] > 0 && fallT[j] >= fallLand[j] && fallT[j] - fdt < fallLand[j]) { Give(j); HeroesAudio.Play(SoundId.GemLand, 1, Mathf.Min(1, 0.5f + fallH[j] / 1000f), HeroesAudio.PanFor((j % 5) / 4f)); }   // first gem down this frame; the gap limit drops the rest
@@ -242,7 +242,7 @@ namespace Heroes.Presentation
             MoveTick(dt);
             AimTick(dt);
             SnapPieces();
-            for (int j = 0; j < 25; j++) prevIce[j] = fx.IceShown(j);
+            for (int j = 0; j < FightLayout.Cells; j++) prevIce[j] = fx.IceShown(j);
             UpdateMarks();
             HintTick(dt, tk);
             ReachTick(dt);
@@ -278,7 +278,7 @@ namespace Heroes.Presentation
             var g = fx.G;
             if (g == null || g.gems == null || tk.hintDelay <= 0) { ClearHint(); return; }
             int h = 17; for (int j = 0; j < g.gems.Length; j++) h = h * 31 + g.gems[j] * 7 + (g.sg != null && j < g.sg.Length ? g.sg[j] : 0);
-            bool moving = false; for (int j = 0; j < 25; j++) if (fallH[j] > 0 || swapT[j] < tk.swapTime || failT[j] < 99 && failT[j] < tk.failOut + tk.failBack) { moving = true; break; }
+            bool moving = false; for (int j = 0; j < FightLayout.Cells; j++) if (fallH[j] > 0 || swapT[j] < tk.swapTime || failT[j] < 99 && failT[j] < tk.failOut + tk.failBack) { moving = true; break; }
             bool free = false; try { free = Rules.CanSwap(g); } catch (System.Exception) { free = false; }
             if (!free || moving || h != gemsHash) { gemsHash = h; Busy(); return; }
             idleT += dt;
@@ -338,16 +338,16 @@ namespace Heroes.Presentation
             if (fall == null) return;
             var tk = Tuning<BoardFxTuning>.I; fallRate = FallRate(fx.G);
             float wait = WaitNow; var oldT = new[] { slideA >= 0 ? swapT[slideA] : 99, slideB >= 0 ? swapT[slideB] : 99 };
-            for (int j = 0; j < 25 && j < fall.Count; j++)
+            for (int j = 0; j < FightLayout.Cells && j < fall.Count; j++)
             {
                 if (fall[j] <= 0) continue;
-                float h = fall[j] * tk.fallPerCell;
+                float h = fall[j] * tk.fallPerCell * FightLayout.CellScale;
                 fallH[j] = h; fallT[j] = 0; fallLand[j] = Mathf.Sqrt(2 * h / tk.gravity);
                 swapT[j] = 99;   // a gem falling into a swapped cell is not the swapped gem: no slide, overshoot or stretch on it
             }
             if (wait > 0) CarrySlide(fall, oldT);
-            lastFall = new int[25];
-            for (int j = 0; j < 25 && j < fall.Count; j++) lastFall[j] = fall[j];
+            lastFall = new int[FightLayout.MostCells];
+            for (int j = 0; j < FightLayout.Cells && j < fall.Count; j++) lastFall[j] = fall[j];
             HangFalls(wait * fallRate);
             if (!NetRound(fall)) TideRound(fall);
             LightNextAfterFall();
@@ -400,7 +400,7 @@ namespace Heroes.Presentation
         public void SwapFail(int a, int b)
         {
             Busy();
-            if (a < 0 || b < 0 || a >= 25 || b >= 25 || a == b) return;
+            if (a < 0 || b < 0 || a >= FightLayout.Cells || b >= FightLayout.Cells || a == b) return;
             var tk = Tuning<BoardFxTuning>.I;
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b);
             failTo[a] = pb - pa; failT[a] = 0;
@@ -421,7 +421,7 @@ namespace Heroes.Presentation
         public void Swap(int a, int b)
         {
             Busy();
-            if (a < 0 || b < 0 || a >= 25 || b >= 25) return;
+            if (a < 0 || b < 0 || a >= FightLayout.Cells || b >= FightLayout.Cells) return;
             float left = 1 - TakeAim(a, b);   // a held swap has slid there already: only the rest of the way is left
             swapFrom[a] = (HeroesFx.Cell(b) - HeroesFx.Cell(a)) * left; swapT[a] = 0;
             swapFrom[b] = (HeroesFx.Cell(a) - HeroesFx.Cell(b)) * left; swapT[b] = 0;
@@ -434,7 +434,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void Born(int j, int kind)
         {
-            if (j < 0 || j >= 25) return;
+            if (j < 0 || j >= FightLayout.Cells) return;
             IReadOnlyList<int> group = null;
             foreach (var gr in groups) if (gr != null && Contains(gr, j)) { group = gr; break; }
             pendingBorn.Add((j, kind, group));
@@ -449,7 +449,7 @@ namespace Heroes.Presentation
         /// </summary>
         void Slam(int j, int kind, IReadOnlyList<int> group, int from)
         {
-            if (j < 0 || j >= 25) return;
+            if (j < 0 || j >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             slamT[j] = 0;
             if (S == null) return;
@@ -467,7 +467,7 @@ namespace Heroes.Presentation
             if (group != null)
                 foreach (var m in group)
                 {
-                    if (m == from || m < 0 || m >= 25) continue;
+                    if (m == from || m < 0 || m >= FightLayout.Cells) continue;
                     if (c >= 0) BoardLook.Mote(S, FxLayer.BoardFx, HeroesFx.Cell(m), at, c, glow, gather, tk.gatherMoteWidth);
                     else Fx.Bolt(FxLayer.BoardFx, HeroesFx.Cell(m), at, light, gather, tk.gatherMoteWidth, 0, null, FxShape.Glow, tk.gatherMoteBright, tk.gatherTrail, 0, true, true);
                 }
@@ -612,7 +612,7 @@ namespace Heroes.Presentation
 
         void FinishPrimeMark(int at, bool flare)
         {
-            if (at < 0 || at >= 25 || primeMark[at] == null || !primeMark[at].Alive || S == null) return;
+            if (at < 0 || at >= FightLayout.Cells || primeMark[at] == null || !primeMark[at].Alive || S == null) return;
             if (flare)
             {
                 var tk = Tuning<BoardFxTuning>.I;
@@ -640,7 +640,7 @@ namespace Heroes.Presentation
         public void BlastBasic(GameEvent e)
         {
             int at = e.Int("at"), kind = e.Int("kind"); var cells = e.Ints("cells"); var ks = e.Ints("ks");
-            if (at < 0 || at >= 25) return;
+            if (at < 0 || at >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             var p = HeroesFx.Cell(at);
             Fx.Glow(FxLayer.BoardFx, p, tk.blastGlow, tk.blastGlowSize, tk.blastGlowLife, tk.blastGlowBright);
@@ -670,7 +670,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void Fusion(int a, int b, string what)
         {
-            if (S == null || a < 0 || b < 0 || a >= 25 || b >= 25) return;
+            if (S == null || a < 0 || b < 0 || a >= FightLayout.Cells || b >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             Vector2 pa = HeroesFx.Cell(a), pb = HeroesFx.Cell(b), mid = (pa + pb) / 2;
             float Pull = tk.fusePull, Size = tk.fuseSize, Line = tk.fuseLine, cross = tk.fuseCross, split = tk.fuseSplit, shrink = tk.fuseShrink, fuseA = tk.fuseAlpha;
@@ -740,13 +740,13 @@ namespace Heroes.Presentation
         {
             Busy();
             var tk = Tuning<BoardFxTuning>.I;
-            for (int j = 0; j < 25; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, tk.shuffleGlowSize, tk.shuffleGlowLife, tk.shuffleGlowBright, (j % 5 + j / 5) * tk.shuffleStep); }
+            for (int j = 0; j < FightLayout.Cells; j++) { bornT[j] = 0; Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), Color.white, tk.shuffleGlowSize, tk.shuffleGlowLife, tk.shuffleGlowBright, (j % 5 + j / 5) * tk.shuffleStep); }
         }
 
         public void Thaw()
         {
             var tk = Tuning<BoardFxTuning>.I;
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 if (!prevIce[j]) continue;
                 var b = Fx.Shards(tk.thawShard, Color.white).Count(tk.thawCount); b.sizeMin = tk.thawSizeMin; b.sizeMax = tk.thawSizeMax;
@@ -758,7 +758,7 @@ namespace Heroes.Presentation
         /// <summary>A frost crystal that falls onto cell j and lands after <paramref name="delay"/> (the ice shows then).</summary>
         public void FrostBasic(int j, float delay, HeroesPalette.BossCols pal)
         {
-            if (S == null || j < 0 || j >= 25) return;
+            if (S == null || j < 0 || j >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             var to = HeroesFx.Cell(j); var from = fx.BossCentre;
             var col = pal != null ? pal.second : tk.frostColour;
@@ -795,7 +795,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void PlaceFlight(GameEvent e, float beat)
         {
-            int j = e.Int("j"); if (S == null || j < 0 || j >= 25) return;
+            int j = e.Int("j"); if (S == null || j < 0 || j >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var from = fx.BossCentre; var to = HeroesFx.Cell(j);
@@ -838,7 +838,7 @@ namespace Heroes.Presentation
             string op = e.Str("op");
             if (op == "free") { PieceFree(); return; }
             if (S == null) return;   // no effect stage (batchmode, tests): the dent, crack and boom below all shake and time through it
-            int j = e.Int("j"); if (j < 0 || j >= 25) return;
+            int j = e.Int("j"); if (j < 0 || j >= FightLayout.Cells) return;
             string k = e.Str("k");
             var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j);
@@ -863,7 +863,7 @@ namespace Heroes.Presentation
                 case "spread":
                     {
                         // Lab 'spread': the fire catches the next gem, a lick of flame from the ember it came from (the coal is drawn from state)
-                        int from = e.Int("from"); var src = from >= 0 && from < 25 ? HeroesFx.Cell(from) : at;
+                        int from = e.Int("from"); var src = from >= 0 && from < FightLayout.Cells ? HeroesFx.Cell(from) : at;
                         Fx.Glow(FxLayer.BoardFx, at, col, tk.placeGlowSize, tk.placeGlowLife, tk.placeGlowBright);
                         var b = Fx.Glints(col, Color.white).Count(tk.placeGlints); b.radius = tk.placeGlintRadius; b.speedMax = tk.placeGlintSpeed;
                         Fx.Emit(FxLayer.BoardFx, Vector2.Lerp(src, at, 0.6f), b);
@@ -1029,7 +1029,7 @@ namespace Heroes.Presentation
         void PieceFree()
         {
             var tk = Tuning<BoardFxTuning>.I;
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 var k = prevPiece[j]; if (k != "shell" && k != "lock") continue;
                 var col = PieceColour(k); var at = HeroesFx.Cell(j); float d = (j % 5 + j / 5) * tk.freeStep;
@@ -1038,12 +1038,12 @@ namespace Heroes.Presentation
             }
         }
 
-        readonly string[] prevPiece = new string[25];
+        readonly string[] prevPiece = new string[FightLayout.MostCells];
 
         void SnapPieces()
         {
             var g = fx.G; var arr = g != null ? g.piece : null;
-            for (int j = 0; j < 25; j++) prevPiece[j] = arr != null && j < arr.Length && arr[j] != null ? arr[j].K : null;
+            for (int j = 0; j < FightLayout.Cells; j++) prevPiece[j] = arr != null && j < arr.Length && arr[j] != null ? arr[j].K : null;
         }
 
         /// <summary>
@@ -1110,7 +1110,7 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ embers, root shells, primed specials, chill
 
-        readonly FxItem[] emberMark = new FxItem[25], primeMark = new FxItem[25];
+        readonly FxItem[] emberMark = new FxItem[FightLayout.MostCells], primeMark = new FxItem[FightLayout.MostCells];
         FxItem sunMark; int sunCell = -1; float sunLight;
 
         /// <summary>How brightly the Sunspot lights cell j now, 0 to 1: the board draws that light under the cell's gem.</summary>
@@ -1127,7 +1127,7 @@ namespace Heroes.Presentation
             var g = fx.G; if (g == null || S == null) return;
             // Dawn's Sunspot: the lit cell wears a painted sun for as long as the rules keep it lit (g.sun can end with
             // no event, on a new boss), and a recast on another cell moves it
-            int lit = g.sun != null && g.sun.Cell >= 0 && g.sun.Cell < 25 ? g.sun.Cell : -1;
+            int lit = g.sun != null && g.sun.Cell >= 0 && g.sun.Cell < FightLayout.Cells ? g.sun.Cell : -1;
             if (sunMark != null && (lit != sunCell || !sunMark.Alive)) { EndItem(sunMark); sunMark = null; sunCell = -1; }
             // the rules light it at the cast; the mark waits for the cutscene's sun bolt to land on the cell
             var shot = fx.Cine != null ? fx.Cine.Shot : null;
@@ -1136,7 +1136,7 @@ namespace Heroes.Presentation
             int order = 0; bool marked = Rules.MarksLeft(g) > 0, roots = marked && Rules.RootsOn(g.lab, g.boss.D);
             UpdateShoot(roots ? g.boss.RootFrom : -1, roots ? g.boss.RootTo : -1);
             UpdateSparks(g); UpdatePool(g); UpdatePages(g);
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall
                 bool mark = marked && g.boss.Marks.Contains(j);
@@ -1200,7 +1200,7 @@ namespace Heroes.Presentation
             return grp;
         }
 
-        readonly FxItem[] megaMark = new FxItem[25];
+        readonly FxItem[] megaMark = new FxItem[FightLayout.MostCells];
 
         /// <summary>One square the charging mega marked (Lab 'counter'): a thick orange frame over a dark edge with a warm glow
         /// inside, dropping in from large. It beats faster on the last move before the mega lands.</summary>
@@ -1326,7 +1326,7 @@ namespace Heroes.Presentation
         /// <summary>A root has just grown on this square: crumbs of earth and a puff of violet. The root itself is drawn from state.</summary>
         public void RootGrew(int j)
         {
-            if (S == null || j < 0 || j >= 25) return;
+            if (S == null || j < 0 || j >= FightLayout.Cells) return;
             RootThorns(HeroesFx.Cell(j));   // it breaks out of the square, then the root itself grows round it
             Fx.Glow(FxLayer.BoardFx, HeroesFx.Cell(j), RootLight, 200, 0.45f, 1.5f);
             Fx.Emit(FxLayer.BoardFx, HeroesFx.Cell(j), Fx.Glints(new Color(0.75f, 0.5f, 0.35f), RootLight).Count(8));
@@ -1503,7 +1503,7 @@ namespace Heroes.Presentation
         /// without the painting), with a small Chill tag. The middle stays clear so the gem's colour reads all the way through.</summary>
         public void Chill(int j, float delay)
         {
-            if (S == null || j < 0 || j >= 25) return;
+            if (S == null || j < 0 || j >= FightLayout.Cells) return;
             var tk = Tuning<BoardFxTuning>.I;
             var at = HeroesFx.Cell(j);
             var sp = FxArt.Get("rime-bloom");

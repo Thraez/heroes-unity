@@ -121,7 +121,7 @@ namespace Heroes.Presentation
                 foreach (var d in drapes)
                 {
                     float x = HeroesFx.Cell(d.col).x; var points = new List<Vector2>(); for (int i = 0; i < 5; i++) points.Add(HeroesFx.Cell(i * 5 + d.col));
-                    var ray = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(x, HeroesFx.Cell(12).y), new Vector2(420, 1500), Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f), FxMat.Add(1.5f), 0.55f, (it, p) => it.img.color = Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f * (1 - Ease.OutCubic(p))), 0, true);
+                    var ray = S.Sprite(FxLayer.BoardFx, FxTex.Get(FxShape.Glow), new Vector2(x, FightLayout.BoardMid.y), new Vector2(420, 1500), Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f), FxMat.Add(1.5f), 0.55f, (it, p) => it.img.color = Fx.Hdr(new Color(1f, 0.86f, 0.62f), 0.8f * (1 - Ease.OutCubic(p))), 0, true);
                     ray.rt.SetAsFirstSibling(); if (Calm) continue;
                     var rags = Rags(10); rags.sizeMin = 70; rags.sizeMax = 130; rags.speedMin = 250; rags.speedMax = 760; Fx.EmitAt(FxLayer.BoardFx, points, rags, 10);
                 }
@@ -172,13 +172,13 @@ namespace Heroes.Presentation
         void Fall(bool atOnce)
         {
             int cols = waiting; Clear(); waiting = 0; act = Act.Hang; var k = K; actAt = Now; int n = 0;
-            root = S.Group(FxLayer.BoardFx, HeroesFx.Cell(12), 99999f, null, 0, true); root.go.name = "DarkCurtain"; fx.game.UnderBanner(root.rt);
+            root = S.Group(FxLayer.BoardFx, FightLayout.BoardMid, 99999f, null, 0, true); root.go.name = "DarkCurtain"; fx.game.UnderBanner(root.rt);
             for (int c = 0; c < 5; c++)
             {
                 if ((cols >> c & 1) == 0) continue;
                 var go = new GameObject("curtain" + c, typeof(RectTransform)); var rt = (RectTransform)go.transform; rt.SetParent(root.rt, false); rt.anchoredPosition = new Vector2((c - 2) * 200, 0); rt.sizeDelta = Vector2.zero;
-                var d = new Drape { col = c, rt = rt, at = atOnce || Calm ? -9 : Now + n * k.start.y * Pace }; d.shade = Kid(rt, FxShape.Square, Vector2.zero, new Vector2(196, 1000), null);
-                d.cloth = Abilities.ElementFx.Part(rt, Sheet, k.width, 1); if (d.cloth != null) { d.cloth.Set(FxArt.Tex(Sheet), FxArt.Flip(Sheet), false, false); d.cloth.Rate = 1; d.cloth.rectTransform.pivot = new Vector2(0.5f, 1); d.cloth.rectTransform.anchoredPosition = new Vector2(0, k.width / FxArt.Aspect(Sheet) / 2 - k.down); }
+                var d = new Drape { col = c, rt = rt, at = atOnce || Calm ? -9 : Now + n * k.start.y * Pace }; d.shade = Kid(rt, FxShape.Square, Vector2.zero, new Vector2(196, FightLayout.BoardHeight), null);
+                d.cloth = Abilities.ElementFx.Part(rt, Sheet, k.width, 1); if (d.cloth != null) { d.cloth.Set(FxArt.Tex(Sheet), FxArt.Flip(Sheet), false, false); d.cloth.Rate = 1; d.cloth.rectTransform.pivot = new Vector2(0.5f, 1); d.cloth.rectTransform.anchoredPosition = new Vector2(0, (FightLayout.BoardHeight - 1000) / 2 + k.width / FxArt.Aspect(Sheet) / 2 - k.down); }
                 drapes.Add(d); int late = n++; if (!atOnce) S.After(late * k.start.y * Pace, () => { HeroesAudio.Play(SoundId.CurtainDrop, 1 - 0.06f * late, 1, HeroesAudio.PanFor(d.col / 4f)); S.Shake(1); }, true);
             }
             for (int s = 0; s < 5; s++)
@@ -219,7 +219,7 @@ namespace Heroes.Presentation
                 else if (age < Open / (k.fps.x / Pace)) { f = Mathf.Max(0, age * k.fps.x / Pace); solid = age < 0 ? 0 : 1; dark = Mathf.Clamp01(age * 3 / Pace); }
                 else { f = calm ? Sway : Sway + Mathf.PingPong(Mathf.Max(0, age - Open / (k.fps.x / Pace)) * k.fps.y * (last ? 1.6f : 1), Each - 1); dark = 1; }
                 float q = (Now - d.swungAt) / k.swing.y, swing = q < 1 && !calm ? Mathf.Sin(q * Mathf.PI * 2.5f) * (1 - q) : 0;
-                if (d.cloth != null) { d.cloth.Show(f); d.cloth.color = new Color(1, 1, 1, solid); d.cloth.rectTransform.localRotation = Quaternion.Euler(0, 0, d.side * swing * k.swing.x / 11f); d.cloth.rectTransform.localScale = new Vector3(1 - 0.10f * Mathf.Abs(swing), k.tall, 1); }
+                if (d.cloth != null) { d.cloth.Show(f); d.cloth.color = new Color(1, 1, 1, solid); d.cloth.rectTransform.localRotation = Quaternion.Euler(0, 0, d.side * swing * k.swing.x / 11f); d.cloth.rectTransform.localScale = new Vector3(1 - 0.10f * Mathf.Abs(swing), k.tall * FightLayout.BoardHeight / 1000, 1); }
                 d.shade.color = new Color(0.03f, 0.0f, 0.05f, k.shade * dark * solid);
             }
             bool leaps = act == Act.Close && Now < leapAt; int behind = hang ? G.boss.Behind : leaps ? held : 0;
@@ -230,7 +230,7 @@ namespace Heroes.Presentation
                 bool covered = inside && over != null && (over.at < 0 || (Now - over.at) * k.fps.x / Pace > 1.2f + 0.6f * (j / 5));
                 e.dark = Mathf.MoveTowards(e.dark, covered ? 1 : 0, dt / (covered ? 0.16f : 0.10f));
                 bool show = j >= 0 && e.dark > 0; if (e.rt.gameObject.activeSelf != show) e.rt.gameObject.SetActive(show); if (!show) continue;
-                e.rt.anchoredPosition = new Vector2((c - 2) * 200, (2 - j / 5) * 200) + fx.Board.Offset(j);
+                e.rt.anchoredPosition = HeroesFx.Cell(j) - FightLayout.BoardMid + fx.Board.Offset(j);
                 if (Now > e.blink + 0.16f) e.blink = Now + Fx.Rand(1.4f, 4f); float lid = calm ? 1 : Now > e.blink ? 0.12f : 1;
                 float beat = calm ? 0.6f : 0.5f + 0.5f * Mathf.Sin(Now * (last ? 9 : 4)), look = calm ? 0 : 3 * Mathf.Sin(Now * 0.9f + s * 2);
                 var gem = Color.Lerp(HeroesPalette.Core(G.team[s].C), HeroesPalette.Glow(G.team[s].C), 0.3f); gem.a = e.dark * (0.8f + 0.2f * beat); e.ring.color = gem;   // the gem keeps its colour in the dark

@@ -22,7 +22,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Null when the painted moon is missing.</summary>
         public static EclipseMoon Rise(CineShot s, ShatterTuning u) => FxArt.Usable("dusk-moon") ? new EclipseMoon(s, u) : null;
 
-        static Vector2 Mid => (HeroesFx.Cell(0) + HeroesFx.Cell(24)) * 0.5f;
+        static Vector2 Mid => FightLayout.BoardMid;
 
         EclipseMoon(CineShot s, ShatterTuning u)
         {

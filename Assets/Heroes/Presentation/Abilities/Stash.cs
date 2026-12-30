@@ -45,7 +45,7 @@ namespace Heroes.Presentation.Abilities
             if (!HeroHits.Has(HeroHits.Looks.quill)) Fx.Emit(FxLayer.Impact, at, flecks);   // dark ink on a dark boss was not seen; his own hit throws shards
 
             int j = sp.Has("cell") ? sp.Int("cell") : -1;
-            bool cell = j >= 0 && j < 25;
+            bool cell = j >= 0 && j < FightLayout.Cells;
             // the pickpocket: the sliver dives from over the board to the gem and rings it in violet ink, the gem flies to
             // a pocket of ink and sparkles just above the card, where it waits until the stash is placed (StashSig.Pocket)
             StashSig.Circle(u.quillHover, cell ? HeroesFx.Cell(j) : (Vector2?)null, StashSig.PocketAt(s.slot, u), u);

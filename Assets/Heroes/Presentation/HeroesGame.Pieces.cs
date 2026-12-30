@@ -22,8 +22,8 @@ namespace Heroes.Presentation
             public RectTransform root; public Image under, back, bust, rim, ready; public TextMeshProUGUI initial; public string forHero;
         }
 
-        readonly PieceView[] pieceViews = new PieceView[25];
-        readonly Image[] pieceAura = new Image[25], pieceWash = new Image[25];   // pieceWash: Pell's Tide glow, a watery wash over the gem
+        readonly PieceView[] pieceViews = new PieceView[FightLayout.MostCells];
+        readonly Image[] pieceAura = new Image[FightLayout.MostCells], pieceWash = new Image[FightLayout.MostCells];   // pieceWash: Pell's Tide glow, a watery wash over the gem
         readonly PieceView[] pieceWait = new PieceView[5];
         readonly List<Image> pieceLinks = new List<Image>();
         RectTransform pieceLinkRoot, pieceWaitRoot;
@@ -31,8 +31,8 @@ namespace Heroes.Presentation
         readonly float[] piecePulse = { 99, 99, 99, 99, 99 }, pieceFlare = { 99, 99, 99, 99, 99 }, pieceWaitAge = { 99, 99, 99, 99, 99 };
         readonly bool[] pieceStrong = new bool[5];
         readonly int[] pieceNoteMove = { -1, -1, -1, -1, -1 };
-        readonly float[] pieceDrop = new float[25];
-        readonly Color[] auraCol = new Color[25];
+        readonly float[] pieceDrop = new float[FightLayout.MostCells];
+        readonly Color[] auraCol = new Color[FightLayout.MostCells];
         int piecesLinked; string pieceNoteText; float pieceClock;
         HeroPieceFx pieceFx;
 
@@ -193,7 +193,7 @@ namespace Heroes.Presentation
         {
             float dt = Time.deltaTime; pieceClock += dt;
             for (int s = 0; s < 5; s++) { piecePulse[s] += dt; pieceFlare[s] += dt; pieceWaitAge[s] += dt; }
-            for (int j = 0; j < 25; j++) pieceDrop[j] += dt;
+            for (int j = 0; j < FightLayout.Cells; j++) pieceDrop[j] += dt;
             bool live = g.hpc != null;
             PieceAuras(live); if (Director != null) Abilities.AmbushShark.Tick(Director, g, BossGap());
             PieceLinks(live); GatePosts(dt);
@@ -206,17 +206,17 @@ namespace Heroes.Presentation
         void PieceAuras(bool live)
         {
             var k = Tuning<HeroPieceTuning>.I;
-            for (int j = 0; j < 25; j++) auraCol[j] = new Color(0, 0, 0, 0);
+            for (int j = 0; j < FightLayout.Cells; j++) auraCol[j] = new Color(0, 0, 0, 0);
             if (live)
                 for (int s = 0; s < g.team.Length; s++)
                 {
                     var pp = Rules.PowerOf(g.team[s]); if (pp == null || !pp.Passive || (g.lab.twocolour && pp.Key == "tidepool")) continue;   // Lab 'twocolour' draws its own ring (BoardFx.UpdatePool)
                     var c = Color.Lerp(cols[Mathf.Clamp(g.team[s].C, 0, 4)], Color.white, 0.2f);
-                    foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < 25) auraCol[j] = c;
+                    foreach (int j in Rules.PieceAuraCells(g, s)) if (j >= 0 && j < FightLayout.Cells) auraCol[j] = c;
                 }
             float br = PieceBreath(Mathf.PI * 2 * k.auraBreath);
             // Tide Pool: a Tide wash over the gem on Pell's right, lighter bands drifting across it; the gem's own face shows through
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 var w = pieceWash[j]; if (w == null) continue;
                 bool tide = false;
@@ -229,7 +229,7 @@ namespace Heroes.Presentation
                     var c = Color.Lerp(cols[1], new Color(0.75f, 0.95f, 1f), 0.35f + 0.3f * sh); c.a = Mathf.Lerp(0.34f, 0.5f, sh) * cells[j].gem.color.a; w.color = c;
                 }
             }
-            for (int j = 0; j < 25; j++)
+            for (int j = 0; j < FightLayout.Cells; j++)
             {
                 var a = pieceAura[j]; if (a == null) continue;
                 bool on = auraCol[j].a > 0 && cells[j].gem.gameObject.activeSelf;
@@ -267,7 +267,7 @@ namespace Heroes.Presentation
             if (bannerBg == null) return; var at = rt.anchoredPosition; rt.SetParent(play, false); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.anchoredPosition = at; rt.SetSiblingIndex(bannerBg.transform.GetSiblingIndex());
         }
 
-        static Vector2 CellLocal(int j) => new Vector2((j % N) * CellPitch + 100, 1000 - (j / N + 1) * CellPitch + 100);
+        static Vector2 CellLocal(int j) => new Vector2((j % N) * CellPitch + 100, FightLayout.BoardHeight - (j / N + 0.5f) * FightLayout.RowStep);
 
         void PieceLinks(bool live)
         {
@@ -276,14 +276,14 @@ namespace Heroes.Presentation
             {
                 var k = Tuning<HeroPieceTuning>.I; var bfx = Director.Board;
                 var clasp = UiArt.Get("piece-link");
-                float tot = RimSize(k.face, k.rim), br = PieceBreath(Mathf.PI * 2 * k.linkBreath);
-                for (int a = 0; a < 25; a++)
+                float tot = RimSize(k.face, k.rim) * FightLayout.CellScale, br = PieceBreath(Mathf.PI * 2 * k.linkBreath);
+                for (int a = 0; a < FightLayout.Cells; a++)
                 {
                     if (g.hpc[a] < 0) continue;
                     // right and down neighbours only, so each pair is drawn once; Thread's row joins show as its aura instead
                     for (int side = 0; side < 2; side++)
                     {
-                        int b = side == 0 ? a % N < N - 1 ? a + 1 : -1 : a + N < 25 ? a + N : -1;
+                        int b = side == 0 ? a % N < N - 1 ? a + 1 : -1 : a + N < FightLayout.Cells ? a + N : -1;
                         if (b < 0 || !Rules.HeroTouching(g, a, b)) continue;
                         if (!cells[a].gem.gameObject.activeSelf || !cells[b].gem.gameObject.activeSelf) continue;
                         Vector2 pa = CellLocal(a) + bfx.Offset(a), pb = CellLocal(b) + bfx.Offset(b), d = pb - pa;
@@ -353,7 +353,7 @@ namespace Heroes.Presentation
         void PieceReset()
         {
             for (int s = 0; s < 5; s++) { piecePulse[s] = pieceFlare[s] = pieceWaitAge[s] = 99; pieceStrong[s] = false; pieceNoteMove[s] = -1; }
-            for (int j = 0; j < 25; j++) pieceDrop[j] = 99;
+            for (int j = 0; j < FightLayout.Cells; j++) pieceDrop[j] = 99;
             pieceNoteText = null;
         }
 
@@ -418,7 +418,7 @@ namespace Heroes.Presentation
                 case "back":
                     {
                         // the gem turns into the piece where it lies and swells; one that came as a new gem falls with the board
-                        int j = e.Int("j"); bool fell = e.Bool("fall"); if (j >= 0 && j < 25) pieceDrop[j] = 99;
+                        int j = e.Int("j"); bool fell = e.Bool("fall"); if (j >= 0 && j < FightLayout.Cells) pieceDrop[j] = 99;
                         if (!fell) Pulse(slot, true);
                         if (pieceFx != null && ValidSlot(slot)) pieceFx.Back(j, g.team[slot].C, !fell ? 0 : Tuning<HeroPieceTuning>.I.dropTime);
                         break;

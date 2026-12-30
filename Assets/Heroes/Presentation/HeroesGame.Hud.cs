@@ -49,6 +49,8 @@ namespace Heroes.Presentation
                 e[3] = HBox(root, "R", w - t, 0, t, h, c).GetComponent<Image>();
             }
             public void Set(Color c) { for (int i = 0; i < 4; i++) e[i].color = c; }
+            /// <summary>The top bar goes up and the sides grow; the root is moved by its owner.</summary>
+            public void Taller(float more) { e[1].rectTransform.anchoredPosition += new Vector2(0, more); foreach (int i in new[] { 2, 3 }) e[i].rectTransform.sizeDelta += new Vector2(0, more); }
             public void Show(bool on) { if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on); }
         }
 
@@ -64,7 +66,7 @@ namespace Heroes.Presentation
 
         bool ReducedMotion => fxFeel != null && fxFeel.reducedMotion;
 
-        readonly CellHud[] cellHud = new CellHud[25];
+        readonly CellHud[] cellHud = new CellHud[FightLayout.MostCells];
         readonly bool[] colLive = new bool[5];
         bool lockDim;
         string hudSay; float hudSayT;
@@ -748,7 +750,7 @@ namespace Heroes.Presentation
         /// </summary>
         void HeldRefresh(HeroesGameHudTuning k)
         {
-            bool on = heldOn && heldA >= 0 && heldA < 25 && heldB >= 0 && heldB < 25;
+            bool on = heldOn && heldA >= 0 && heldA < FightLayout.Cells && heldB >= 0 && heldB < FightLayout.Cells;
             if (hHeld.gameObject.activeSelf != on) hHeld.gameObject.SetActive(on);
             if (!on) return;
             Vector2 a = HeroesFx.Cell(heldA), b = HeroesFx.Cell(heldB), half = Vector2.one * k.heldHalf;
@@ -849,7 +851,7 @@ namespace Heroes.Presentation
             ch.over.gameObject.SetActive(has);
             if (!has) return;
             var bfx = Director.Board;
-            ch.over.anchoredPosition = ht.overCentre + bfx.Offset(j);
+            ch.over.anchoredPosition = ht.overCentre + bfx.Offset(j) / FightLayout.CellScale;
             var gs = bfx.Scale(j); ch.over.localScale = new Vector3(gs.x, gs.y, 1);
             // dead colour 35%, board locked 80%
             bool dead = !colLive[k] && !Rules.CanRise(g);

@@ -22,7 +22,7 @@ namespace Heroes.Presentation.Abilities
         {
             own = FxArt.Usable("flip-tide-surge"); water.Dry = own; water.Begin(s); if (!own || s.preview) return;
             // the rules turn a column with nothing fixed in it; nothing on the board moves before the hit
-            var g = s.G; var cols = new List<int>(); int rows = Mathf.Min(5, g.GR);
+            var g = s.G; var cols = new List<int>(); int rows = g.GR;
             for (int c = 0; c < 5; c++) { bool stuck = false; for (int r = 0; r < rows; r++) stuck |= Rules.FixedCell(g, r * 5 + c); if (!stuck) cols.Add(c); }
             var k = Tuning<HighTideTuning>.I; s.fx.Board.TideSwell(cols, () => s.impacted ? 1 : Ease.InOutSine(s.Win(k.swellAt.x, k.swellAt.y)));
         }

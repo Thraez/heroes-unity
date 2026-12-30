@@ -60,7 +60,7 @@ namespace Heroes.Presentation.Abilities
         }
 
         static List<int> Cells(Game g, SpDef sp) => WashSig.Rows(sp != null ? Mathf.Max(1, (int)sp.Pow) : 2, g != null ? g.GR : 5);
-        static Vector2 Mouth => new Vector2(HeroesFx.Cell(22).x, (HeroesFx.Cell(17).y + HeroesFx.Cell(22).y) * 0.5f);
+        static Vector2 Mouth => new Vector2(FightLayout.Col(2), HeroesFx.Cell(FightLayout.LowRow).y + FightLayout.RowStep * 0.5f);
 
         /// <summary>The eel's spirit goes from her shoulders over the ledge and into the floor.</summary>
         static void Dive(CineShot s)

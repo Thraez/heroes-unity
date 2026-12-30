@@ -23,7 +23,7 @@ namespace Heroes.Presentation.Abilities
         int colour = -1;
         FxItem sweep, edge;
         // the middle of the board, from the cells (FightLayout), so the shadow follows the board
-        static float MidY => (HeroesFx.Cell(0).y + HeroesFx.Cell(20).y) * 0.5f;
+        static float MidY => FightLayout.BoardMid.y;
 
         public override void Begin(CineShot s)
         {

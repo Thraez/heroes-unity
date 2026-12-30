@@ -68,7 +68,7 @@ namespace Heroes.Presentation.Abilities
         /// <summary>A match grows by a gem: an arrow runs down its line and turns the gem at the end.</summary>
         internal static void Grow(HeroesFx fx, GameEvent e)
         {
-            int j = e.Int("cell"), slot = e.Int("slot"); var S = FxStage.I; if (S == null || fx == null || j < 0 || j >= 25 || slot < 0 || slot >= 5) return;
+            int j = e.Int("cell"), slot = e.Int("slot"); var S = FxStage.I; if (S == null || fx == null || j < 0 || j >= FightLayout.Cells || slot < 0 || slot >= 5) return;
             var k = K; int c = Mathf.Clamp(e.Int("c"), 0, 4), was = Mathf.Clamp(e.Int("from"), 0, 4); var to = HeroesFx.Cell(j);
             fx.CardGlow(slot, 0.4f);
             if (!FxArt.Usable(Briar.Snap))
@@ -83,7 +83,7 @@ namespace Heroes.Presentation.Abilities
             {
                 if (m.T != "match" || first != null) return; var cells = m.Ints("cells"); if (cells == null) return; bool mine = false; int far = -1;
                 foreach (int b in cells) { if (b == j) mine = true; if (far < 0 || Math.Abs(b - j) > Math.Abs(far - j)) far = b; }
-                if (mine && far >= 0 && far < 25) first = HeroesFx.Cell(far);
+                if (mine && far >= 0 && far < FightLayout.Cells) first = HeroesFx.Cell(far);
             };
             var game = fx.game; if (game != null) game.Seen += saw;
             S.After(0.001f, () =>

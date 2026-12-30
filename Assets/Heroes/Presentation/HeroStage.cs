@@ -19,7 +19,21 @@ namespace Heroes.Presentation
         /// <summary>Top edge of the board.</summary>
         public static float BoardTop => Tuning<HeroStageTuning>.I.boardTop;
         /// <summary>Centre of board cell j (row 0 is the top row).</summary>
-        public static Vector2 Cell(int j) => new Vector2(Col(j % 5), BoardTop - 100 - (j / 5) * 200);
+        public static Vector2 Cell(int j) => new Vector2(Col(j % 5), BoardTop - RowStep * 0.5f - (j / 5) * RowStep);
+        /// <summary>Rows of the board of the fight that is on (Game.GR; HeroesGame.StartWith sets it). Always five columns, one under each hero (docs/board-sizes.md).</summary>
+        public static int Rows { get; private set; } = 5;
+        public static void SetRows(int rows) => Rows = Mathf.Clamp(rows, 1, Data.RowsMost);
+        /// <summary>Squares on the board now, and the most a board can have (for arrays made once).</summary>
+        public static int Cells => Rows * Data.Gemc;
+        public const int MostCells = Data.RowsMost * Data.Gemc;
+        /// <summary>Px from one row to the next. More than five rows sit closer, so the board still ends above the foot of the screen; the columns keep their 200.</summary>
+        public static float RowStep => Rows <= 5 ? 200 : Mathf.Floor(1060f / Rows);
+        /// <summary>Size of a gem and its square beside that of the usual board.</summary>
+        public static float CellScale => RowStep / 200;
+        public static float BoardHeight => Rows * RowStep;
+        public static Vector2 BoardMid => new Vector2(Col(2), BoardTop - BoardHeight * 0.5f);
+        /// <summary>The first square of the bottom row.</summary>
+        public static int LowRow => Cells - Data.Gemc;
         /// <summary>Centre of the hero's body rect: the visible upper body above the ledge.</summary>
         public static Vector2 Body(int s) { var k = Tuning<HeroStageTuning>.I; return new Vector2(Col(s), k.headLine - 10 - k.bodySize.y * 0.5f); }
         /// <summary>Top edge centre of the body rect, where incoming hits land.</summary>
@@ -347,12 +361,32 @@ namespace Heroes.Presentation
         void BuildBoardFrame(HeroesGameTuning gt)
         {
             var k = Tuning<HeroStageTuning>.I;
-            float gr = gt.boardBackGrow, x = BoardX - gr, y = BoardTop - 1000 - gr, s = 1000 + 2 * gr;
+            float gr = gt.boardBackGrow, x = BoardX - gr, y = BoardTop - 1000 - gr, s = 1000 + 2 * gr;   // LayBoard sets the height
             var painted = UiArt.BoardFrame;
-            if (painted != null) { Img(play, "BoardBack", x - 8, y - 8, s + 16, s + 16, Color.white, painted, true); return; }
+            if (painted != null) { boardBack = Img(play, "BoardBack", x - 8, y - 8, s + 16, s + 16, Color.white, painted, true).rectTransform; return; }
             var back = Img(play, "BoardBack", x, y, s, s, gt.boardBackColour, RoundSprite(20), true);
-            Img(back.transform, "Rim", -k.boardRimThick, -k.boardRimThick, s + 2 * k.boardRimThick, s + 2 * k.boardRimThick, k.boardRim, FrameSprite(24, Mathf.RoundToInt(k.boardRimThick)), true);
+            boardBack = back.rectTransform; boardRim = Img(back.transform, "Rim", -k.boardRimThick, -k.boardRimThick, s + 2 * k.boardRimThick, s + 2 * k.boardRimThick, k.boardRim, FrameSprite(24, Mathf.RoundToInt(k.boardRimThick)), true).rectTransform;
         }
+
+        RectTransform boardBack, boardRim, boardClip; int laidRows = 5;
+        /// <summary>Puts the squares, the frame and the Rush rim where this fight's number of rows wants them. The top edge stays.</summary>
+        void LayBoard(int rows)
+        {
+            FightLayout.SetRows(rows); if (rows == laidRows || boardClip == null) return;
+            float step = FightLayout.RowStep, scale = FightLayout.CellScale, more = FightLayout.BoardHeight - boardClip.sizeDelta.y; laidRows = rows;
+            foreach (var r in new[] { boardClip, boardBack, hRushGlow != null ? hRushGlow.rectTransform : null, hRushF != null ? hRushF.root : null }) Taller(r, more);
+            Grow(boardRim, more); if (hRushF != null) hRushF.Taller(more);
+            for (int j = 0; j < cells.Length; j++)
+            {
+                bool on = j < FightLayout.Cells; cells[j].root.gameObject.SetActive(on); if (!on) continue;
+                float side = 192 * scale; cells[j].root.localScale = new Vector3(scale, scale, 1);
+                cells[j].root.anchoredPosition = new Vector2((j % N) * CellPitch + (CellPitch - side) / 2, FightLayout.BoardHeight - (j / N + 1) * step + (step - side) / 2);
+                float gap = (CellPitch / scale - 192) / 2; cells[j].border.raycastPadding = new Vector4(-gap, 0, -gap, 0);   // a finger between two columns still finds a gem
+            }
+        }
+        // from its foot down by more: the top edge stays
+        static void Taller(RectTransform r, float more) { if (r == null) return; r.anchoredPosition -= new Vector2(0, more); Grow(r, more); }
+        static void Grow(RectTransform r, float more) { if (r != null) r.sizeDelta += new Vector2(0, more); }
 
         /// <summary>A board cell's square: the painted ui-cell, else a rounded square.</summary>
         static void StyleCell(Image cell)

@@ -16,7 +16,11 @@ namespace Heroes.Presentation
     public sealed class IceWall
     {
         public const string Sheet = "flip-ice-wall";
-        const int Pieces = Data.Gemc, Grown = 7;
+        const int Grown = 7;
+        /// <summary>One piece of ice for each square it runs past, and how long that is.</summary>
+        int Pieces => Upright ? FightLayout.Rows : Data.Gemc;
+        float Unit => Upright ? FightLayout.RowStep : 200;
+        float Mid => (Pieces - 1) / 2f;
         // first frame and count of each layer that goes, outermost first (the same numbers as in the Blender script)
         static readonly Vector2Int[] Break = { new Vector2Int(8, 7), new Vector2Int(15, 7), new Vector2Int(22, 8) };
         /// <summary>The frame a wall with this many layers rests on.</summary>
@@ -34,7 +38,7 @@ namespace Heroes.Presentation
         /// <summary>One square's length of ice. rest and next are sheet frames; 0 is nothing.</summary>
         sealed class Piece { public FlipGraphic ice, lit; public float at, fps; public int first, count, rest, next; public bool playing; }
 
-        FxItem root; RectTransform body; readonly Piece[] pieces = new Piece[Pieces];
+        FxItem root; RectTransform body; readonly Piece[] pieces = new Piece[Data.RowsMost];
         readonly List<Image> pips = new List<Image>(), arrows = new List<Image>(), arrowEdges = new List<Image>(); Image halo, core, breach;
         int line = -1, waiting = -1, chainCracks, told, struckColour = -1, blowLeft;
         float swingAt = -1, riseAt, light, tint = 1, arrowsTo = -1, leaveAt = -1, goneAt = -1, flashAt = -9, orphan, breachAt = -9, through;
@@ -82,7 +86,7 @@ namespace Heroes.Presentation
                     break;
                 case "match": case "blast":
                     otherLinks |= other;   // blasts are told before the crack and matches after it, so both are always kept for this frame
-                    var cells = e.Ints("cells"); if (cells != null) foreach (int j in cells) if (j >= 0 && j < 25) struck.Add(HeroesFx.Cell(j));
+                    var cells = e.Ints("cells"); if (cells != null) foreach (int j in cells) if (j >= 0 && j < FightLayout.Cells) struck.Add(HeroesFx.Cell(j));
                     if (struckColour < 0 && e.T == "match") struckColour = e.Int("c");
                     break;
             }
@@ -172,12 +176,12 @@ namespace Heroes.Presentation
             for (int i = 0; i < Pieces; i++)
             {
                 pieces[i].rest = blow ? Grown : 0;
-                if (!blow) Play(pieces[i], new Vector2Int(0, Grown + 1), Now + (Calm ? 0 : Mathf.Abs(i - Pieces / 2) * k.riseStep * Pace), k.riseFps / Pace, Grown);
+                if (!blow) Play(pieces[i], new Vector2Int(0, Grown + 1), Now + (Calm ? 0 : Mathf.Abs(i - Mid) * k.riseStep * Pace), k.riseFps / Pace, Grown);
             }
             if (blow) return;
             HeroesAudio.Play(SoundId.WallRise); S.Shake(1); arrowsTo = Now + 0.4f + k.arrows;
             fx.game.Say("Ice wall! Swap across the ice to smash it", 2f);
-            if (!Calm) for (int i = 0; i < Pieces; i++) Fx.Emit(FxLayer.BoardFx, Along(i - Pieces / 2), Fx.Glints(Pale, k.light).Count(4));
+            if (!Calm) for (int i = 0; i < Pieces; i++) Fx.Emit(FxLayer.BoardFx, Along(i - Mid), Fx.Glints(Pale, k.light).Count(4));
         }
 
         /// <summary>The two gems of a swap go through the ice here: the one place all of its chain's light goes to.</summary>
@@ -211,7 +215,7 @@ namespace Heroes.Presentation
             }
             float t0 = Now + land;
             for (int i = 0; i < Pieces; i++)
-                Play(pieces[i], Break[layer], t0 + (Calm || all ? 0 : Mathf.Abs(i - Pieces / 2 - hit) * k.breakStep * Pace), (last ? k.breakFps.y : k.breakFps.x) / Pace, last ? 0 : RestFrame(left));
+                Play(pieces[i], Break[layer], t0 + (Calm || all ? 0 : Mathf.Abs(i - Mid - hit) * k.breakStep * Pace), (last ? k.breakFps.y : k.breakFps.x) / Pace, last ? 0 : RestFrame(left));
             if (last) goneAt = t0 + 0.75f;
             flashAt = t0; int step = all ? 3 : layer; var r = root;
             var where = new List<Vector2>(); for (int i = 0; i < 10; i++) where.Add(Along(last ? (i + 0.5f) / 10f * Pieces - Pieces / 2f : Mathf.Clamp(hit + (i - 4.5f) * 0.18f, -2.5f, 2.5f)));
@@ -240,12 +244,12 @@ namespace Heroes.Presentation
         bool Upright => line < Data.Gemc - 1;
         int Row => line - (Data.Gemc - 1);
         /// <summary>A place on the wall, in squares from its middle.</summary>
-        Vector2 Along(float squares) => root.rt.anchoredPosition + (Upright ? new Vector2(0, -200 * squares) : new Vector2(200 * squares, 0));
-        float Spot(Vector2 at) { var m = root.rt.anchoredPosition; return Mathf.Clamp((Upright ? m.y - at.y : at.x - m.x) / 200f, -2.4f, 2.4f); }
+        Vector2 Along(float squares) => root.rt.anchoredPosition + (Upright ? new Vector2(0, -Unit * squares) : new Vector2(Unit * squares, 0));
+        float Spot(Vector2 at) { var m = root.rt.anchoredPosition; return Mathf.Clamp((Upright ? m.y - at.y : at.x - m.x) / Unit, 0.1f - Pieces / 2f, Pieces / 2f - 0.1f); }
 
         void Build(IceWallTuning k)
         {
-            var mid = Upright ? HeroesFx.Cell(10 + line) + new Vector2(100, 0) : HeroesFx.Cell(Row * 5 + 2) - new Vector2(0, 100);
+            var mid = Upright ? new Vector2(FightLayout.Col(line) + 100, FightLayout.BoardMid.y) : HeroesFx.Cell(Row * 5 + 2) - new Vector2(0, FightLayout.RowStep / 2);
             root = S.Group(FxLayer.BoardFx, mid, 99999f, null, 0, true); root.go.name = "IceWall"; root.rt.SetAsFirstSibling();
             var go = new GameObject("body", typeof(RectTransform)); body = (RectTransform)go.transform; body.SetParent(root.rt, false); body.sizeDelta = Vector2.zero;
             // the picture is lit from the top left; turned and flipped, it still is
@@ -256,7 +260,7 @@ namespace Heroes.Presentation
                 for (int i = 0; i < Pieces; i++)
                 {
                     var g = Abilities.ElementFx.Part(body, Sheet, k.piece, 1); if (g == null) continue;
-                    g.rectTransform.anchoredPosition = new Vector2((i - Pieces / 2) * 200, 0); if (i % 2 == 1) g.rectTransform.localScale = new Vector3(-1, 1, 1);
+                    g.rectTransform.anchoredPosition = new Vector2((i - Mid) * Unit, 0); if (i % 2 == 1) g.rectTransform.localScale = new Vector3(-1, 1, 1);
                     g.Set(FxArt.Tex(Sheet), FxArt.Flip(Sheet), add, false); g.Rate = 1; if (add) g.material = FxMat.Add(1.25f);   // rate 1: Show takes a frame, not seconds
                     if (add) pieces[i].lit = g; else pieces[i].ice = g;
                 }
@@ -274,7 +278,7 @@ namespace Heroes.Presentation
             for (int i = 0; i < Data.WallLayers; i++)
                 foreach (bool edge in new[] { true, false })
                 {
-                    var im = Kid(FxShape.Square, new Vector2(500 + k.pips.z, (i - (Data.WallLayers - 1) / 2f) * k.pips.y), Vector2.one * (edge ? k.pips.x + 11 : k.pips.x), FxMat.Alpha(1)); im.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); pips.Add(im);
+                    var im = Kid(FxShape.Square, new Vector2(Pieces * Unit / 2 + k.pips.z, (i - (Data.WallLayers - 1) / 2f) * k.pips.y), Vector2.one * (edge ? k.pips.x + 11 : k.pips.x), FxMat.Alpha(1)); im.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); pips.Add(im);
                 }
         }
 
@@ -312,7 +316,7 @@ namespace Heroes.Presentation
                 var p = pieces[i]; if (p.ice == null) continue;
                 float f = Frame(p, out float a); a *= fade; seen = Mathf.Max(seen, a); p.ice.Show(f); p.lit.Show(f);
                 // the last layer is only splinters: drawn thicker, or it looks like a line on the board
-                float thick = 1 + 0.7f * Mathf.Clamp01((f - Break[1].x) / (Break[1].y - 1)); p.ice.rectTransform.localScale = p.lit.rectTransform.localScale = new Vector3(i % 2 == 1 ? -1 : 1, thick, 1);
+                float thick = 1 + 0.7f * Mathf.Clamp01((f - Break[1].x) / (Break[1].y - 1)); p.ice.rectTransform.localScale = p.lit.rectTransform.localScale = new Vector3((i % 2 == 1 ? -1 : 1) * Unit / 200, thick, 1);
                 // while a chain from a swap across it runs, a band of light keeps running along the ice
                 float run = mine && !calm ? Mathf.Clamp01(1 - Mathf.Abs(Mathf.Repeat((Now - riseAt) * 5f, 8) - 1.5f - i) / 1.2f) : 0;
                 var c = Color.Lerp(k.dark, k.rest, tint); c.a = a; p.ice.color = c;
@@ -320,14 +324,14 @@ namespace Heroes.Presentation
             }
             var h = k.light; h.a = seen * (light * 0.55f + flash * 0.4f); halo.color = h;
             var w = Color.Lerp(k.light, Color.white, 0.5f); w.a = seen * Mathf.Clamp01(light * 0.9f + flash) * (Shown == 1 ? 1 : 0.6f); core.color = w;
-            var o = Color.white; o.a = seen * (mine ? calm ? 0.6f : 0.55f + 0.25f * Mathf.Sin(Now * 16) : Mathf.Clamp01(1 - (Now - breachAt) / 0.4f) * 0.6f) * (breachAt >= riseAt ? 1 : 0); breach.color = o; breach.rectTransform.anchoredPosition = new Vector2(through * 200, 0);
+            var o = Color.white; o.a = seen * (mine ? calm ? 0.6f : 0.55f + 0.25f * Mathf.Sin(Now * 16) : Mathf.Clamp01(1 - (Now - breachAt) / 0.4f) * 0.6f) * (breachAt >= riseAt ? 1 : 0); breach.color = o; breach.rectTransform.anchoredPosition = new Vector2(through * Unit, 0);
             float show = Mathf.Clamp01((arrowsTo - Now) / 0.3f) * Mathf.Clamp01((Now - riseAt - 0.35f) / 0.25f) * (mine || Shown <= 0 || leaveAt >= 0 ? 0 : 1);
             for (int i = 0; i < arrows.Count; i++)
             {
                 // a crossing with a frozen or locked gem has none: that swap can't be made
                 int j = i / 2, s = i % 2 == 0 ? -1 : 1, a = Upright ? j * 5 + line : Row * 5 + j, b = a + (Upright ? 1 : 5);
                 float on = Rules.FixedCell(G, a) || Rules.FixedCell(G, b) ? 0 : show;
-                arrows[i].rectTransform.anchoredPosition = arrowEdges[i].rectTransform.anchoredPosition = new Vector2((j - Pieces / 2) * 200 + s * 27, s * (5 + (calm ? 0 : 9 * Mathf.Sin((Now - riseAt) * 7f))));
+                arrows[i].rectTransform.anchoredPosition = arrowEdges[i].rectTransform.anchoredPosition = new Vector2((j - Mid) * Unit + s * 27, s * (5 + (calm ? 0 : 9 * Mathf.Sin((Now - riseAt) * 7f))));
                 arrows[i].color = new Color(1, 1, 1, on); arrowEdges[i].color = new Color(Ink.r, Ink.g, Ink.b, 0.9f * on);
             }
             for (int i = 0; i < pips.Count; i++)

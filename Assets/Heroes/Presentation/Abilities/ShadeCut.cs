@@ -32,7 +32,7 @@ namespace Heroes.Presentation.Abilities
             bool calm = Calm; int n = 0;
             foreach (int j in cells)
             {
-                if (j < 0 || j >= 25) continue;
+                if (j < 0 || j >= FightLayout.Cells) continue;
                 var sh = new Shade { cell = j, turn = 34 + Fx.Rand(-4, 4) }; var at = HeroesFx.Cell(j); float late = 0.015f * n++;
                 float life = 1.6f;
                 sh.it = Fx.Flip(FxLayer.BoardFx, Sheet, at + new Vector2(0, Up), Size, life, null, 0, 1, 0, false, (it, gfx, _) =>
@@ -64,7 +64,7 @@ namespace Heroes.Presentation.Abilities
             }
             if (!any) return false;
             for (int i = 0; i < cells.Count; i++)   // a gem of the same blast that stood in no shadow still pops
-                if (cells[i] >= 0 && cells[i] < 25 && !bits.Contains(HeroesFx.Cell(cells[i])) && b != null) b.PopCell(cells[i], ks != null && i < ks.Count ? ks[i] : 4);
+                if (cells[i] >= 0 && cells[i] < FightLayout.Cells && !bits.Contains(HeroesFx.Cell(cells[i])) && b != null) b.PopCell(cells[i], ks != null && i < ks.Count ? ks[i] : 4);
             if (!calm)
             {
                 var d = Fx.Shards(Violet, Pale).Count(3); d.speedMin = 160; d.speedMax = 520; d.sizeMin = 16; d.sizeMax = 34; d.gravity = 1500;

@@ -84,7 +84,7 @@ namespace Heroes.Presentation.Abilities
         {
             var k = Tuning<HealXTuning>.I;
             var g = s.G;
-            for (int j = 0; j < g.gems.Length && j < 25 && !Dry; j++) if (g.gems[j] == s.c) cells.Add(j);
+            for (int j = 0; j < g.gems.Length && j < FightLayout.Cells && !Dry; j++) if (g.gems[j] == s.c) cells.Add(j);
             n = cells.Count;
             for (int i = 0; i < washAt.Length; i++) washAt[i] = FrontTime(k, HeroesFx.Card(i).x);
 
