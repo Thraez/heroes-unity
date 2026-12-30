@@ -99,7 +99,7 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(f.cols * f.rows, f.frames, name + " has empty cells"); Assert.Less(f.peak, f.gone > 0 ? f.fade : f.frames, name + ": the still frame is a strong one");
                 var last = FxArt.Get(name, f.frames - 1); Assert.AreEqual(t.width / f.cols, last.rect.width, 0.01f, name); Assert.AreEqual(0, last.rect.y, 0.01f, name + ": the last frame is in the bottom row");
             }
-            Assert.AreEqual(78, n);
+            Assert.AreEqual(80, n);
         }
 
         // a grey sheet drawn without its tint comes out white, and a coloured one with a tint comes out muddy
@@ -109,7 +109,7 @@ namespace Heroes.Tests.EditMode
             var grey = new List<string>(); foreach (var name in FxArt.Flips) if (FxArt.Tintable(name)) grey.Add(name);
             CollectionAssert.AreEquivalent(new[] { "flip-dust-puff", "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
                 "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
-                "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb", "flip-rise", "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light", "flip-ink-burst", "flip-ink-rise" }, grey);
+                "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb", "flip-rise", "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light", "flip-ink-burst", "flip-ink-rise", "flip-hero-join" }, grey);
             foreach (var name in new[] { "flip-water-burst", "flip-finisher", "flip-shadow-burst", "flip-root-burst", "flip-smoke", "flip-cast-leaf", "flip-cast-water", "flip-tumble-leaf", "flip-kiln", "flip-tide-surge", "flip-tide-crown", "flip-bark-plate", "flip-bark-root", "flip-dusk-shatter", "flip-shade" }) Assert.IsFalse(FxArt.Additive(name), name + " is a cut-out");
             foreach (var name in new[] { "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl", "flip-frost-burst", "flip-chain-3", "flip-ring", "flip-cast-fire", "flip-cast-shadow", "flip-cast-light", "flip-gather", "flip-counter-break", "flip-heal-rise", "flip-orb", "flip-kiln-jet", "flip-sun-step", "flip-sun-orbit", "flip-corona", "flip-rise" }) Assert.IsTrue(FxArt.Additive(name), name + " is light on black");
         }
