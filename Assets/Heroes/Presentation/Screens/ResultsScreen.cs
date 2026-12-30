@@ -27,7 +27,7 @@ namespace Heroes.Presentation
 
         RectTransform starRow; bool paintedStar;
         readonly Image[] starFull = new Image[3], rayA = new Image[3], rayB = new Image[3], glow = new Image[3];
-        readonly RectTransform[] starHollow = new RectTransform[3];
+        readonly RectTransform[] starHollow = new RectTransform[3]; readonly MenuFlip[] chips = new MenuFlip[3];
         UiTicker ticker; float t; int starsWon; double scoreTarget;
         Image[] embers; Color emberA, emberB; int chainTarget; bool chainRecord; RectTransform laurel, scoreLaurel;
 
@@ -140,6 +140,7 @@ namespace Heroes.Presentation
                 glow[i].rectTransform.sizeDelta = new Vector2(u.starGlowSize, u.starGlowSize);
                 rayA[i] = Centred(slot, "RaysA", Heroes.VFX.FxTex.Get(FxShape.Star), u.starRays, 0);
                 rayB[i] = Centred(slot, "RaysB", Heroes.VFX.FxTex.Get(FxShape.Star), u.starRays, 45);
+                chips[i] = new MenuFlip(slot, "flip-star-land", Vector2.one * u.starSize * u.starChips);
                 var hollow = UiParts.Star(slot, false, u.starSize); hollow.name = "Hollow"; UiKit.Stretch(hollow); starHollow[i] = hollow;
                 starFull[i] = Centred(slot, "Full", art != null ? art : UiKit.Star(false), StarColour, 0); starFull[i].preserveAspect = true;
             }
@@ -340,6 +341,8 @@ namespace Heroes.Presentation
         }
 
         // Text has no size while its screen is off, so the widths are settled here, before the first frame is drawn.
+        protected override void OnHide() { foreach (var c in chips) c?.Free(); }
+
         protected override void OnShow()
         {
             // A loss hides the score, and text that was never switched on has no font material to measure with.
@@ -378,7 +381,7 @@ namespace Heroes.Presentation
             {
                 bool won = i < starsWon;
                 starFull[i].gameObject.SetActive(won);
-                if (!won) { starHollow[i].gameObject.SetActive(true); rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); glow[i].gameObject.SetActive(false); continue; }
+                if (!won) { starHollow[i].gameObject.SetActive(true); rayA[i].gameObject.SetActive(false); rayB[i].gameObject.SetActive(false); glow[i].gameObject.SetActive(false); chips[i].Show(-1, Color.white); continue; }
                 float start = k.starFirst + i * k.starStep;
                 float q = (t - start) / Mathf.Max(0.01f, k.starPopTime);
                 starHollow[i].gameObject.SetActive(q < 1);   // gone once the won star covers its place, so its corners never show past the painted one
@@ -393,7 +396,7 @@ namespace Heroes.Presentation
                 // the rays flash out from the star as it lands, turning a little, then fade
                 float land = start + k.starPopTime * 0.55f;
                 float r = (t - land) / Mathf.Max(0.01f, k.starRayTime);
-                bool rays = r > 0 && r < 1;
+                bool rays = r > 0 && r < 1; chips[i].Show(reduced ? -1 : t - land, Color.white);
                 rayA[i].gameObject.SetActive(rays); rayB[i].gameObject.SetActive(rays); glow[i].gameObject.SetActive(rays);
                 if (rays)
                 {

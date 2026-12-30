@@ -1,11 +1,11 @@
 # ChatGPT jobs, round 5: a Dusk boss, title and store art, two reward effects, a bug hunt
 
-Written 30 Dec 2026. Jobs H to K are done. Running since 30 Dec: M (the Dusk boss), L, N and O. Next, when M is done: P. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
+Written 30 Dec 2026. Jobs H to O are done: L is in the game, O's findings are fixed, N waits for the owner's pick, M goes in next. Next to run: P. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
 Send this line and change only the letter:
 
-> Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job M. Work through it without stopping to ask.
+> Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job P. Work through it without stopping to ask.
 
-When one is done, tell Claude "check job M".
+When one is done, tell Claude "check job P".
 
 ---
 

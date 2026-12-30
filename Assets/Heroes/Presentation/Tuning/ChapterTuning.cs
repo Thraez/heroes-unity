@@ -66,6 +66,9 @@ namespace Heroes.Presentation
         public float joinFade = 620;
         [Tooltip("How much bigger the splash starts.")] public float joinZoom = 1.16f;
         public int joinRays = 14;
+        [Tooltip("Strength of the hard rays behind the hero. The rising light in front of them carries the picture.")] public float joinRayAlpha = 0.12f;
+        [Tooltip("The light that rises behind the cheering hero: its middle from the middle of the page's top edge, its size, and its strength.")] public Vector2 joinLight = new Vector2(0, -770);
+        public float joinLightSize = 1700, joinLightAlpha = 0.9f;
         public int joinSparks = 26;
         [Tooltip("Side edge of the words and buttons, and the foot of the words over the bottom edge.")] public float joinSide = 70;
         public float joinWordsY = 330;

@@ -42,6 +42,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds between star pops.")] public float starStep = 0.32f;
         [Tooltip("Seconds a star takes to pop in.")] public float starPopTime = 0.34f;
         [Tooltip("Scale a star pops in from, before it settles at 1. Kept at 1.3 or less so the stamp stays clear of the score line.")] public float starPopFrom = 1.3f;
+        [Tooltip("How wide the picture of flying gold chips is, in stars.")] public float starChips = 2.3f;
         [Tooltip("Seconds the rays behind a landing star last.")] public float starRayTime = 0.9f;
         [Tooltip("Ray burst size as a multiple of the star size at its widest. 2.6 puts the ray tips 195 px from the star centre (150 px star).")] public float starRayScale = 2.6f;
         [Tooltip("Size of the second set of four rays (turned 45 degrees, so eight in all) against the first.")] public float starRayInner = 0.85f;

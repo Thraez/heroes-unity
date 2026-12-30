@@ -14,7 +14,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class JoinScreen : MenuScreen
     {
-        RectTransform foot, splash, splashBox, burst, words, buttons; Image shade, glow, flash, cheer; Image[] rays, sparks; CanvasGroup wordsGroup, buttonsGroup;
+        RectTransform foot, splash, splashBox, burst, words, buttons; Image shade, glow, flash, cheer; Image[] rays, sparks; MenuFlip light; CanvasGroup wordsGroup, buttonsGroup;
         TextMeshProUGUI kicker, name, ability, note; RectTransform pills; UiTicker ticker; string slug; int colour; float t; Action then; Sprite own;
 
         public JoinScreen(HeroesApp app) : base(app) { }
@@ -35,6 +35,7 @@ namespace Heroes.Presentation
                 var r = rays[i] = UiKit.Img(burst, "Ray", Color.white, FxTex.Get(FxShape.Wedge)); r.type = Image.Type.Simple; r.rectTransform.anchorMin = r.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 r.rectTransform.pivot = new Vector2(0.5f, 0); r.rectTransform.sizeDelta = new Vector2(230, 1500); r.rectTransform.localEulerAngles = new Vector3(0, 0, 360f * i / rays.Length);
             }
+            light = new MenuFlip(Root, "flip-hero-join", Vector2.one * c.joinLightSize); At(light.Rect, c.joinLight, Vector2.one * c.joinLightSize);
             cheer = UiKit.Img(Root, "Cheer", Color.white); cheer.type = Image.Type.Simple; cheer.preserveAspect = true; At(cheer.rectTransform, c.joinFigure, c.joinFigureSize);
             // the picture is cut off at the waist, so its foot goes into the dark of the page
             foot = UiKit.Rect(Root, "Foot"); UiKit.Stretch(foot); var dark = UiKit.Img(foot, "Dark", k.pageBase).rectTransform; dark.anchorMin = Vector2.zero; dark.anchorMax = Vector2.one; dark.offsetMin = Vector2.zero; dark.offsetMax = new Vector2(0, -c.joinFigureFoot.x);
@@ -86,6 +87,8 @@ namespace Heroes.Presentation
             else { Apply(); Audio.HeroesAudio.Play(Audio.SoundId.Win); }
         }
 
+        protected override void OnHide() => light.Free();
+
         void Close(bool add) { var go = then; then = null; if (slug == null) return; if (add) app.AddToJourneyTeam(slug); app.Progress.Meet(slug); slug = null; app.AfterNews(go); }
         /// <summary>"Later", and the back button.</summary>
         public void Later() { if (t < C.joinTime.w) Skip(); else Close(false); }   // a chosen hero stays seated
@@ -107,12 +110,13 @@ namespace Heroes.Presentation
             var c = C; var at = c.joinTime; var e = UiParts.Element(colour); bool first = t < at.y;
             float pop = Mathf.Clamp01(t / at.x), show = Mathf.Clamp01((t - at.y) / 0.6f);
             cheer.gameObject.SetActive(first && cheer.sprite != null); burst.gameObject.SetActive(first); foot.gameObject.SetActive(first); glow.gameObject.SetActive(first);
+            var lit = Color.Lerp(e, Color.white, 0.45f); lit.a = c.joinLightAlpha; light.Show(first ? t : -1, lit);
             if (first)
             {
                 float hop = Mathf.Abs(Mathf.Sin(Mathf.Max(0, t - at.x) * 9f)) * 26f, s = Mathf.Lerp(0.55f, 1f, Ease.OutBack(pop)) + 0.05f * Mathf.Max(0, t - at.x);
                 cheer.rectTransform.localScale = new Vector3(s, s, 1); cheer.rectTransform.anchoredPosition = c.joinFigure + new Vector2(0, hop); cheer.color = new Color(1, 1, 1, Mathf.Clamp01(pop * 3));
                 burst.localEulerAngles = new Vector3(0, 0, t * 16f); float grow = Ease.OutCubic(pop); burst.localScale = new Vector3(grow, grow, 1);
-                for (int i = 0; i < rays.Length; i++) { var rc = Color.Lerp(e, Color.white, i % 2 * 0.35f); rc.a = 0.34f * grow; rays[i].color = rc; }
+                for (int i = 0; i < rays.Length; i++) { var rc = Color.Lerp(e, Color.white, i % 2 * 0.35f); rc.a = c.joinRayAlpha * grow; rays[i].color = rc; }
                 var g = e; g.a = 0.75f * grow; glow.color = g;
             }
             var box = splashBox.GetComponent<CanvasGroup>(); box.alpha = first ? 0 : 1; shade.enabled = !first;

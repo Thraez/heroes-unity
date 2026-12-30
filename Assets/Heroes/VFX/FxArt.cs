@@ -58,7 +58,7 @@ namespace Heroes.VFX
         {
             "fx-glow", "fx-spark", "fx-smoke", "fx-ring", "fx-impact", "fx-dust", "fx-crack", "fx-gemshard",
             "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "flip-dust-puff",
-            "flip-ink-burst", "flip-ink-rise",
+            "flip-ink-burst", "flip-ink-rise", "flip-hero-join",
             "flip-lightning-strike", "flip-slash-arc", "flip-heal-bloom", "flip-portal-swirl",
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
@@ -137,6 +137,8 @@ namespace Heroes.VFX
             { "flip-fuse-cross", new FlipSheet(5, 4, 20, 48, false, 5, true) },      // 256 x 160: one arm of the wide cross, torn from the left edge to the right
             { "flip-fuse-rain", new FlipSheet(5, 4, 20, 40, false, 8, true) },       // light thrown up from 0.38 of its height, then falling
             { "flip-fuse-wave", new FlipSheet(5, 4, 20, 48, false, 11) },            // 288 px: one wave over the whole board
+            // menus (Job L, docs/chatgpt-jobs-5.md), played by MenuFlip: chips fly off a landing star, light rises behind a hero who joins
+            { "flip-star-land", new FlipSheet(6, 4, 24, 30, false, 3) }, { "flip-hero-join", new FlipSheet(6, 4, 24, 30, false, 12, true) },
         };
 
         /// <summary>Every flipbook by name.</summary>
