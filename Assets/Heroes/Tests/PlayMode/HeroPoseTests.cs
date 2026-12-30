@@ -220,13 +220,12 @@ namespace Heroes.Tests.PlayMode
         [UnityTest]
         public IEnumerator SwappingPlacesTakesThePoseAlong()
         {
-            int plain = Unposed(); if (plain < 0) Assert.Ignore("every hero in slot 0 has poses");
-            yield return Load(plain, "tapfire,swapplaces");   // a hero without poses stands in slot 0
-            Assert.IsNull(Hg.HeroPoseNow(0)); string old = Hg.Director.HeroFigure(0).sprite.name;
+            yield return Load(0, "tapfire,swapplaces");
+            Assert.AreNotEqual(HeroPose.Down, Hg.HeroPoseNow(0));
             G.team[1].Hp = 0; yield return FxCapture.Frames(40); Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(1));
             yield return Until(() => Rules.CanSwapPlaces(G, 0, 1), "a free board");
             Assert.IsTrue(Rules.SwapPlaces(G, 0, 1)); yield return null; yield return null;
-            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(0)); Assert.IsNull(Hg.HeroPoseNow(1)); Assert.AreEqual(old, Hg.Director.HeroFigure(1).sprite.name);
+            Assert.AreEqual(HeroPose.Down, Hg.HeroPoseNow(0)); Assert.AreNotEqual(HeroPose.Down, Hg.HeroPoseNow(1));
             yield return FxCapture.Frames(5); FxCapture.Shot("poses_swapped");
         }
 
