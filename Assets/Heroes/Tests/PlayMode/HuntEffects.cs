@@ -402,6 +402,26 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Frames(135); Assert.AreEqual(default(BossPose), v.PlainNow, "back where he stood");
         }
 
+        sealed class Buzz : IHapticsBackend { public int n; public void Vibrate(int ms, int strength) { n++; } public void Double(int ms, int gapMs, int strength) { n++; } }
+
+        // Bug hunt 6: a Fang whose gem was gone still sounded and buzzed like a blast, and made a plain match hit like a special.
+        [UnityTest]
+        public IEnumerator AFangThatFindsNothingIsNoBlast()
+        {
+            yield return Ready(); var fx = FxCapture.Game.Director; var flag = typeof(HeroesFx).GetField("blastThisFrame", NonPublic); int id = (int)Heroes.Presentation.Audio.SoundId.Blast; var asked = Heroes.Presentation.Audio.HeroesAudio.Requested;
+            var buzz = new Buzz(); var had = Haptics.Backend; var on = Haptics.Enabled; Haptics.Reset(); Haptics.Backend = buzz; Haptics.Enabled = () => true;
+            try
+            {
+                foreach (var cells in new[] { new List<int>(), new List<int> { 20 } })
+                {
+                    bool hit = cells.Count > 0; int before = asked[id], buzzed = buzz.n;
+                    fx.Play(new GameEvent("blast").Add("at", 20).Add("kind", 7).Add("k", 1).Add("cells", cells).Add("ks", hit ? new List<int> { 1 } : new List<int>()).Add("fang", true));
+                    Assert.AreEqual(hit, (bool)flag.GetValue(fx), "the special-hit reaction"); Assert.AreEqual(hit ? 1 : 0, asked[id] - before, "the blast sound"); Haptics.Flush(); Assert.AreEqual(hit ? 1 : 0, buzz.n - buzzed, "vibration"); yield return FxCapture.Frames(20);
+                }
+            }
+            finally { Haptics.Reset(); Haptics.Backend = had; Haptics.Enabled = on; }
+        }
+
         // Bug hunt 4: a restart in the middle of Wren's Banish lets go of the thread and shells the cast was holding.
         [UnityTest]
         public IEnumerator RestartLetsGoOfWhatTheShellsHold()

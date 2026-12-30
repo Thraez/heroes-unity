@@ -709,7 +709,9 @@ namespace Heroes.Presentation
                         S.After(burst, () => { HeroesAudio.Match(mi.n, link, pan); Haptics.Match(mi.n, link); }, true);
                         break;
                     }
-                case "blast": blastThisFrame = true; if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
+                case "blast":
+                    if (e.Bool("fang") && e.Ints("cells") is { Count: 0 }) { if (!Fuse.Blast(e)) Board.Blast(e); break; }   // something else took her gem first: the eel hears of it and goes home, and nothing went off
+                    blastThisFrame = true; if (!Fuse.Blast(e)) Board.Blast(e); Haptics.Hit(e.Int("kind") == 4 ? 5 : 4); HeroesAudio.Play(e.Int("kind") == 4 ? SoundId.BoardClear : e.Int("kind") == 2 ? SoundId.Prism : SoundId.Blast, 1, 1, HeroesAudio.PanFor((Cell(Mathf.Clamp(e.Int("at"), 0, 24)).x - 140) / 800f)); break;
                 case "spell": Board.Spell(e); break;
                 case "primed": Board.Primed(e.Ints("cells")); break;
                 case "fall": Board.Fall(e.Ints("fall")); break;
