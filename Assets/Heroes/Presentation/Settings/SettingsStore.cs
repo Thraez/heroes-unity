@@ -51,16 +51,18 @@ namespace Heroes.Presentation
         /// <param name="keyPrefix">Put in front of every PlayerPrefs key. Tests use one so they leave the real saves alone.</param>
         public SettingsStore(HeroesSettings defaults, string keyPrefix = "") { Defaults = defaults ?? HeroesSettings.I; prefix = keyPrefix ?? ""; SetAllDefaults(); }
 
-        void SetAllDefaults()
+        /// <param name="seenOnly">In the player version only what a player can change there; what a test build saved stays (PlayerVersion).</param>
+        void SetAllDefaults(bool seenOnly = false)
         {
-            bools.Clear(); ints.Clear(); strings.Clear();
+            if (!seenOnly) { bools.Clear(); ints.Clear(); strings.Clear(); }
             foreach (var s in Defaults.All())
             {
+                if (seenOnly && Fixed(s.key)) continue;
                 if (s.kind == SettingKind.Toggle) bools[s.key] = s.defaultOn;
                 else if (s.kind == SettingKind.Number) ints[s.key] = s.defaultNumber;
                 else strings[s.key] = s.defaultChoice;
             }
-            team = TeamPick.Picks(1, 1, 1, 1, 1);
+            if (!(seenOnly && PlayerVersion.On && team.Length > 0 && team[0].IsPair)) team = TeamPick.Picks(1, 1, 1, 1, 1);   // a Free picks team shows only in a test build
         }
 
         // ---- typed access ----
@@ -120,12 +122,12 @@ namespace Heroes.Presentation
             set { if (value == null || value.Length == 0) return; team = (TeamPick[])value.Clone(); Save(); Changed?.Invoke("team"); }
         }
 
-        /// <summary>Put every setting back to the HeroesSettings default and save. Bests and feats stay.</summary>
+        /// <summary>Put every setting back to the HeroesSettings default and save. Bests and feats stay, and so does what the player version hides.</summary>
         public void ResetToDefaults()
         {
             var before = new Dictionary<string, string>(); foreach (var s in Defaults.All()) before[s.key] = Describe(s.key);
             var oldTeam = team;
-            SetAllDefaults(); Save();
+            SetAllDefaults(true); Save();
             foreach (var s in Defaults.All()) if (before[s.key] != Describe(s.key)) Changed?.Invoke(s.key);
             if (!TeamEqual(oldTeam, team)) Changed?.Invoke("team");
         }

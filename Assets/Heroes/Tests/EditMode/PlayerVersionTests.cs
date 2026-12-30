@@ -56,5 +56,17 @@ namespace Heroes.Tests
             PlayerVersion.ForceInTests = false; var back = new SettingsStore(HeroesSettings.I, Pre).Load(); Assert.AreEqual(!sound, back.GetBool(HeroesSettings.Sound));
             foreach (var i in back.Defaults.All()) if (i.key != HeroesSettings.Sound && !Data.Contracts.Any(c => c.Key == i.key)) Assert.IsFalse(IsDefault(back, i), i.key);
         }
+
+        // Bug hunt 6: Reset to defaults in the player version also wiped the Lab's choices, which nobody sees there.
+        [Test]
+        public void ResetToDefaultsLeavesWhatThePlayerCannotSee()
+        {
+            PlayerVersion.ForceInTests = true; var s = new SettingsStore(HeroesSettings.I, Pre).Load(); s.ResetToDefaults(); foreach (var i in s.Defaults.All()) Assert.IsTrue(IsDefault(s, i), i.key);
+            PlayerVersion.ForceInTests = false; var back = new SettingsStore(HeroesSettings.I, Pre).Load();
+            foreach (var i in back.Defaults.All()) Assert.AreEqual(PlayerVersion.Offers(i.key), IsDefault(back, i), i.key);
+            Assert.IsTrue(back.Team[0].IsPair, "the Free picks team");
+            back.ResetToDefaults(); foreach (var i in back.Defaults.All()) Assert.IsTrue(IsDefault(back, i), "in a test build it resets everything: " + i.key); Assert.IsFalse(back.Team[0].IsPair);
+            PlayerVersion.ForceInTests = true; back.Team = TeamPick.Picks(0, 0, 0, 0, 0); back.ResetToDefaults(); Assert.AreEqual(1, back.Team[0].Pick, "a team the player picked is seen, so it goes back");
+        }
     }
 }
