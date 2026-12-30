@@ -35,6 +35,7 @@ namespace Heroes.Presentation.Abilities
             { 1, new[] { "flip-ice-shatter", "flip-frost-burst" } },   // Rime Warden
             { 3, new[] { "flip-finisher" } },       // Veil Tyrant
             { 0, new[] { "flip-finisher" } },       // Cinder Swarm
+            { 4, new[] { "flip-ink-burst" } },      // The Last Folio
         };
 
         /// <summary>A sheet still on screen is tried again once a second, this often. One a boss wears for good (the Veil Tyrant's void) stays until the next fight.</summary>

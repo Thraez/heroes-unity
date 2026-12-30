@@ -111,7 +111,7 @@ namespace Heroes.Tests.PlayMode
                 app.Init(); yield return FxCapture.Frames(4); var p = app.Progress; Assert.IsTrue(app.ChapterPage.Visible, "the journey is the first page"); FxCapture.Shot(old ? "journey-40-old-device" : "journey-41-new-device");
                 Assert.AreEqual(old, app.Store.GetBool(HeroesSettings.AllOpen)); Assert.AreEqual(old ? 5 : 0, p.Stars); Assert.AreEqual(old ? 2 : 0, p.Next); CollectionAssert.AreEqual(new int[5], p.Team, "the journey starts with the Commons on both");
 
-                app.OpenBossSelect(); yield return FxCapture.Frames(3); if (!old) FxCapture.Shot("journey-42-new-free-play"); for (int b = 0; b < Data.Bosses.Length; b++) Assert.AreEqual(old, app.BossOpen(b), Data.Bosses[b].Name);
+                app.OpenBossSelect(); yield return FxCapture.Frames(3); if (!old) FxCapture.Shot("journey-42-new-free-play"); for (int b = 0; b < Data.MainBosses; b++) Assert.AreEqual(old, app.BossOpen(b), Data.Bosses[b].Name); Assert.IsFalse(app.BossOpen(Data.Folio), "only with its switch");
                 for (int c = 0; c < 5; c++) for (int i = 0; i < Data.Offered(c); i++) { Assert.AreEqual(old || i == 0, app.Owns(c, i), Data.Heroes[c][i].Name); Assert.AreEqual(i == 0, p.Owned.Has(c, i), "not won: " + Data.Heroes[c][i].Name); }
                 var disk = new SettingsStore(HeroesSettings.I).Load(); var best = disk.GetBest("b3|21212"); Assert.AreEqual(old, best != null);
                 if (old)

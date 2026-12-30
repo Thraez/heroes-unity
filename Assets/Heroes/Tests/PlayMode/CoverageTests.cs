@@ -25,7 +25,7 @@ namespace Heroes.Tests.PlayMode
             var missing = new List<string>();
             foreach (var b in Data.Bosses) if (!BossStage.Has(b.Name)) missing.Add(b.Name);
             Assert.IsEmpty(missing, "bosses without a view: " + string.Join(", ", missing));
-            Assert.AreEqual(4, Data.Bosses.Length);
+            Assert.AreEqual(5, Data.Bosses.Length);
         }
     }
 }

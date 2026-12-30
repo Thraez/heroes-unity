@@ -56,7 +56,7 @@ namespace Heroes.Tests.EditMode
                 Assert.AreEqual(f.bosses[0].hp, g.boss.Max, f.id); Assert.AreEqual(f.starMoves, g.par, f.id); foreach (var r in rules) Assert.IsTrue(f.Has(r));
                 foreach (var b in f.bosses) { CollectionAssert.IsSubsetOf(b.pattern.Distinct(), Data.Bosses[b.boss].Pat.Concat(new[] { "sweep" }), f.id + ": an attack this boss does not have"); Assert.Greater(b.pattern.Length, Data.Bosses[b.boss].PieceAt, f.id); }
             }
-            Assert.IsTrue(Data.Bosses.Length == ChapterData.Asks.Length);
+            Assert.IsTrue(Data.MainBosses == ChapterData.Asks.Length);
         }
 
         // ---------------------------------------------------------------- the save

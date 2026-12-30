@@ -41,6 +41,8 @@ namespace Heroes.Logic
         public int ChillThaw;
         // VeilSwaps: the "veil" attack in the pattern stops the colour of the hero with the fullest bar falling for this many swaps.
         public int VeilSwaps;
+        // Pages: while its mega charges it lays this many torn pages on the board (Rules.NamesOn); its own rule, whatever the switches say.
+        public int Pages;
         // Embers: with Boss pieces on, each sweep lights this many gems; an ember not put out within EmberFuse moves burns the
         // hero in its column for EmberBurn x strike.
         public int Embers;
@@ -264,6 +266,10 @@ namespace Heroes.Logic
         // 18 Dec, the owner: "yes we can try both". Bosses hit harder in the run, health unchanged: 5 became 6. The owner's own
         // swaps from that day, played again at 6, end one run at 14% team health with four heroes down.
         public static double RunDmg = 6;
+        /// <summary>The first four bosses: the journey, today's fight and "every boss" are made of these. The later ones are only met where they are asked for.</summary>
+        public const int MainBosses = 4;
+        /// <summary>The Last Folio's place in the list: a fifth boss, in Free play only, behind the Lab switch 'names'.</summary>
+        public const int Folio = 4;
         public const int Run = 3;   // the usual run is the first three bosses; GameOptions.Bosses picks any other set
 
         // 15 Dec balance (docs/balance-proposal.md section 4, the Medium row for every boss): bosses act more often and the
@@ -292,6 +298,12 @@ namespace Heroes.Logic
                 Solo = new SoloDef { Hp = 12400, Dmg = 4.8, Par = 39 }, MegaBreak = 0.06, Mega = new MegaDef { Name = "Wildfire", Kind = "sweep", Mul = 3, T = 4 },
                 Hp = 14000, First = 2, Turns = 2, Strike = 8, Sweep = 5, Grow = 1.03, Drain = 0.1, Par = 90, Pat = new[] { "strike", "sweep", "strike", "strike" },
                 PieceAt = 3, Pieces = new[] { "spike", "eye", "shell" }, Embers = 2, EmberBurn = 0.5, Spike = 1.5, Body = "#3a2118", Rim = "#e0703a", Eye = "#ffc46b" },
+            // 30 Dec (docs/dusk-boss.md): the paper bird. Health, damage and par start as the Veil Tyrant's.
+            new BossDef { Name = "The Last Folio", El = 4, Line = "Takes your heroes' names. Give them back.",
+                Traits = new[] { "Attacks every #turns moves, in turn a peck at one hero and a wing beat that hits everyone.", "Every #nth attack is Final Page. Torn pages take the names of your heroes. Swap a gem of the right colour onto each page before it lands. Every hero whose page is still open is hit hard and silenced for #hush moves." },
+                Solo = new SoloDef { Hp = 11600, Dmg = 7.7, Par = 40 }, MegaBreak = 0.05, Mega = new MegaDef { Name = "Final Page", Kind = "strike", Mul = 3, T = 5, Hush = true },
+                Hp = 16000, First = 4, Turns = 2, Strike = 10, Sweep = 7, Grow = 1.03, HushMoves = 3, Par = 58, Pat = new[] { "strike", "sweep" },
+                PieceAt = 0, Pages = 3, Pieces = new string[0], Spike = 1, Body = "#20152e", Rim = "#8a5cd0", Eye = "#f3e6c8" },
         };
 
         // Anger (17 Dec, the owner: "bosses should slowly ramp up their power so the game is an inevitable defeat if you
@@ -329,9 +341,9 @@ namespace Heroes.Logic
         // takes of full health from each hero still behind it.
         public static double CurtainCharge = 0.25, CurtainHit = 0.7;
         public static int CurtainMost = 3;   // heroes behind them at first, at most
-        // Lab 'names': how many pages come down, the moves until the big attack lands, how many steps away the nearest gem for a page may be, and
+        // The Last Folio: the moves until the big attack lands, how many steps away the nearest gem for a page may be, and
         // what it takes of full health from each hero whose page is still open.
-        public static int NamePages = 3, NameMoves = 5, NameSteps = 1;
+        public static int NameMoves = 5, NameSteps = 1;
         public static double NameHit = 0.7;
         // Lab 'specialcombo': what a piece adds when a blast or a prism catches it, by its piece power. Mirel heals ComboHeal of full
         // health and Thorne shields the hero above ComboShield for each gem broken, Sola fills ComboCharge of every bar, and
@@ -376,7 +388,7 @@ namespace Heroes.Logic
             new SwitchDef("icewall", "Ice wall", "Ice wall: while the Rime Warden charges Whiteout, a wall of ice stands on the line between two columns or two rows. Swap two gems across it to crack it: every link of that chain, the links an ability adds too, breaks one of its 3 layers. Chains from other swaps don't touch it. Break the last layer and the Warden is dazed. Each layer left costs the target two thirds of its full health. While the wall stands it chills no gems. Damage no longer stops Whiteout, and a full Daze meter only holds it back. Takes the place of Boss counter on this boss"),
             new SwitchDef("lure", "Lure the swarm", "Lure the swarm: while the Cinder Swarm charges Wildfire, the swarm flies over the board and one square holds water. After every swap it flies one step toward the gems you swapped, slanting steps too, and leaves fire on the square it was over. Lead it over the water and it drowns, every fire goes out and the boss is dazed. If it still flies when Wildfire lands, each hero over a column with fire in it loses 60% of full health. Damage no longer stops Wildfire, a full Daze meter only holds it back, and the Swarm places no embers or other pieces. Takes the place of Boss counter and Spreading embers on this boss"),
             new SwitchDef("curtain", "Dark curtains", "Dark curtains: while the Veil Tyrant charges Void Verdict, he hides and two dark curtains fall over two columns with two or three hero pieces behind them. Swap a hero's gem sideways out of the curtain, with or without a match, and that hero is out and gets 25% of a full bar. Matching a hero behind a curtain does not free it: it falls back in from the top. With every hero out the curtains tear and the boss is dazed. Each hero still behind them when Void Verdict lands loses 70% of full health and is silenced. Damage no longer stops Void Verdict, a full Daze meter only holds it back, and the Tyrant places no pieces. Takes the place of Boss counter on this boss. Needs Hero pieces"),
-            new SwitchDef("names", "Give back the names", "Give back the names: a rule for a boss still to come, tried on the Veil Tyrant. While he charges Void Verdict, three torn pages lie on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match: the page folds up, takes the gem with it, and the hero's name is free. A gem that falls onto a page doesn't count. With every page gone the boss is dazed. Each hero whose page is still open when the attack lands loses 70% of full health and is silenced. Damage no longer stops it, and a full Daze meter only holds it back. Takes the place of Dark curtains, Boss counter and the Tyrant's pieces"),
+            new SwitchDef("names", "The Last Folio", "The Last Folio: a fifth boss in Free play, a huge bird of torn paper. While it charges Final Page, three torn pages lie on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match, and the page folds up. With every page gone the attack is stopped and the bird dazed. Each hero whose page is still open is hit hard and silenced."),
             new SwitchDef("rallyless", "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%"),
             new SwitchDef("twocolour", "Pell: two colours", "Two colours: the gem on the right of Pell's gem counts as Tide and as its own colour, so it can finish a match of each at once. A ring of water marks it and its own gem stays clear. Needs Hero pieces"),
             new SwitchDef("tideheal", "Mirel: matches heal", "High Tide heals for its matches: Mirel's High Tide heals standing heroes 10% more for each match the rising row makes right away. Pell's Cast Net no longer does and keeps its flat heal"),

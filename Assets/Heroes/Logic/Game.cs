@@ -54,8 +54,8 @@ namespace Heroes.Logic
         // curtain (29 Dec, round 6): while Void Verdict charges, the Veil Tyrant hides hero pieces behind two dark curtains, each over a
         // column. Bring them all out. See Rules.CurtainOn.
         public bool curtain;
-        // names (30 Dec, docs/dusk-boss.md): while the big attack charges, three pages lie on the board, each wanting a gem of one hero's
-        // colour. Swap each gem onto its page. The paper bird's rule; until the bird is drawn the Veil Tyrant stands in. See Rules.NamesOn.
+        // names (30 Dec, docs/dusk-boss.md): Free play shows a fifth boss, The Last Folio. The rules never read it: his own rule comes with
+        // BossDef.Pages. While his big attack charges, pages lie on the board, each wanting a gem of one hero's colour. See Rules.NamesOn.
         public bool names;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;

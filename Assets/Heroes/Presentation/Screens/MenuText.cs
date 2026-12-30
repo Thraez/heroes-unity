@@ -121,6 +121,7 @@ namespace Heroes.Presentation
             { "The Hollow Colossus", new HardLine { Text = "Attacks every #turns moves. Its big strikes land on whoever hurt it most.", True = d => d.Rule == "topdmg" && Does(d, "strike") } },
             { "The Rime Warden", new HardLine { Text = "Freezes gems and whole columns so you can't swap them.", True = d => Does(d, "frost") && Does(d, "slash") } },
             { "The Veil Tyrant", new HardLine { Text = "Silences a hero and drains #drainall% of each standing hero's charge.", True = d => Does(d, "silence") && Does(d, "drain") && d.DrainAll > 0 } },
+            { "The Last Folio", new HardLine { Text = "Its pages take your heroes' names. Swap the right gem onto each page.", True = d => d.Pages > 0 } },
             { "The Cinder Swarm", new HardLine { Text = "Attacks every #turns moves. Its mega hits the whole team at once.", True = d => d.Mega != null && d.Mega.Kind == "sweep" } },
         };
 
@@ -239,7 +240,7 @@ namespace Heroes.Presentation
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
             if (names)
-                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(Data.NameMoves, sooner, timed) + " and lays <b>" + Number(Data.NamePages) + " torn pages</b> on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match: the page folds up and takes the gem with it. A gem that falls onto a page doesn't count. "
+                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(Data.NameMoves, sooner, timed) + " and lays <b>" + Number(d.Pages) + " torn pages</b> on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match: the page folds up and takes the gem with it. A gem that falls onto a page doesn't count. "
                     + "With every page gone the mega is stopped and the boss dazed. Each hero whose page is still open when it lands loses <b>" + Percent(Data.NameHit) + " of full health</b> and is silenced.";
             if (curtain)
                 return "Every " + Data.MegaEvery + "th attack. He hides for " + Wait(m.T, sooner, timed) + ", and two <b>dark curtains</b> fall over two columns with up to " + Number(Data.CurtainMost) + " of your hero pieces behind them. Swap a hero sideways out of the curtain, with or without a match, and that hero is out and gets <b>" + Percent(Data.CurtainCharge) + " of a full bar</b>. Matching a hero in the dark doesn't free them. "

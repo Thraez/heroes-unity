@@ -60,6 +60,7 @@ namespace Heroes.Presentation
         {
             { "The Hollow Colossus", new Color32(0x17, 0x3a, 0x20, 255) }, { "The Rime Warden", new Color32(0x10, 0x26, 0x4a, 255) },
             { "The Veil Tyrant", new Color32(0x4a, 0x34, 0x10, 255) }, { "The Cinder Swarm", new Color32(0x5a, 0x1a, 0x14, 255) },
+            { "The Last Folio", new Color32(0x1c, 0x10, 0x30, 255) },
         };
 
         public BossStage(HeroesFx fx) { this.fx = fx; current = this; }

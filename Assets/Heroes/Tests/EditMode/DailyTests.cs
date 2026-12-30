@@ -45,7 +45,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void TwoDaysRunningShareNoBossAndNoHero()
         {
-            var k = Tuning<DailyTuning>.I; var was = DailyFight.For(new DateTime(2026, 6, 1)); var seen = new System.Collections.Generic.HashSet<string>(); var bosses = new int[Data.Bosses.Length];
+            var k = Tuning<DailyTuning>.I; var was = DailyFight.For(new DateTime(2026, 6, 1)); var seen = new System.Collections.Generic.HashSet<string>(); var bosses = new int[Data.MainBosses];
             for (int i = 1; i < 800; i++)
             {
                 var d = DailyFight.For(new DateTime(2026, 6, 1).AddDays(i)); Assert.AreNotEqual(was.Boss, d.Boss, d.Ds);
@@ -74,8 +74,8 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void ItPlaysByTheDefaultsAndTheBossesRule()
         {
-            var k = Tuning<DailyTuning>.I; var plain = new SettingsStore(HeroesSettings.I, Pre).BuildOptions(1).Lab; Assert.AreEqual(Data.Bosses.Length, k.bosses.Length);
-            for (int b = 0; b < Data.Bosses.Length; b++)
+            var k = Tuning<DailyTuning>.I; var plain = new SettingsStore(HeroesSettings.I, Pre).BuildOptions(1).Lab; Assert.AreEqual(Data.MainBosses, k.bosses.Length);
+            for (int b = 0; b < Data.MainBosses; b++)
             {
                 var o = DailyRecipe.Options(new DayInfo { Ds = "2026-12-30", Seed = 5, Boss = b, Team = new int[5] }, k);
                 foreach (var f in typeof(Lab).GetFields(BindingFlags.Public | BindingFlags.Instance)) if (f.FieldType == typeof(bool)) Assert.AreEqual((bool)f.GetValue(plain) || f.Name == ChapterData.Asks[b].rule, f.GetValue(o.Lab), b + " " + f.Name);

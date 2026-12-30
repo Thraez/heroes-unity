@@ -58,6 +58,8 @@ namespace Heroes.Presentation
                 F(BossPoseId.Windup, 0.82f, 0, -60, 921, 420)),
             L("The Veil Tyrant", "veil-tyrant", 0.76f, new Color(1f, 0.85f, 0.5f), new Color(0.85f, 0.2f, 0.35f),
                 F(BossPoseId.Windup, 0.88f, 0, -40), F(BossPoseId.Rage, 0.9f, 0, -60)),
+            L("The Last Folio", "last-folio", 1f, new Color(1f, 0.93f, 0.78f), new Color(0.55f, 0.3f, 0.95f),
+                F(BossPoseId.Windup, 0.92f, 0, 0)),
         };
 
         static Look L(string boss, string slug, float scale, Color light, Color cool, params Fix[] fixes) => new Look { boss = boss, slug = slug, scale = scale, light = light, cool = cool, fixes = fixes };

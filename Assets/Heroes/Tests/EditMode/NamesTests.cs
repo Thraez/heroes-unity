@@ -7,10 +7,10 @@ using NUnit.Framework;
 
 namespace Heroes.Tests.EditMode
 {
-    /// <summary>Lab 'names', the paper bird's board rule (docs/dusk-boss.md), tried on the Veil Tyrant: swap the right gem onto each page.</summary>
+    /// <summary>The Last Folio's board rule (docs/dusk-boss.md): swap the right gem onto each page.</summary>
     public class NamesTests
     {
-        const int Tyrant = 2; const string All = "names,curtain,counter,pieces,fusion,wounded";
+        const int Bird = Data.Folio; const string All = "curtain,counter,pieces,fusion,wounded";
         static Game Charging(string lab, int boss, int seed)
         {
             var g = Rules.NewGame(new GameOptions { Seed = seed, Boss = boss, Lab = Lab.Parse("heropieces,hpstart," + lab), Team = TeamPick.Picks(1, 1, 1, 1, 1), Contracts = new string[0], Mode = "moves" });
@@ -24,11 +24,12 @@ namespace Heroes.Tests.EditMode
         static int From(Game g, int page) { int c = Rules.PageWants(g, page); foreach (int i in Next(page)) if (g.gems[i] == c && !Rules.FixedCell(g, i)) return i; return -1; }
 
         [Test]
-        public void OnlyWithTheSwitchAndItTakesThePlaceOfTheCurtainsAndTheMarks()
+        public void TheBirdAlwaysHasItAndNoOneElseDoes()
         {
             Assert.IsFalse(new Lab().names, "off by default"); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool("names")); Assert.Contains("names", LabPanel.TryNow);
-            Assert.IsNull(Charging("curtain,counter", Tyrant, 3).boss.Pages); foreach (int i in new[] { 0, 1, 3 }) Assert.IsNull(Charging("names", i, 3).boss.Pages);
-            var g = Charging(All, Tyrant, 3); Assert.IsTrue(Rules.PagesOut(g)); Assert.AreEqual(0, g.boss.Curtain); Assert.IsNull(g.boss.Marks); Assert.AreEqual(Data.NameMoves, g.boss.Timer); Assert.AreEqual("names", TutorialCoach.MegaHint(g));
+            for (int i = 0; i < Data.MainBosses; i++) Assert.IsNull(Charging("names", i, 3).boss.Pages, "the others never do this");
+            Assert.IsNotNull(Charging("", Bird, 3).boss.Pages, "his own rule: no switch is needed"); Assert.AreNotEqual(0, Charging(All + ",names", 2, 3).boss.Curtain, "the Veil Tyrant keeps his curtains");
+            var g = Charging(All, Bird, 3); Assert.IsTrue(Rules.PagesOut(g)); Assert.AreEqual(0, g.boss.Curtain); Assert.IsNull(g.boss.Marks); Assert.AreEqual(Data.NameMoves, g.boss.Timer); Assert.AreEqual("names", TutorialCoach.MegaHint(g));
         }
 
         [Test]
@@ -37,7 +38,7 @@ namespace Heroes.Tests.EditMode
             int dry = 0, apart = 0;
             for (int seed = 1; seed <= 60; seed++)
             {
-                var g = Charging(All, Tyrant, seed); int n = g.boss.Pages.Count; Assert.AreEqual(Data.NamePages, n, "seed " + seed); Assert.AreEqual(n, g.boss.PageOf.Distinct().Count()); Assert.AreEqual(n, g.boss.Pages.Distinct().Count());
+                var g = Charging(All, Bird, seed); int n = g.boss.Pages.Count; Assert.AreEqual(Data.Bosses[Bird].Pages, n, "seed " + seed); Assert.AreEqual(n, g.boss.PageOf.Distinct().Count()); Assert.AreEqual(n, g.boss.Pages.Distinct().Count());
                 if (g.boss.Pages.Select(j => j % 5).Distinct().Count() == n) apart++;
                 foreach (int j in g.boss.Pages.ToList())
                 {
@@ -52,11 +53,11 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void AGemThatFallsOntoAPageDoesNotCountAndAPlainSwapStillNeedsAMatch()
         {
-            var g = Charging(All, Tyrant, 5); int j = g.boss.Pages[0]; g.gems[j] = Rules.PageWants(g, j); if (g.hpc != null) g.hpc[j] = -1; Run(g, 30); Assert.IsTrue(g.boss.Pages.Contains(j));
+            var g = Charging(All, Bird, 5); int j = g.boss.Pages[0]; g.gems[j] = Rules.PageWants(g, j); if (g.hpc != null) g.hpc[j] = -1; Run(g, 30); Assert.IsTrue(g.boss.Pages.Contains(j));
             int bad = 0;
             for (int seed = 1; seed <= 20; seed++)
             {
-                g = Charging("names", Tyrant, seed); var off = GameCopy.Of(g); off.boss.Pages = null; off.boss.PageOf = null;
+                g = Charging("", Bird, seed); var off = GameCopy.Of(g); off.boss.Pages = null; off.boss.PageOf = null;
                 for (int a = 0; a < 25; a++) foreach (int b in new[] { a + 1, a + 5 })
                 {
                     if (b >= 25 || !Rules.GemAdj(a, b) || Rules.GivesPage(g, a, b)) continue; bool can = Rules.SwapGems(GameCopy.Of(off), a, b);
@@ -69,7 +70,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void TheLastPageStopsItAndDazesHim()
         {
-            var g = Charging(All, Tyrant, 7); while (g.boss.Pages.Count > 1) { g.boss.Pages.RemoveAt(0); g.boss.PageOf.RemoveAt(0); }
+            var g = Charging(All, Bird, 7); while (g.boss.Pages.Count > 1) { g.boss.Pages.RemoveAt(0); g.boss.PageOf.RemoveAt(0); }
             int j = g.boss.Pages[0]; g.ev.Clear(); Assert.IsTrue(Rules.SwapGems(g, From(g, j), j)); Assert.IsTrue(g.boss.Broken); Assert.Greater(g.vuln, 0); Assert.IsTrue(Rules.PuzzleSolved(g.boss));
             Assert.IsTrue(g.ev.Any(e => e.T == "megabreak" && e.Bool("names"))); Assert.IsTrue(g.ev.Any(e => e.T == "page" && e.Str("op") == "back"));
         }
@@ -77,7 +78,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void OnlyTheHeroesWhosePageIsOpenAreStruckAndSilenced()
         {
-            var g = Charging(All, Tyrant, 5); foreach (var h in g.team) { h.Max = h.Hp = 1000; h.Shield = 0; } g.boss.Pages.RemoveAt(0); g.boss.PageOf.RemoveAt(0); var open = g.boss.PageOf.ToList();
+            var g = Charging(All, Bird, 5); foreach (var h in g.team) { h.Max = h.Hp = 1000; h.Shield = 0; } g.boss.Pages.RemoveAt(0); g.boss.PageOf.RemoveAt(0); var open = g.boss.PageOf.ToList();
             g.boss.Timer = 1; var ev = Tick(g);
             CollectionAssert.AreEquivalent(open, ev.Where(e => e.T == "hurt").Select(e => e.Int("slot"))); CollectionAssert.AreEquivalent(open, ev.Where(e => e.T == "hush").Select(e => e.Int("slot"))); Assert.IsNull(g.boss.Pages);
         }
@@ -85,7 +86,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void AFallenHeroIsNotHitAgainAndItsPageCanStillBeGivenBack()
         {
-            var g = Charging(All, Tyrant, 9); int s = g.boss.PageOf[0], j = g.boss.Pages[0]; g.team[s].Hp = 0; Assert.AreEqual(g.team[s].C, Rules.PageWants(g, j));
+            var g = Charging(All, Bird, 9); int s = g.boss.PageOf[0], j = g.boss.Pages[0]; g.team[s].Hp = 0; Assert.AreEqual(g.team[s].C, Rules.PageWants(g, j));
             var c = GameCopy.Of(g); int n = c.boss.Pages.Count; Assert.IsTrue(Rules.SwapGems(c, From(c, j), j)); Assert.Less(c.boss.Pages.Count, n);
             g.boss.Timer = 1; Assert.IsFalse(Tick(g).Any(e => e.T == "hurt" && e.Int("slot") == s));
         }
@@ -93,14 +94,14 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void ThePageFollowsItsHeroWhenTwoTradePlaces()
         {
-            var g = Charging(All + ",swapplaces", Tyrant, 4); int page = g.boss.Pages[0], want = Rules.PageWants(g, page), s = g.boss.PageOf[0], o = s < 4 ? s + 1 : s - 1; g.spUsed = false;
+            var g = Charging(All + ",swapplaces", Bird, 4); int page = g.boss.Pages[0], want = Rules.PageWants(g, page), s = g.boss.PageOf[0], o = s < 4 ? s + 1 : s - 1; g.spUsed = false;
             Assert.IsTrue(Rules.SwapPlaces(g, s, o)); Assert.AreEqual(o, g.boss.PageOf[0]); Assert.AreEqual(want, Rules.PageWants(g, page));
         }
 
         [Test]
         public void DamageAndAFullDazeMeterDoNotStopIt()
         {
-            var g = Charging(All + ",break", Tyrant, 6); g.boss.Brk = g.boss.BrkMax - 0.001; g.team[0].Charge = g.team[0].Need; int j = g.boss.Pages[0];
+            var g = Charging(All + ",break", Bird, 6); g.boss.Brk = g.boss.BrkMax - 0.001; g.team[0].Charge = g.team[0].Need; int j = g.boss.Pages[0];
             for (int i = 0; i < 40 && Rules.PagesOut(g) && !g.over; i++) { bool did = false; for (int a = 0; a < 24 && !did; a++) foreach (int b in new[] { a + 1, a + 5 }) if (!did && b < 25 && Rules.GemAdj(a, b) && !Rules.GivesPage(g, a, b) && !g.boss.Pages.Contains(a) && !g.boss.Pages.Contains(b)) did = Rules.SwapGems(g, a, b); g.boss.Timer = 9; if (!did) break; Settle(g); g.pendTick = 0; }
             Assert.IsFalse(g.boss.Broken); Assert.IsTrue(Rules.PagesOut(g));
         }
@@ -108,7 +109,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void TheWordsSayWhatToDo()
         {
-            var d = Data.Bosses[Tyrant]; string all = MenuText.MegaLine(d, 3, 0, false, counter: true, names: true) + MenuText.DazeLine(d, true, names: true) + HeroesGame.BossTraits(d, true, names: true).First(t => t.Key == "mega").Value.Value;
+            var d = Data.Bosses[Bird]; string all = MenuText.MegaLine(d, 3, 0, false, counter: true, names: true) + MenuText.DazeLine(d, true, names: true) + HeroesGame.BossTraits(d, true, names: true).First(t => t.Key == "mega").Value.Value;
             StringAssert.Contains("onto its page", all); StringAssert.Contains("70%", all); StringAssert.DoesNotContain("dark", all); StringAssert.DoesNotContain("marked", all); Assert.IsNotNull(TutorialCoach.HintText("names"));
         }
     }

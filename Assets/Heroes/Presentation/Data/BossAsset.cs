@@ -75,6 +75,7 @@ namespace Heroes.Presentation
         [Header("Board actions (0 is off)")]
         [Min(0), Tooltip("Roots: with Boss pieces on, each strike and slash puts this many shells on gems in the struck hero's column (Hollow Colossus).")] public int rootShells;
         [Min(0), Tooltip("Chill: on every move the boss does not attack, one random gem ices for this many moves (Rime Warden).")] public int chillThaw;
+        [Min(0), Tooltip("Torn pages its mega lays on the board (The Last Folio). 0: none.")] public int pages;
         [Min(0), Tooltip("Veil: the veil attack in the pattern stops one colour falling for this many swaps (Veil Tyrant).")] public int veilSwaps;
         [Min(0), Tooltip("Embers: with Boss pieces on, each sweep lights this many gems (Cinder Swarm). An ember left for 2 moves burns its column's hero.")] public int embers;
         [Min(0), Tooltip("Ember burn damage as a multiple of strike.")] public double emberBurn;
@@ -106,6 +107,7 @@ namespace Heroes.Presentation
                 case "The Rime Warden": body = C("#1f3040"); rim = C("#5aa7d6"); accent = C("#5aa7d6"); core = C("#bfe6ff"); break;            // glacier
                 case "The Veil Tyrant": body = C("#331d2a"); rim = C("#d9a93e"); accent = C("#d9a93e"); core = C("#d0577f"); break;           // tarnished gold, rose corona
                 case "The Cinder Swarm": body = C("#2a1a14"); rim = C("#e0703a"); accent = C("#e0703a"); core = C("#ffc46b"); break;          // ember
+                case "The Last Folio": body = C("#20152e"); rim = C("#8a5cd0"); accent = C("#a77be8"); core = C("#f3e6c8"); break;            // violet ink, ivory paper
                 default: body = Color.gray; rim = Color.white; accent = Color.white; core = Color.white; break;
             }
         }
@@ -119,7 +121,7 @@ namespace Heroes.Presentation
             ice = d.Ice; thaw = d.Thaw; slashThaw = d.SlashThaw; hushMoves = d.HushMoves;
             mega = d.Mega == null ? new MegaData() : new MegaData { name = d.Mega.Name, kind = d.Mega.Kind, mul = d.Mega.Mul, turns = d.Mega.T, ice = d.Mega.Ice, hush = d.Mega.Hush };
             megaBreak = d.MegaBreak; pieces = Copy(d.Pieces); pieceAt = d.PieceAt; spike = d.Spike;
-            rootShells = d.RootShells; chillThaw = d.ChillThaw; veilSwaps = d.VeilSwaps; embers = d.Embers; emberBurn = d.EmberBurn;
+            rootShells = d.RootShells; chillThaw = d.ChillThaw; veilSwaps = d.VeilSwaps; pages = d.Pages; embers = d.Embers; emberBurn = d.EmberBurn;
             logicBody = d.Body; logicRim = d.Rim; logicEye = d.Eye;
             Look(d.Name, out body, out rim, out accent, out core); note = ""; hard = "";
         }
@@ -133,7 +135,7 @@ namespace Heroes.Presentation
             d.Ice = ice; d.Thaw = thaw; d.SlashThaw = slashThaw; d.HushMoves = hushMoves;
             if (d.Mega != null && mega != null) { d.Mega.Name = mega.name; d.Mega.Kind = mega.kind; d.Mega.Mul = mega.mul; d.Mega.T = mega.turns; d.Mega.Ice = mega.ice; d.Mega.Hush = mega.hush; }
             d.MegaBreak = megaBreak; d.Pieces = Copy(pieces); d.PieceAt = pieceAt; d.Spike = spike;
-            d.RootShells = rootShells; d.ChillThaw = chillThaw; d.VeilSwaps = veilSwaps; d.Embers = embers; d.EmberBurn = emberBurn;
+            d.RootShells = rootShells; d.ChillThaw = chillThaw; d.VeilSwaps = veilSwaps; d.Pages = pages; d.Embers = embers; d.EmberBurn = emberBurn;
             d.Body = logicBody; d.Rim = logicRim; d.Eye = logicEye;
         }
 

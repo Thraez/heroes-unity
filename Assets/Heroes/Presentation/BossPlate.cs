@@ -679,8 +679,8 @@ namespace Heroes.Presentation
                 }
             if (D.Mega != null && mega)
             {
-                if (names) { Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: pages take your heroes' names. Swap the right gem onto each page to stop it. It hits and silences those whose page is left"); return list; }
-                if (curtain) { Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack: he hides heroes behind dark curtains. Swap each one out sideways to stop it. It hits and silences all still in the dark"); return list; }
+                if (names) { Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack. Swap the right gem onto each page to stop it"); return list; }
+                if (curtain) { Add("mega", D.Mega.Name ?? "Mega", "Every " + Data.MegaEvery + "th attack. Swap each hidden hero out of the dark to stop it"); return list; }
                 string what = lure ? "The swarm follows your swaps. Lead it into the water. Heroes over fire lose " + Pct(Data.FireHit) + "% health" : (spread ? "" : Num(D.Mega.Mul) + "x ") + (D.Mega.Kind == "sweep" ? "sweep on the whole team" : "strike");
                 if (lure) { Add("mega", D.Mega.Name ?? "Mega", what); return list; }
                 if (D.Mega.Ice > 0) what += " that ices " + D.Mega.Ice + " gems";

@@ -78,7 +78,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void EveryBossHasItsPointsOnTheCanvas()
         {
-            var k = UnityEngine.ScriptableObject.CreateInstance<BossPoseTuning>(); Assert.AreEqual(4, k.bosses.Length);
+            var k = UnityEngine.ScriptableObject.CreateInstance<BossPoseTuning>(); Assert.AreEqual(5, k.bosses.Length);
             foreach (var l in k.bosses)
             {
                 var pts = BossPoseArt.Read(l.slug); Assert.IsNotNull(pts, l.slug); Assert.AreEqual(6, pts.poses.Length, l.slug);

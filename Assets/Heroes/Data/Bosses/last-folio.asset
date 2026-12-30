@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8619f193f48184298b6a3811e0faaf, type: 3}
+  m_Name: last-folio
+  m_EditorClassIdentifier: Heroes.Presentation::Heroes.Presentation.BossAsset
+  bossName: The Last Folio
+  slug: last-folio
+  element: 4
+  line: Takes your heroes' names. Give them back.
+  hard: 
+  rule: 
+  traits:
+  - Attacks every #turns moves, in turn a peck at one hero and a wing beat that hits
+    everyone.
+  - Every #nth attack is Final Page. Torn pages take the names of your heroes. Swap
+    a gem of the right colour onto each page before it lands. Every hero whose page
+    is still open is hit hard and silenced for #hush moves.
+  hp: 16000
+  solo:
+    hp: 11600
+    dmg: 7.7
+    par: 40
+  first: 4
+  turns: 2
+  par: 58
+  grow: 1.03
+  pattern:
+  - strike
+  - sweep
+  strike: 10
+  sweep: 7
+  frost: 0
+  slash: 0
+  drain: 0
+  drainAll: 0
+  ice: 0
+  thaw: 0
+  slashThaw: 0
+  hushMoves: 3
+  mega:
+    name: Final Page
+    kind: strike
+    mul: 3
+    turns: 5
+    ice: 0
+    hush: 1
+  megaBreak: 0.05
+  pieces: []
+  pieceAt: 0
+  spike: 1
+  rootShells: 0
+  chillThaw: 0
+  pages: 3
+  veilSwaps: 0
+  embers: 0
+  emberBurn: 0
+  logicBody: '#20152e'
+  logicRim: '#8a5cd0'
+  logicEye: '#f3e6c8'
+  body: {r: 0.1254902, g: 0.08235294, b: 0.18039216, a: 1}
+  rim: {r: 0.5411765, g: 0.36078432, b: 0.8156863, a: 1}
+  accent: {r: 0.654902, g: 0.48235294, b: 0.9098039, a: 1}
+  core: {r: 0.9529412, g: 0.9019608, b: 0.78431374, a: 1}
+  note: 
+  codeBaseline: 

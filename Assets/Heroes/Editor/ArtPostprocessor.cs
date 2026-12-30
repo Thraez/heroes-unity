@@ -63,6 +63,7 @@ namespace Heroes.Editor
         static readonly System.Collections.Generic.Dictionary<string, Vector2> bossBands = new System.Collections.Generic.Dictionary<string, Vector2>
         {
             ["cinder-swarm"] = new Vector2(0.546f, 0.27f), ["hollow-colossus"] = new Vector2(0.595f, 0.192f), ["rime-warden"] = new Vector2(0.6f, 0.192f), ["veil-tyrant"] = new Vector2(0.735f, 0.192f),
+            ["last-folio"] = new Vector2(0.6f, 0.192f),
         };
         const float Spare = 0.03f;   // kept on both sides of what shows today
 

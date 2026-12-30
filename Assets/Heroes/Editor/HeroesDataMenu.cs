@@ -112,6 +112,22 @@ namespace Heroes.Editor
             Debug.Log("[Heroes] Cleared saved player settings: " + string.Join(", ", SettingsStore.AllPrefKeys));
         }
 
+        /// <summary>A boss that is new in the code gets its data file, its place in the catalog, its colours and its pictures. Everything that is there already stays as it is. Batchmode: -executeMethod Heroes.Editor.HeroesDataMenu.AddNewBosses</summary>
+        public static void AddNewBosses()
+        {
+            var cat = AssetDatabase.LoadAssetAtPath<HeroesCatalog>(CatalogPath); int n = 0;
+            for (int i = 0; i < Heroes.Logic.Data.Bosses.Length; i++)
+            {
+                var def = HeroesCatalog.CodeBoss(i); if (cat.Boss(def.Name) != null) continue;
+                var a = ScriptableObject.CreateInstance<BossAsset>(); a.FillFromCode(def); AssetDatabase.CreateAsset(a, BossDir + "/" + a.slug + ".asset"); cat.bosses.Add(a); EditorUtility.SetDirty(cat); n++;
+            }
+            var pal = Resources.Load<HeroesPalette>("HeroesPalette"); var code = ScriptableObject.CreateInstance<HeroesPalette>();
+            if (pal != null) foreach (var b in code.bosses)
+                if (!System.Array.Exists(pal.bosses, x => x != null && x.slug == b.slug)) { ArrayUtility.Add(ref pal.bosses, b); EditorUtility.SetDirty(pal); }
+            UnityEngine.Object.DestroyImmediate(code); AssetDatabase.SaveAssets(); ArtImport.Rebuild(); HeroesCatalog.ClearCache();
+            Debug.Log("[Heroes] " + n + " new bosses added.");
+        }
+
         static void Build(bool reset)
         {
             EnsureFolder(HeroDir); EnsureFolder(BossDir); EnsureFolder(ResDir);

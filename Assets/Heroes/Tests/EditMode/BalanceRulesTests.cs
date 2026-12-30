@@ -224,7 +224,7 @@ namespace Heroes.Tests.EditMode
         public void PiecesLeaveTheMainBoardAttack()
         {
             string[] main = { "slash", "frost", "silence", "sweep" };
-            for (int b = 0; b < Data.Bosses.Length; b++)
+            for (int b = 0; b < Data.MainBosses; b++)
             {
                 var d = Data.Bosses[b];
                 Assert.AreNotEqual(main[b], d.Pat[d.PieceAt % d.Pat.Length], d.Name + ": the piece takes the place of its main attack");
@@ -236,7 +236,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void BossesActMoreOftenAndSayHowOften()
         {
-            int[] turns = { 3, 2, 2, 2 };
+            int[] turns = { 3, 2, 2, 2, 2 };
             for (int b = 0; b < Data.Bosses.Length; b++)
             {
                 var d = Data.Bosses[b];
@@ -488,13 +488,13 @@ namespace Heroes.Tests.EditMode
             Assert.GreaterOrEqual(Def("Vessa").Sp.Hit, 3 * 3, "a Rare's nuke is worth at least three matches of 5 (3x attack each)");
             // two casts of everyone fill the Daze meter half way, so casts alone cannot keep the boss dazed
             Assert.AreEqual(0.05, Data.BrkAb);
-            CollectionAssert.AreEqual(new double[] { 12800, 10800, 11600, 12400 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
+            CollectionAssert.AreEqual(new double[] { 12800, 10800, 11600, 12400, 11600 }, Data.Bosses.Select(b => b.Solo.Hp).ToArray(), "single fights");
             CollectionAssert.AreEqual(new double[] { 11000, 14500, 16000 }, Data.Bosses.Take(3).Select(b => b.Hp).ToArray(), "run of three");
-            CollectionAssert.AreEqual(new double[] { 7, 8.5, 7.7, 4.8 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(6, Data.RunDmg, "boss damage in a run of several bosses, 5 until 18 Dec");
+            CollectionAssert.AreEqual(new double[] { 7, 8.5, 7.7, 4.8, 7.7 }, Data.Bosses.Select(b => b.Solo.Dmg).ToArray(), "boss damage, single fights"); Assert.AreEqual(6, Data.RunDmg, "boss damage in a run of several bosses, 5 until 18 Dec");
             foreach (var b in Data.Bosses) Assert.AreEqual(1.03, b.Grow, b.Name + ": hits grow 3% an attack");
             Assert.AreEqual(0.2, Data.Bosses[2].DrainAll); StringAssert.Contains("takes 20% of", MenuText.Traits(Data.Bosses[2])[0]);
             // the star for few moves: a good player earns it in about half the wins, a careful one in about one of ten
-            CollectionAssert.AreEqual(new[] { 40, 38, 40, 39 }, Data.Bosses.Select(b => b.Solo.Par).ToArray()); Assert.AreEqual(155, New(null).par);
+            CollectionAssert.AreEqual(new[] { 40, 38, 40, 39, 40 }, Data.Bosses.Select(b => b.Solo.Par).ToArray()); Assert.AreEqual(155, New(null).par);
             Assert.AreEqual(6, New(null).dmgMul, "the run of three"); Assert.AreEqual(8.5, New(1).dmgMul, "a single fight");
         }
 

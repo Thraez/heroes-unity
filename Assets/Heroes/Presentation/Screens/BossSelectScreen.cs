@@ -77,7 +77,7 @@ namespace Heroes.Presentation
             float y = list.anchoredPosition.y;
             UiKit.Clear(list);
             bool elements = Store.GetBool("elements");
-            for (int i = 0; i < Data.Bosses.Length; i++) BossCard(i, System.Array.IndexOf(picked, i) >= 0, elements);
+            for (int i = 0; i < Data.Bosses.Length; i++) if (i < Data.MainBosses || app.BossOpen(i)) BossCard(i, System.Array.IndexOf(picked, i) >= 0, elements);
             Summary();
             LayoutRebuilder.ForceRebuildLayoutImmediate(list);
             list.anchoredPosition = new Vector2(0, y);
@@ -85,7 +85,7 @@ namespace Heroes.Presentation
 
         void Summary()
         {
-            int n = picked.Length; next.Interactable = n > 0; int all = Open.Length; every.SetActive(all > 1); every.SetLabel(n == all ? "Clear" : all == Data.Bosses.Length ? "All four" : "All " + all);
+            int n = picked.Length; next.Interactable = n > 0; int all = Open.Length; every.SetActive(all > 1); every.SetLabel(n == all ? "Clear" : all == Data.MainBosses ? "All four" : all == Data.Bosses.Length ? "All five" : "All " + all);
             chosenName.text = n == 0 ? "No boss picked" : n == 1 ? Data.Bosses[picked[0]].Name : BossSet.Names(picked);
             var best = n > 1 ? Store.BestForSet(picked) : null;
             chosenBest.text = n == 0 ? all == 0 ? "Win the first fight of the journey, " + app.Journey.Fights[0].name + ", to open its boss here." : "Tap a boss to pick it." : n == 1 ? "One boss" : n + " bosses in a row. " + (best == null ? JourneyLine(picked, false) + "." : "Best: " + best.Stars + (best.Stars == 1 ? " star" : " stars") + " in " + MenuText.Count(best.Moves) + " moves.");

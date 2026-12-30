@@ -153,8 +153,8 @@ namespace Heroes.Tests.EditMode
             foreach (var d in Data.Bosses)
             {
                 Assert.AreEqual((d.ChillThaw > 0 ? 1 : 0) + (d.VeilSwaps > 0 ? 1 : 0), MenuText.BoardLines(d, false).Count, d.Name);
-                Assert.AreEqual(1 + d.Pieces.Length, MenuText.BoardLines(d, true).Count, d.Name);
-                Assert.AreEqual("piece", MenuText.Attacks(d, true)[d.PieceAt]); CollectionAssert.AreEqual(d.Pat, MenuText.Attacks(d, false));
+                Assert.AreEqual((d.Pieces.Length > 0 ? 1 : 0) + d.Pieces.Length, MenuText.BoardLines(d, true).Count, d.Name);
+                if (d.Pieces.Length > 0) Assert.AreEqual("piece", MenuText.Attacks(d, true)[d.PieceAt]); CollectionAssert.AreEqual(d.Pat, MenuText.Attacks(d, false));
             }
             var c = Data.Bosses[0];
             Assert.AreEqual("It attacks every " + (c.Turns - 1) + " moves.", MenuText.AttackLines(c, false, 1, false)[0], "the sooner contract");

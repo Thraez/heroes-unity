@@ -226,7 +226,7 @@ namespace Heroes.Presentation
             }
             if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : cf.wayOrder ? "All four, in your order" : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(app.Journey.Chapter(app.ChapterPickAt)); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
-            if (!single) { vsLine.text = set.Length == Data.Bosses.Length ? "Every boss" : BossSet.Names(set); return; }
+            if (!single) { vsLine.text = set.Length >= Data.MainBosses ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);
             vsLine.text = Data.Cols[d.El].Name + " boss" + (!elements ? "" : ". " + MenuText.Weak(d) + " hits x1.5" + (resists.Length > 0 ? ", " + resists + " x0.75." : "."));
         }

@@ -18,7 +18,7 @@ namespace Heroes.Tests
         {
             CollectionAssert.AreEqual(new[] { 0, 1, 2 }, BossSet.Parse("run"));
             CollectionAssert.AreEqual(new[] { 0, 3 }, BossSet.Parse("3,0"));
-            foreach (var bad in new[] { null, "", "4", "-1", "0,0", "a", "0," }) Assert.IsNull(BossSet.Parse(bad), bad);
+            foreach (var bad in new[] { null, "", "5", "-1", "0,0", "a", "0," }) Assert.IsNull(BossSet.Parse(bad), bad);
             Assert.AreEqual("run", BossSet.Value(new[] { 2, 0, 1 }));
             Assert.AreEqual("0,1,2,3", BossSet.Value(new[] { 3, 2, 1, 0 }));
             Assert.AreEqual("2", BossSet.Value(new[] { 2 }));

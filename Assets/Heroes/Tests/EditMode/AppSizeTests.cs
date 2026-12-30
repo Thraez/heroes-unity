@@ -46,6 +46,7 @@ namespace Heroes.Tests.EditMode
             var c = Tuning<CinderSwarmTuning>.I; Boss("cinder-swarm", 1080, c.cutinHeight, c.cutinCropW, c.cutinHeadV);
             var h = Tuning<ColossusTuning>.I; Boss("hollow-colossus", 1080, h.cutinHeight, h.cutinWidthShare, 1 - h.cutinEyeRow / 1024f);
             var r = Tuning<RimeWardenTuning>.I; Boss("rime-warden", r.cutinWidth, r.cutinHeight, r.cutinCropW, r.cutinEyeV);
+            var f = Tuning<LastFolioTuning>.I; Boss("last-folio", f.cutinBand.x, f.cutinBand.y, f.cutinCrop.x, f.cutinEyeV);
             var v = Tuning<VeilTyrantTuning>.I; Boss("veil-tyrant", v.cutinWidth, v.cutinHeight, v.cutinCropW, 1 - v.cutinEyeRow / v.cutinImageRows);
         }
 

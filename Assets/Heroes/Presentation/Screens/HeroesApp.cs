@@ -207,8 +207,8 @@ namespace Heroes.Presentation
         public bool Owns(int c, int i) => chapterPick >= 0 ? Progress.Owned.Has(c, i) : OwnsFree(c, i);
         /// <summary>Whether the player has this hero, wherever they look: won in the journey, or everything is open.</summary>
         public bool HasHero(int c, int i) => OwnsFree(c, i);
-        /// <summary>Whether Free play offers this boss: beaten in the journey, or everything is open.</summary>
-        public bool BossOpen(int boss) => AllOpen || Progress.Beaten(boss);
+        /// <summary>Whether Free play offers this boss: beaten in the journey, or everything is open. The Last Folio is met nowhere else, so its switch alone decides.</summary>
+        public bool BossOpen(int boss) => boss >= Data.MainBosses ? Store.GetBool("names") : AllOpen || Progress.Beaten(boss);
 
         void SaveTeam() { if (chapterPick >= 0) { Progress.Team = PickTeam; return; } savingTeam = true; Store.Team = CurrentTeam(); savingTeam = false; }
 

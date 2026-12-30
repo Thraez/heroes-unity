@@ -218,7 +218,7 @@ namespace Heroes.Logic
         /// <summary>Lab 'curtain': this boss's mega hides hero pieces behind two curtains (the Veil Tyrant, the one boss that veils a
         /// colour). It takes the place of the boss counter, of damage to break the mega, and of every piece this boss places. Needs
         /// Hero pieces.</summary>
-        public static bool CurtainOn(Lab lab, BossDef d) => lab != null && d != null && lab.curtain && lab.heropieces && !lab.names && d.VeilSwaps > 0;
+        public static bool CurtainOn(Lab lab, BossDef d) => lab != null && d != null && lab.curtain && lab.heropieces && d.VeilSwaps > 0;
         /// <summary>The curtains are down: Void Verdict is charging and not stopped.</summary>
         public static bool CurtainsUp(Game g) { var b = g.boss; return b != null && b.Curtain != 0 && b.Kind == "mega" && !b.Broken; }
         /// <summary>Is this square behind a curtain?</summary>
@@ -266,21 +266,21 @@ namespace Heroes.Logic
             if (now != 0) return;
             b.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("curtain", true));
         }
-        /// <summary>Lab 'names': this boss's mega takes the names of heroes (docs/dusk-boss.md; the Veil Tyrant stands in for the paper bird).
+        /// <summary>This boss's mega takes the names of heroes: The Last Folio (docs/dusk-boss.md).
         /// It takes the place of the curtains, of the boss counter, of damage to break the mega, and of every piece this boss places.</summary>
-        public static bool NamesOn(Lab lab, BossDef d) => lab != null && d != null && lab.names && d.VeilSwaps > 0;
+        public static bool NamesOn(Lab lab, BossDef d) => d != null && d.Pages > 0;
         /// <summary>Pages lie on the board: the mega is charging and not stopped.</summary>
         public static bool PagesOut(Game g) { var b = g.boss; return b != null && b.Pages != null && b.Pages.Count > 0 && b.Kind == "mega" && !b.Broken; }
         /// <summary>The colour the page on this square wants, or -1 when no page lies there.</summary>
         public static int PageWants(Game g, int j) { if (!PagesOut(g)) return -1; int i = g.boss.Pages.IndexOf(j); return i < 0 ? -1 : g.team[g.boss.PageOf[i]].C; }
         /// <summary>Would swapping the gems on a and b bring a page the gem it wants? Such a swap is a move even without a match.</summary>
         public static bool GivesPage(Game g, int a, int b) => PagesOut(g) && (PageWants(g, a) == g.gems[b] || PageWants(g, b) == g.gems[a]);
-        // The mega starts to charge: a page for each of NamePages standing heroes, on a square whose own gem is another colour, with the nearest
+        // The mega starts to charge: a page for each of b.D.Pages standing heroes, on a square whose own gem is another colour, with the nearest
         // gem it wants at most NameSteps away. One step away means the board it lands on always has a swap that gives it back.
         public static void LayPages(Game g)
         {
             var b = g.boss; if (!NamesOn(g.lab, b.D)) return; var at = new List<int>(); var of = new List<int>(); var heroes = Living(g).Where(h => !h.Bench && !(g.ban != null && g.ban.C == h.C)).ToList();
-            while (at.Count < NamePages && heroes.Count > 0)
+            while (at.Count < b.D.Pages && heroes.Count > 0)
             {
                 int n = Pick(g, heroes.Count); var h = heroes[n]; heroes.RemoveAt(n); var l = new List<int>();
                 for (int j = 0; j < g.gems.Length; j++)
@@ -602,7 +602,7 @@ namespace Heroes.Logic
                 }
                 else if (b.Pages != null)
                 {
-                    // Lab 'names': every hero whose page is still open is struck and silenced, nobody else
+                    // The Last Folio: every hero whose page is still open is struck and silenced, nobody else
                     var slots = b.PageOf.Where(s => g.team[s].Hp > 0).ToList(); atk.Add("slots", slots);
                     foreach (int s in slots) { var x = g.team[s]; HurtHero(g, x, x.Max * NameHit, 0, true); if (g.over) return; if (x.Hp > 0) Hush(g, x, D.HushMoves); }
                     h = null;

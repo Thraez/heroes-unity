@@ -250,11 +250,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Journey, chapter 3** (29 Dec, `docs/journey.md`): ten steps, four of them forks where the player chooses which boss to face
   (`ChapterFight.sides`). Both ways share one set of stars; the way first won is saved and orders the last fight (`GameOptions.InOrder`). Each
   boss's own rule is a field (`ChapterBoss.rule`); all four stand in `ChapterData.Asks` (`roots`, `icewall`, `curtain`, `lure`).
-- **Lab switch "Give back the names", 30 Dec** (`names`, off; `docs/dusk-boss.md`): the paper bird's rule, tried on the Veil Tyrant. Three pages lie on the board, each wanting a gem of one hero's colour; swap it there, match or not, and the page
-  takes the gem with it. Rules in `Rules.cs` (`LayPages`, `GiveNames`), drawing in `BoardFx.Pages.cs`. Bots: 88% stopped going for it, 14% ignoring it. Open: the owner has not played it, and the pages have no painted art yet.
-
-## Open
-
+- **The Last Folio, a fifth boss, 30 Dec** (Free play only, with the setting `names`, off; `docs/dusk-boss.md`). `Data.Bosses[4]`; its view is `Boss/LastFolio.cs`. Its rule comes with `BossDef.Pages`, not with a switch: while Final Page charges, three pages lie
+  on the board, each wanting a gem of one hero's colour. Rules in `Rules.cs` (`LayPages`, `GiveNames`), pages in `BoardFx.Pages.cs`. The journey, today's fight and the run use `Data.MainBosses` (4). A new boss gets its files from `HeroesDataMenu.AddNewBosses`.
+  Open: the owner has not played it; two poses, the page art and five effect sheets come from `docs/chatgpt-jobs-6.md`.
 - **Owner's first playtest, 15 Dec, build 3 (read this before any balance work; later rounds changed the numbers)**. The game was far too easy. With one
   Rare hero of every element (Vessa, Mirel, Thorne, Sola, Wren) the owner beat the Hollow Colossus in 6 moves, the Veil
   Tyrant in 16, the Cinder Swarm in 23 and the Rime Warden in 25. Target for that team: about 35 to 50 moves a boss.

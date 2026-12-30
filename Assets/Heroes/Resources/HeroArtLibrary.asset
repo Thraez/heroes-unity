@@ -230,3 +230,12 @@ MonoBehaviour:
     splash: {fileID: 21300000, guid: 4aac1d57ec8b07b4f811ac67799bdf17, type: 3}
     bust: {fileID: 21300000, guid: 02183a0925218c74b944df9e4c747002, type: 3}
     broken: {fileID: 21300000, guid: 99560f8b675b44b4abc2b400a7d71d88, type: 3}
+  - slug: last-folio
+    bg: {fileID: 21300000, guid: d6ae1c886e4a0b74c954680b4e37f240, type: 3}
+    char: {fileID: 0}
+    fx: {fileID: 21300000, guid: 32ab945f8af99f140a2be97ea1b083e8, type: 3}
+    figure: {fileID: 21300000, guid: def196de202757a48b090f3a890caf35, type: 3}
+    cutin: {fileID: 21300000, guid: 776858899f077e144ab7708fcc95fc38, type: 3}
+    splash: {fileID: 21300000, guid: d3021afd9ac935548a1c41436cd3fb97, type: 3}
+    bust: {fileID: 21300000, guid: bfac4062a37451a49a11291c0a32f519, type: 3}
+    broken: {fileID: 21300000, guid: 3fcba89cff102f24998183cca15fd93f, type: 3}

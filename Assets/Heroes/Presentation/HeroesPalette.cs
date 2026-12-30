@@ -37,6 +37,7 @@ namespace Heroes.Presentation
             new BossCols { slug = "rime-warden", body = Hex("#1f3040"), accent = Hex("#5aa7d6"), second = Hex("#bfe6ff"), outline = Hex("#10264a"), rim = Hex("#5aa7d6") },
             new BossCols { slug = "veil-tyrant", body = Hex("#331d2a"), accent = Hex("#d9a93e"), second = Hex("#d0577f"), outline = Hex("#4a3410"), rim = Hex("#d9a93e") },
             new BossCols { slug = "cinder-swarm", body = Hex("#2a1a14"), accent = Hex("#e0703a"), second = Hex("#ffc46b"), outline = Hex("#5a1a14"), rim = Hex("#e0703a") },
+            new BossCols { slug = "last-folio", body = Hex("#20152e"), accent = Hex("#a77be8"), second = Hex("#f3e6c8"), outline = Hex("#1c1030"), rim = Hex("#8a5cd0") },
         };
 
         static HeroesPalette cached;
