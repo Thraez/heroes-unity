@@ -620,7 +620,8 @@ namespace Heroes.Presentation
             {
                 case "special": return TutorialTuning.Now(k.hintSpecial);
                 case "mega": return TutorialTuning.Now(k.hintMega);
-                case "marks": return "Mega soon! Clear the marked squares to stop it.";   // Lab 'counter', and the roots of the Colossus
+                case "marks": return "Mega soon! Clear the marked squares to stop it.";   // Lab 'counter'
+                case "roots": return "Mega soon! Clear every root to stop it.";   // Lab 'roots', the Colossus
                 case "lure": return "Mega soon! The swarm follows your swaps. Lead it into the water.";   // Lab 'lure'
                 case "icewall": return "Mega soon! Swap gems across the ice to break it.";   // Lab 'icewall'
                 case "curtain": return "Mega soon! Swap your heroes sideways, out of the dark.";   // Lab 'curtain'
@@ -645,7 +646,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>The hint for the mega that charges now, read from the fight and never from the player's switches: today's fight and the journey have their own. The Veil Tyrant with nobody to hide charges a plain one.</summary>
-        public static string MegaHint(Game g) => Rules.LureOn(g.lab, g.boss.D) ? "lure" : Rules.WallOn(g.lab, g.boss.D) ? "icewall" : g.boss.Curtain != 0 ? "curtain" : g.boss.Marks != null && g.boss.Marks.Count > 0 ? "marks" : "mega";
+        public static string MegaHint(Game g) => Rules.LureOn(g.lab, g.boss.D) ? "lure" : Rules.WallOn(g.lab, g.boss.D) ? "icewall" : g.boss.Curtain != 0 ? "curtain" : g.boss.Marks != null && g.boss.Marks.Count > 0 ? Rules.RootsOn(g.lab, g.boss.D) ? "roots" : "marks" : "mega";
 
         string hintId, megaHint;
         void Say(string line, string id = null) { hintLine = line; hintId = id; hintT = K.hintSeconds; }

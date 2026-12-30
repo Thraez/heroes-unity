@@ -62,7 +62,7 @@ namespace Heroes.Presentation
             UiParts.Text(body, "Stars: win, no hero down, " + t.bosses[day.Boss].stars + " moves or fewer.", k.smallFont, k.ink2);
             var foot = UiParts.RowBox(card.content, "Best", 14); UiParts.Place(foot, Vector2.zero, new Vector2(k.bossCardPad, 22)); foot.sizeDelta = new Vector2(t.bossWords + 120, k.miniStar + 4);
             if (best.Won) UiParts.Stars(foot, best.Stars);
-            UiParts.Text(foot, best.Tries > 0 ? DailyWords.Best(best) : "Not played yet.", k.bodyFont, best.Tries > 0 ? k.gold : k.ink2, best.Tries > 0, oneLine: true);
+            UiParts.Text(foot, DailyWords.Page(day, best), k.bodyFont, best.Tries > 0 ? k.gold : k.ink2, best.Tries > 0, oneLine: true);
         }
 
         void HeroCard(int c, int i)

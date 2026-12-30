@@ -37,6 +37,9 @@ namespace Heroes.Presentation
     {
         public const string Pref = "heroes.daily";
 
+        /// <summary>The day of the last fight that was not written down, until one is. Only for this run of the app: the page then does not call that day unplayed.</summary>
+        public static string Unsaved { get; private set; }
+
         /// <param name="k">What the day's fight is made with. Null: the tuning of the game.</param>
         public static DailyBest Of(DayInfo of, string keyPrefix = "", DailyTuning k = null)
         {
@@ -61,7 +64,7 @@ namespace Heroes.Presentation
         {
             save = save && !NewerKept(day.Ds, keyPrefix); var was = Of(day, keyPrefix); var b = new DailyBest { Tries = was.Tries, Stars = was.Stars, Moves = was.Moves, Left = was.Left };
             var o = new DailyOutcome { Day = day, Won = g.won, Saved = save, Moves = g.made, Left = g.won ? 0 : LeftOf(g), Before = was, Best = b };
-            if (!save) return o;
+            Unsaved = save ? null : day.Ds; if (!save) return o;
             b.Tries++;
             if (g.won) { b.Stars = Math.Max(b.Stars, Math.Max(1, g.stars)); b.Moves = was.Won ? Math.Min(was.Moves, g.made) : g.made; }
             else b.Left = was.Left == 0 ? o.Left : Math.Min(was.Left, o.Left);
@@ -85,6 +88,9 @@ namespace Heroes.Presentation
 
         /// <summary>The same with what to try next: "Won in 27 moves. Try for fewer."</summary>
         public static string Best(DailyBest b) => b.Won ? Reached(b) + " Try for fewer." : Reached(b);
+
+        /// <summary>The line on the page of the day.</summary>
+        public static string Page(DayInfo day, DailyBest b) => b.Tries > 0 ? Best(b) : DailyStore.Unsaved == day.Ds ? "Your last fight was not saved." : "Not played yet.";
 
         /// <summary>How a finished fight compares with the best of its day.</summary>
         public static string Compare(DailyOutcome o)
