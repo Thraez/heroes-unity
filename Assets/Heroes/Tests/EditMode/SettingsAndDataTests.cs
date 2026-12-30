@@ -11,10 +11,16 @@ namespace Heroes.Tests.EditMode
     {
         const string Prefix = "test.settings.";
 
-        [TestCase("Assets/Heroes/Art/Portraits/pyra-flint.png", 1024, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Art/Portraits/pyra-flint.png", 768, UnityEditor.TextureImporterFormat.ASTC_6x6)]
         [TestCase("Assets/Heroes/Art/Cutscenes/pyra-flint/pyra-flint-figure.png", 2048, UnityEditor.TextureImporterFormat.ASTC_6x6)]
         [TestCase("Assets/Heroes/Resources/UI/ui-panel.png", 2048, UnityEditor.TextureImporterFormat.ASTC_4x4)]
-        [TestCase("Assets/Heroes/Resources/VFX/fx-glow.png", 2048, UnityEditor.TextureImporterFormat.ASTC_4x4)]
+        [TestCase("Assets/Heroes/Resources/VFX/fx-glow.png", 2048, UnityEditor.TextureImporterFormat.ASTC_5x5)]
+        [TestCase("Assets/Heroes/Art/Bosses/cinder-swarm/cinder-swarm.png", 512, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Art/Bosses/cinder-swarm/cinder-swarm-bg.png", 2048, UnityEditor.TextureImporterFormat.ASTC_8x8)]
+        [TestCase("Assets/Heroes/Art/Cutscenes/wren-gloamweaver/wren-gloamweaver-bg.png", 2048, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Art/Cutscenes/pyra-flint/pyra-flint-cutin.png", 2048, UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("Assets/Heroes/Resources/UI/ui-map-1.png", 2048, UnityEditor.TextureImporterFormat.ASTC_8x8)]
+        [TestCase("Assets/Heroes/Resources/VFX/flip-tide-crown.png", 2048, UnityEditor.TextureImporterFormat.ASTC_4x4)]
         public void AndroidArtSettings(string path, int size, UnityEditor.TextureImporterFormat format)
         {
             var s = Heroes.Editor.ArtPostprocessor.Android(path);

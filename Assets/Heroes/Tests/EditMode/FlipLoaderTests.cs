@@ -60,7 +60,7 @@ namespace Heroes.Tests.EditMode
             foreach (var n in FxArt.Flips)
             {
                 var ti = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath("Assets/Heroes/Resources/VFX/" + n + ".png");
-                Assert.AreEqual(FxArt.PhoneBlock(n) == 5 ? UnityEditor.TextureImporterFormat.ASTC_5x5 : UnityEditor.TextureImporterFormat.ASTC_4x4, ti.GetPlatformTextureSettings("Android").format, n + ": run Heroes > Art > Repack effect sheets for Android");
+                Assert.AreEqual(FxArt.PhoneBlock(n) == 5 ? UnityEditor.TextureImporterFormat.ASTC_5x5 : UnityEditor.TextureImporterFormat.ASTC_4x4, ti.GetPlatformTextureSettings("Android").format, n + ": run Heroes > Art > Repack art for Android");
             }
         }
 

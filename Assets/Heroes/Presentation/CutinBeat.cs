@@ -72,6 +72,17 @@ namespace Heroes.Presentation
             return new Look { col = s.core, hot = s.glow, deep = s.shadow, eye = u.fallbackEye, eyes = new[] { u.fallbackEyeLeft, u.fallbackEyeRight } };
         }
 
+        /// <summary>
+        /// The part of a hero's plate the band can show, as shares of its height from the top, for a band this tall with the plate
+        /// zoomed this far: the rows above and below are never seen. Same sums as in <see cref="Build"/>. Everything for a hero without their own eyes.
+        /// </summary>
+        public static Vector2 SeenRows(string slug, float plateTallPerWide, float bandWidth, float bandHeight, float zoom)
+        {
+            float eye; if (Table.TryGetValue(slug, out var l)) eye = l.eye.y; else if (Eyes.TryGetValue(slug, out var two)) eye = (two[0].y + two[1].y) / 2; else return new Vector2(0, 1);
+            float dh = Mathf.Max(bandWidth * plateTallPerWide, bandHeight) * zoom, top = Mathf.Min(-bandHeight / 2, Mathf.Max(bandHeight / 2 - dh, -dh * eye));
+            float from = (-bandHeight / 2 - top) / dh; return new Vector2(from, from + bandHeight / dh);
+        }
+
         public static bool Has(CineShot s) => s.art != null && s.art.cutin != null;
 
         /// <summary>Story time the hero band starts to slide in: after most of the eyes close-up, or at once with no cutin plate.</summary>

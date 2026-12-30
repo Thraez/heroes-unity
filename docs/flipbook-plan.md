@@ -303,7 +303,7 @@ heal-rise), then what the team and the boss add.
 packed at ASTC 5x5, 0.64 bytes a pixel. Held side by side at three times their size, six showed blocks in a soft foot, a thin edge or
 a dark blend: `tide-surge`, `tide-crown`, `cast-water`, `water-burst`, `shadow-burst` and `bark-plate`. They keep 4x4. The list is
 `FxArt.PhoneBlock`; the importer, the count and the tests read it. After changing it, or for a sheet with old settings, run
-Heroes > Art > Repack effect sheets for Android. `SheetPackingTests` (by hand) writes the comparison to `_run/astc/`. The MB in the
+Heroes > Art > Repack art for Android. `SheetPackingTests` (by hand) writes the comparison to `_run/astc/`. The MB in the
 tables of the batches below are from the old packing, for the Rares' batch and earlier.
 
 Both count `flip-rise` (Revive meter or Wounded heroes, 0.5 MB) and the three fusion sheets (`fuselink`), which load only
