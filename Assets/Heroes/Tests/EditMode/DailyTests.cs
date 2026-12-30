@@ -96,6 +96,18 @@ namespace Heroes.Tests.EditMode
             Assert.AreEqual(0, DailyStore.Of(next.Ds, Pre).Tries); DailyStore.Record(next, Over(next, true, 35, 3), true, Pre); Assert.AreEqual(35, DailyStore.Of(next.Ds, Pre).Moves); Assert.AreEqual(0, DailyStore.Of(day.Ds, Pre).Tries);
         }
 
+        // Bug hunt 6: a phone set back a day wrote that day's fight over the best of the newer one.
+        [Test]
+        public void AClockTurnedBackLeavesTheNewerDayAlone()
+        {
+            var day = DailyFight.For(new DateTime(2026, 12, 31)); var before = DailyFight.For(new DateTime(2026, 12, 30));
+            DailyStore.Record(day, Over(day, true, 27, 3), true, Pre); var o = DailyStore.Record(before, Over(before, true, 20, 3), true, Pre);
+            Assert.AreEqual(27, DailyStore.Of(day.Ds, Pre).Moves); Assert.AreEqual(1, DailyStore.Of(day.Ds, Pre).Tries); Assert.AreEqual(0, DailyStore.Of(before.Ds, Pre).Tries);
+            Assert.IsFalse(o.Saved); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); Assert.AreEqual(Data.Bosses[before.Boss].Name, DailyWords.CopyLine(o), "it was won, so not \"not won yet\"");
+            // a text that is no date holds nothing back
+            PlayerPrefs.SetString(Pre + DailyStore.Pref, "{\"day\":\"zzz\",\"tries\":1}"); Assert.IsTrue(DailyStore.Record(before, Over(before, true, 20, 3), true, Pre).Saved); Assert.AreEqual(20, DailyStore.Of(before.Ds, Pre).Moves);
+        }
+
         [Test]
         public void ABrokenSaveIsAnEmptyDay()
         {

@@ -29,7 +29,8 @@ namespace Heroes.Presentation
 
     /// <summary>
     /// The best of the one day that was played last (PlayerPrefs, heroes.daily). Asked for any other day it knows nothing, so a
-    /// new day starts clean by itself. It keeps no history and counts no days: a day missed leaves no mark.
+    /// new day starts clean by itself. It keeps no history and counts no days: a day missed leaves no mark. A clock that was turned
+    /// back does not lose the newer day: a fight of an earlier one is not written down.
     /// </summary>
     public static class DailyStore
     {
@@ -38,16 +39,24 @@ namespace Heroes.Presentation
         /// <param name="ds">The day, as DayInfo.Ds.</param>
         public static DailyBest Of(string ds, string keyPrefix = "")
         {
-            var b = new DailyBest(); object saved = null; try { saved = MiniJson.Parse(PlayerPrefs.GetString(keyPrefix + Pref, "")); } catch (Exception) { }
-            if (!(saved is Dictionary<string, object> o) || !(o.TryGetValue("day", out var d) && d is string day && day == ds)) return b;
+            var b = new DailyBest();
+            if (!(Saved(keyPrefix) is Dictionary<string, object> o) || !(o.TryGetValue("day", out var d) && d is string day && day == ds)) return b;
             int Num(string k, int max) => o.TryGetValue(k, out var v) && v is double n && !double.IsNaN(n) ? (int)Math.Max(0, Math.Min(max, n)) : 0;
             b.Tries = Num("tries", 99999); b.Stars = Num("stars", 3); b.Moves = b.Won ? Num("moves", 9999) : 0; b.Left = Num("left", 100); return b;
         }
 
-        /// <summary>Writes down a finished fight under the day it was started on. save off (a test button was used): nothing is kept.</summary>
+        /// <summary>Whether a later day than this one is written down. A text that is no date is not.</summary>
+        static bool NewerKept(string ds, string keyPrefix)
+        {
+            return Saved(keyPrefix) is Dictionary<string, object> o && o.TryGetValue("day", out var d) && d is string kept && Date(kept, out var a) && Date(ds, out var b) && a > b;
+        }
+        static bool Date(string ds, out DateTime date) => DateTime.TryParseExact(ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+        static object Saved(string keyPrefix) { try { return MiniJson.Parse(PlayerPrefs.GetString(keyPrefix + Pref, "")); } catch (Exception) { return null; } }
+
+        /// <summary>Writes down a finished fight under the day it was started on. Nothing is kept with save off (a test button was used), or when a later day is written down already.</summary>
         public static DailyOutcome Record(DayInfo day, Game g, bool save = true, string keyPrefix = "")
         {
-            var was = Of(day.Ds, keyPrefix); var b = new DailyBest { Tries = was.Tries, Stars = was.Stars, Moves = was.Moves, Left = was.Left };
+            save = save && !NewerKept(day.Ds, keyPrefix); var was = Of(day.Ds, keyPrefix); var b = new DailyBest { Tries = was.Tries, Stars = was.Stars, Moves = was.Moves, Left = was.Left };
             var o = new DailyOutcome { Day = day, Won = g.won, Saved = save, Moves = g.made, Left = g.won ? 0 : LeftOf(g), Before = was, Best = b };
             if (!save) return o;
             b.Tries++;
@@ -88,7 +97,7 @@ namespace Heroes.Presentation
             return was.Tries == 0 ? "The board is the same on every try." : o.Left < was.Left ? "Your closest try so far." : "Your closest try left " + was.Left + "%.";
         }
 
-        /// <summary>The line of today in the copied text.</summary>
-        public static string CopyLine(DailyOutcome o) => Data.Bosses[o.Day.Boss].Name + (o.Best.Won ? ", best of the day " + Moves(o.Best.Moves) + " " + FightText.StarGlyphs(o.Best.Stars) : ", not won yet");
+        /// <summary>The line of today in the copied text. A fight that was not saved is in no best, so nothing is said of one.</summary>
+        public static string CopyLine(DailyOutcome o) => Data.Bosses[o.Day.Boss].Name + (!o.Saved ? "" : o.Best.Won ? ", best of the day " + Moves(o.Best.Moves) + " " + FightText.StarGlyphs(o.Best.Stars) : ", not won yet");
     }
 }
