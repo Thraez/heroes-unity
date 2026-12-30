@@ -412,6 +412,8 @@ namespace Heroes.Presentation
         /// <summary>The page of today's fight.</summary>
         public DailyScreen DailyPage => dailyPage;
         bool dailyFromFree;
+        /// <summary>Today's fight was opened from Free play, not from the journey page.</summary>
+        public bool DailyFromFree => dailyFromFree || !ChapterOn;
         /// <summary>Over the journey page or Free play; in place of the results or the pause menu.</summary>
         public void OpenDaily()
         {
@@ -421,6 +423,17 @@ namespace Heroes.Presentation
         }
         /// <summary>Back to where it was opened from: the page under it, the fight that is still on, or the page its fight was started from.</summary>
         public void CloseDaily() { dailyPage.Hide(); if (AnyMenuOpen) return; if (MidFight) BackToFight(); else if (dailyFromFree) OpenBossSelect(); else OpenHome(); }
+
+        /// <summary>
+        /// The way out of a running fight of the day, from the pause menu: to the page it was opened from. The try is over and nothing of
+        /// it is written down; the same board waits for the next one.
+        /// </summary>
+        public void LeaveDaily()
+        {
+            if (DailyOn == null || !MidFight) return;
+            fightStarted = false; daily = null; resultsPending = false; Discoveries.Stop(); PlayLog.End("left");
+            if (dailyFromFree) OpenBossSelect(); else OpenHome();
+        }
 
         DateTime dayShown;
         // Midnight, or a phone that comes back the next day: every page that speaks of today is drawn again. A fight that is on goes

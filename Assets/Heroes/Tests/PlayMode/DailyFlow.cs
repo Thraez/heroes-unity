@@ -62,6 +62,23 @@ namespace Heroes.Tests.PlayMode
             DailyFight.Clock = () => new DateTime(2027, 1, 1, 7, 0, 0); yield return FxCapture.Frames(4); Assert.AreEqual("2027-01-01", app.DailyPage.Day.Ds); StringAssert.Contains("Friday 1 January", Words(app.DailyPage)); app.Back(); yield return FxCapture.Frames(3); StringAssert.Contains(Data.Bosses[1].Name, On(app, "FreeDaily"));
         }
 
+        // Bug hunt 6: pause led only back into the same fight, so a player who began a daily was stuck in it until it ended.
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator PauseLeadsOutOfTheFightToThePageItCameFrom([Values(false, true)] bool free)
+        {
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); ChapterShots.Win(app, 6); if (free) app.OpenBossSelect(); else app.OpenChapter(); yield return FxCapture.Frames(4); string card = free ? "FreeDaily" : "ChapterDaily", way = free ? "Back to Free play" : "Back to the journey";
+            for (int i = 0; i < 2; i++)
+            {
+                yield return Go(app, card); StringAssert.EndsWith("Fight", On(app, "DailyFight"), "no try is on and none was written down"); yield return Go(app, "DailyFight"); Assert.IsTrue(app.MidFight); var g = app.Host.Game;
+                app.OpenPause(); yield return FxCapture.Frames(4); StringAssert.Contains(way, On(app, "LeaveDaily")); if (i == 0) yield return Three("daily-40-pause-" + (free ? "free" : "journey"));
+                app.Back(); yield return FxCapture.Frames(2); Assert.IsTrue(app.MidFight, "the Back button on pause resumes"); Assert.IsFalse(app.AnyMenuOpen); Assert.AreSame(g, app.Host.Game);
+                app.OpenPause(); yield return FxCapture.Frames(2); yield return Go(app, "LeaveDaily"); Assert.AreEqual(free, app.BossSelect.Visible); Assert.AreEqual(!free, app.ChapterPage.Visible); Assert.IsFalse(app.MidFight); Assert.IsNull(app.DailyOn);
+                yield return FxCapture.Frames(30); Assert.AreEqual(0, DailyStore.Of("2026-12-30").Tries); Assert.IsFalse(app.Frame.Find("Pause").gameObject.activeSelf);
+            }
+            // the journey's own fights keep their way out
+            app.OpenChapter(); app.PlayChapter(0); yield return FxCapture.Frames(4); app.OpenPause(); yield return FxCapture.Frames(4); Assert.IsFalse(ChapterFlow.Has(app, "LeaveDaily")); FxCapture.Shot("daily-41-pause-chapter");
+        }
+
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator EveryBossAndEveryHeroFits()
         {
