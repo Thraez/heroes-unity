@@ -143,9 +143,14 @@ Scope: what changed since commit `a7b83006`. List it with `git diff --stat a7b83
 5. **The smaller Android app.** Code that is only reached by name, by reflection or from Java and could be stripped away: `Assets/Heroes/link.xml` and the share button for play logs.
 Ten real findings with exact lines beat fifty guesses. Say how sure you are of each.
 
-# Job P: the torn pages on the board (after Job M)
+# Job P: two more bird poses, and the torn pages on the board
 
-The bird's big attack lays three torn pages on the board. Each lies behind one gem, and the player swaps the right gem onto it. Same rules and STYLE as Job M, and the same paper as the finished bird in `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/`. Save in
+**First, two more pictures of the bird.** Save them in `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/`. Both are 1024 x 1536 on a really transparent background, with no rim. Use `last-folio-figure.png` and `last-folio-strike.png` there as the reference: same head, same clasp, same paper, same colours. The body keeps the size it has in `last-folio-figure.png`.
+- `last-folio-rage.png`: it hits the whole team at once. It stands on both talons in the same place as in `last-folio-figure.png`, chest forward, and both wings are thrown open and low, as if it just swept them across the ground towards the viewer. Loose pages fly off the wing tips. The beak is open, the breast glows. Nothing touches the edges of the picture.
+- `last-folio-fallen.png`: beaten. It lies on the ground on its side, low and wide, in the lowest third of the picture: wings spread flat like wet paper, head on the floor, eyes dark, the breast torn open and without light. A few loose pages lie round it. Quiet and sad, no blood.
+Then `poses-sheet.png`: figure, charge, strike, rage, break and fallen side by side at the same scale.
+
+**Then the pages.** The bird's big attack lays three torn pages on the board. Each lies behind one gem, and the player swaps the right gem onto it. Same rules and STYLE as Job M, and the same paper as the finished bird in `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/`. Save in
 `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/pages/`. Everything on a really transparent background, with no rim. If your tool can't, use flat green 0 200 60 and say so.
 
 1. `page.png`, 512 x 512: one torn page seen straight from above, nearly square, filling 92 percent of the picture. Pale ivory, torn on all four sides, one corner curled up, faded ink strokes along the edges. The middle 60 percent is plain and a little darker, because a bright gem lies on it. No readable letters.
