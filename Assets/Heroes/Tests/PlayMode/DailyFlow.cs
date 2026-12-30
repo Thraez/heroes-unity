@@ -93,6 +93,21 @@ namespace Heroes.Tests.PlayMode
             int asked = 0; DailyFight.Clock = () => asked++ == 0 ? late : next; ChapterFlow.Press(app, "DailyFight"); Assert.IsTrue(app.MidFight); Assert.AreEqual(day.Ds, app.DailyOn.Ds); Assert.AreEqual(Data.Bosses[day.Boss].Name, app.Host.Game.boss.D.Name);
         }
 
+        // Bug hunt 6: a fusion in today's fight opened a card of the Discoveries book of Free play.
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator ItWritesNothingIntoDiscoveries()
+        {
+            string kept = PlayerPrefs.GetString(Discoveries.PrefsKey, ""); var was = Discoveries.Enabled;
+            try
+            {
+                PlayerPrefs.DeleteKey(Discoveries.PrefsKey); Discoveries.Reload(); Discoveries.Enabled = () => true; var fused = new GameEvent("fusion").Add("what", "Blast + blast");
+                HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); app.Store.SetBool(HeroesSettings.AllOpen, true); app.StartDaily(); yield return FxCapture.Frames(4); Assert.IsTrue(app.MidFight); Assert.IsFalse(Discoveries.Listening); Discoveries.See(fused); Assert.AreEqual(0, Discoveries.FoundCount);
+                app.RestartFight(); yield return FxCapture.Frames(4); Assert.IsNotNull(app.DailyOn); Assert.IsFalse(Discoveries.Listening, "nor after Restart");
+                app.OpenPause(); app.LeaveDaily(); app.StartFightNow(); yield return FxCapture.Frames(4); Assert.IsTrue(Discoveries.Listening, "Free play does"); Discoveries.See(fused); Assert.AreEqual(1, Discoveries.FoundCount);
+            }
+            finally { Discoveries.Stop(); Discoveries.Enabled = was; PlayerPrefs.SetString(Discoveries.PrefsKey, kept); Discoveries.Reload(); }
+        }
+
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator EveryBossAndEveryHeroFits()
         {

@@ -517,7 +517,7 @@ namespace Heroes.Presentation
             fightStarted = true; return true;
         }
 
-        /// <summary>Discoveries listens to real fights only: not the tutorial, not a launcher fight, and a test button ends it (FightHostAdapter.Cheat).</summary>
+        /// <summary>Discoveries listens to real fights only: not the tutorial, not a launcher fight, not today's fight (it keeps its own best and nothing else), and a test button ends it (FightHostAdapter.Cheat).</summary>
         void ListenTo(Game g, bool real) { ribbon.Clear(); if (real) Discoveries.Begin(g); else Discoveries.Stop(); }
 
         void Launch(DayInfo day)
@@ -527,7 +527,7 @@ namespace Heroes.Presentation
             if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
             if (day == null) SaveTeam();   // the day's team is given: the player's own stays as it is
-            if (Begin(o, day != null ? FightKind.Daily : FightKind.Free)) ListenTo(Host.Game, true);
+            if (Begin(o, day != null ? FightKind.Daily : FightKind.Free)) ListenTo(Host.Game, day == null);
         }
 
         /// <summary>The options of a fight: the live settings with the Lab's ability choices, or the fixed recipe of a day (DailyRecipe), which nothing the player has set can change.</summary>
