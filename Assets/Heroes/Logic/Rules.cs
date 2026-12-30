@@ -96,7 +96,7 @@ namespace Heroes.Logic
         static void SetBoss(Game g, int i)
         {
             var D = Bosses[g.single ? i : g.fights[i]]; int at = g.single ? 0 : i; var tw = g.tweaks != null && at < g.tweaks.Length ? g.tweaks[at] : null; if (tw != null && tw.Pat != null && tw.Pat.Length > 0) { D = D.Clone(); D.Pat = tw.Pat; }
-            double bse = tw != null && tw.Hp > 0 ? tw.Hp : g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = tw != null && tw.Dmg > 0 ? tw.Dmg : g.single ? D.Solo.Dmg : RunDmg; g.vuln = 0;
+            double bse = tw != null && tw.Hp > 0 ? tw.Hp : g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = tw != null && tw.Dmg > 0 ? tw.Dmg : (g.single ? D.Solo.Dmg : RunDmg) * (g.lab.wounded ? WoundPay : 1); g.vuln = 0;
             g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = MarksOn(g.lab, D) ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
             PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }

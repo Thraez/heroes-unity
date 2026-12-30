@@ -29,6 +29,7 @@ namespace Heroes.Presentation
         [Tooltip("When the board has no such swap.")] public string specialText = "Match four or more at once to make a special gem.";
         public string breakText = "Damage fills the daze meter. Full, the boss skips a hit and takes 50% more.";
         public string downText = "A hero falls at zero health. If all five fall, you lose.";
+        [Tooltip("The same step with Wounded heroes on.")] public string woundedText = "At zero health a hero is wounded and hits at half strength. If all five are, you lose.";
         [Tooltip("Shown on the hint line when the tutorial ends.")] public string doneText = "Well done. Bring the boss's health to zero to win!";
 
         [Header("Buttons")]

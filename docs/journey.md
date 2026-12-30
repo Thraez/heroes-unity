@@ -50,7 +50,7 @@ brings these in one at a time. The names and the bots' numbers are at the end.
 | 7 | Two bosses in a row, with elements that pull the team two ways | Colossus, Swarm |
 | 8 | A contract: the boss acts sooner. Marked hard | Warden |
 | 9 | Three bosses in a row | Warden, Tyrant, Swarm |
-| 10 | All four in a row. Marked hard | All four |
+| 10 | All four, each of the eight orders | 63 to 88% | 98 to 100% | | 55 to 66 / 38 to 43 | 0 to 10 / 50 to 65% |
 
 Bosses in one fight keep the order of the boss list. If a switch turns out to teach badly in one line, swap it with another and say so here.
 
@@ -157,33 +157,32 @@ choose which of two bosses to face. It serves the boss ("each boss asks its own 
 `dotnet _run/jb/jb.dll 200 22,25,26,30 commons,best` for the Swarm, `23,24,26,27,29,30` for the Tyrant. If a fork is no longer even, change that side's `dmg`.
 With `lure` the Swarm lights no embers and with `curtain` the Tyrant places no pieces, so no card text may promise those.
 
-What the bots measured with all four boss rules on, 29 December, 200 fights a row (60 for step 10). "Dearest" is the rarest hero in each colour on a first run.
+What the bots measured with Wounded heroes on and the harder hits, 30 December, 200 fights a row (40 for step 10). "Dearest" is the rarest hero in each colour on a first run.
 
 | Step | Boss | Commons | Dearest | Any | Moves, median, Commons / Dearest | Three stars, Commons / Dearest |
 |---|---|---|---|---|---|---|
-| 1 | Colossus | 92% | 95% | 91% | 29 / 27 | 79 / 68% |
-| 2 | Warden | 94% | 95% | 88% | 34 / 29 | 55 / 48% |
-| 2 | Swarm | 95% | 95% | 89% | 32 / 27 | 66 / 68% |
-| 3 | Tyrant | 70% | 83% | 75% | 34 / 26 | 43 / 41% |
-| 4 | Colossus | 91% | 99% | 92% | 30 / 25 | 68 / 82% |
-| 4 | Tyrant | 86% | 99% | 87% | 36 / 29 | 40 / 44% |
-| 5 | Warden, Swarm | 71% | 93% | 73% | 41 / 27 | 44 / 57% |
-| 6 | Swarm | 68% | 91% | 72% | 36 / 26 | 41 / 52% |
-| 6 | Tyrant | 67% | 79% | 71% | 40 / 29 | 32 / 33% |
-| 7 | Tyrant | 74% | 99% | 93% | 37 / 27 | 34 / 76% |
-| 8 | Colossus | 79% | 100% | 80% | 35 / 25 | 47 / 85% |
-| 8 | Warden | 71% | 99% | 80% | 34 / 24 | 47 / 79% |
-| 9, hard | Colossus, Tyrant | 56% | 97% | 71% | 48 / 33 | 23 / 54% |
-| 10 | All four, each of the eight orders | 52 to 80% | 98 to 100% | | 55 to 61 / 38 to 40 | 17 to 29 / 78 to 88% |
+| 1 | Colossus | 98% | 95% | 92% | 29 / 28 | 54 / 34% |
+| 2 | Warden | 91% | 95% | 91% | 33 / 29 | 54 / 34% |
+| 2 | Swarm | 93% | 91% | 87% | 32 / 29 | 62 / 48% |
+| 3 | Tyrant | 70% | 81% | 75% | 34 / 26 | 29 / 25% |
+| 4 | Colossus | 96% | 98% | 91% | 31 / 26 | 40 / 34% |
+| 4 | Tyrant | 97% | 99% | 96% | 38 / 28 | 22 / 28% |
+| 5 | Warden, Swarm | 70% | 92% | 80% | 41 / 27 | 38 / 51% |
+| 6 | Swarm | 67% | 88% | 73% | 36 / 25 | 39 / 51% |
+| 6 | Tyrant | 66% | 86% | 75% | 40 / 29 | 32 / 26% |
+| 7 | Tyrant | 92% | 100% | 95% | 38 / 26 | 23 / 66% |
+| 8 | Colossus | 75% | 100% | 73% | 34 / 26 | 39 / 74% |
+| 8 | Warden | 73% | 99% | 80% | 35 / 25 | 36 / 71% |
+| 9, hard | Colossus, Tyrant | 79% | 96% | 77% | 52 / 34 | 0 / 9% |
+| 10 | All four, each of the eight orders | 63 to 88% | 98 to 100% | | 55 to 66 / 38 to 43 | 0 to 10 / 50 to 65% |
 
-- The two ways of a fork are within 8 points of each other in wins for every kind of team, but for step 6, Dearest (12 points). In stars the largest gap is 38 points (step 4, Dearest: the
-  Colossus side gives three stars more often). When `lure` and `curtain` came in, the Swarm's hits at two forks were lowered: step 2 from 4.3 to 2, step 6 from
-  4.7 to 3.2. What Wildfire and Void Verdict take is a share of health, so `dmg` does not change it.
-- Step 6 had become harder than step 9, which carries the Hard mark, so the Tyrant's hits there went down too, from 4 to 3.2. Step 9 (56%) is the harder one again.
-- The strongest teams win most fights (79 to 100%), and those are 23 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
+- The two ways of a fork are within 8 points of each other in wins for every kind of team. What Wildfire and Void Verdict take is a share of health, so `dmg` does not change it.
+- **Wounded heroes helps most in the long fights.** With the old hits step 9 went from 56 to 94% for the Commons, so its hits went up most (10 to 16). It wins 79% now and is easier to win than step 6 (67%), though nobody
+  gets three stars there with the Commons. Hits past 16 end it suddenly: at 19 the Commons win 40%.
+- The strongest teams win most fights (81 to 100%), and those are 25 to 29 moves long, under the 35 that were asked for. Longer for them would mean about 50
   moves for the Commons.
-- The move star of step 10 is hard for the Commons: 54 moves, where their median win takes 55 to 61. Bring stronger heroes.
-- In step 10 the order matters a little for the Commons: the Warden first is 52 to 68%, the Swarm first 75 to 80%.
+- The move star of step 10 is hard for the Commons: 54 moves, where their median win takes 55 to 66. Bring stronger heroes.
+- In step 10 the order matters for the Commons: the Warden first is 63 to 78%, the Swarm first 80 to 88%.
 
 - All 20 heroes can be won before this, so no hero stands on this path. Its stars count toward the Legendaries still missing. The star steps stay.
 
@@ -214,7 +213,7 @@ between the two chapters without changing anything here.
 
 ## What the bots measured, and what changed from the plan
 
-28 December, the player bot run without Unity, 200 fights a row, all 20 heroes offered. "Commons" is the five starters. "Dearest" is the rarest hero the
+30 December, with Wounded heroes on and the harder hits, the player bot run without Unity, 200 fights a row, all 20 heroes offered. "Commons" is the five starters. "Dearest" is the rarest hero the
 player has in each colour on a first run (the bot's own 2.2 stars a fight), one number for each way the first choice of a Rare can go
 where that still matters. "Any" is a random hero they have in each colour. Run it again: `sh Tools/journeybots/build.sh _run/jb`, then
 `dotnet _run/jb/jb.dll 200 6,7 commons,best,any`.
@@ -222,39 +221,37 @@ where that still matters. "Any" is a random hero they have in each colour. Run i
 | Fight | Commons | Dearest | Any | Moves, median, Commons | Three stars, Commons |
 |---|---|---|---|---|---|
 | 1.1 to 1.4 | 100% | fixed team | | 16 to 23 | 48 to 62% |
-| 1.5 Faces in the Fire | 90% | fixed team | | 23 | 40% |
-| 1.6 Your Five | 93% | 99, 92, 100% | 93% | 17 | 44% |
-| 1.7 Brace | 96% | 97, 97, 99% | 96% | 19 | 42% |
-| 1.8 Deep Roots | 94% | 98, 97, 99% | 95% | 20 | 38% |
-| 1.9 The Long Winter | 91% | 95, 86, 97% | 91% | 20 | 41% |
-| 1.10 Stone and Snow (hard) | 76% | 77, 59, 78% | 74% | 21 | 4% |
-| 2.1 The Weak Spot | 87% | 91, 87, 89% | 82% | 22 | 23% |
-| 2.2 Seeing Stars | 94% | 89, 93% | 89% | 19 | 49% |
-| 2.3 First Frost | 85% | 95% | 89% | 20 | 50% |
-| 2.4 All Together | 84% | 89% | 86% | 18 | 55% |
-| 2.5 Hot Coals | 86% | 91% | 87% | 21 | 41% |
-| 2.6 Slow to Heal | 86% | 96% | 90% | 19 | 42% |
-| 2.7 Fire and Stone | 79% | 95% | 83% | 25 | 38% |
-| 2.8 No Time to Lose (hard) | 65% | 64% | 56% | 19 | 38% |
-| 2.9 Three in a Row | 82% | 84% | 89% | 29 | 29% |
-| 2.10 The Whole Court (hard) | 62% | 82% | 69% | 40 | 24% |
+| 1.5 Faces in the Fire | 92% | fixed team |  | 23 | 39% |
+| 1.6 Your Five | 94% | 98, 93, 99% | 96% | 17 | 40% |
+| 1.7 Brace | 96% | 97, 93, 100% | 96% | 19 | 36% |
+| 1.8 Deep Roots | 96% | 100, 98, 99% | 98% | 20 | 20% |
+| 1.9 The Long Winter | 92% | 91, 83, 95% | 91% | 20 | 39% |
+| 1.10 Stone and Snow (hard) | 87% | 93, 81, 95% | 86% | 21 | 3% |
+| 2.1 The Weak Spot | 98% | 96, 94, 99% | 96% | 21 | 13% |
+| 2.2 Seeing Stars | 93% | 84, 96% | 84% | 19 | 46% |
+| 2.3 First Frost | 83% | 97% | 90% | 20 | 43% |
+| 2.4 All Together | 91% | 86% | 88% | 18 | 51% |
+| 2.5 Hot Coals | 93% | 92% | 90% | 20 | 29% |
+| 2.6 Slow to Heal | 94% | 97% | 94% | 19 | 25% |
+| 2.7 Fire and Stone | 83% | 97% | 83% | 24 | 28% |
+| 2.8 No Time to Lose (hard) | 72% | 62% | 66% | 20 | 34% |
+| 2.9 Three in a Row | 86% | 76% | 87% | 30 | 25% |
+| 2.10 The Whole Court (hard) | 72% | 73% | 71% | 41 | 14% |
 
 The three numbers in a "Dearest" cell are for Vessa, Thorne and Wren as the first choice, in that order.
 
-29 December, `ChapterReport` in Unity, all 20 fights with 200 a row: the Commons rows are the same to the point, and no other row differs by more than
-the luck of 200 fights (the largest gap is "Any" in 1.6, 96% against 93%). It also played the hard fights on Easier: 86% in 1.10, 76% in 2.8 and 2.10.
+Harder hits, fight by fight (30 December). The plan was 20% everywhere, which brings the wins back to where they were. But then one hit fells a healthy hero in some fights, and the "no hero down" star goes: "Hot Coals" fell from 41
+to 8% three stars. So each fight has the hardest hits that keep that star in reach, 3 to 23% up in chapters 1 and 2. Not changed: 1.1 to 1.4, where nobody loses, 1.10 and 2.8.
 
 Where the targets are missed, and why:
-- Fights 1.6 to 1.8 go one or two points over 98% with Wren, and 1.6 one point with Vessa. Harder numbers would take the Commons or Thorne's
-  team under the target.
-- Fight 1.10 with Thorne first is 59%. In the bot's hands Sola does worse than Dawn when two bosses come in a row (58%
-  against 78% over 1200 random teams), and Thorne does not make up for it. A player can go back to the Commons, who win 76%.
-- Chapter 2 leaves its range by a few points for the strongest teams (2.3, 2.6 and 2.7 up to 96%) and by 1 point for the weakest in 2.7.
-  Fight 2.10 is 82% with the dearest team and not 75%. A harder number there takes the Commons under 60%.
-- A player with three stars on everything has all the Legendaries by 2.10 and wins it 99 times in 100. That is the reward for those stars.
+- **1.10 "Stone and Snow" is 87% and not 65 to 78%.** Its hits stayed at 12 on purpose: the owner lost it three times on 30 December. Hits at 14.4 would give 72%.
+- 2.1 (98%), 2.5 and 2.6 (93, 94%) are a little easier than planned, for the star's sake.
+- Fights 1.6 to 1.8 go one or two points over 98% with the strongest teams.
+- 2.9 with the dearest team is 76%.
+- Three stars with the Commons are under 30% in 1.8, 1.10, 2.1, 2.5, 2.6, 2.7, 2.9 and 2.10. Wounded heroes does not soften that star: a fall still counts.
+- A player with three stars on everything has all the Legendaries by 2.10. That is the reward for those stars.
 - Fights in a row are longer than 30 moves in total (about 10 to 13 a boss). 15 a boss would be 60 moves for four bosses.
-- Fight 2.1 gives the Commons three stars in 23% and fight 2.9 in 29%, a little under 30%.
-- In fight 1.5 the bot loses 7 or 8 of 100 fights by moving one face to and fro for good. No person does that.
+- In fight 1.5 the bot loses about 5 of 100 fights by moving one face to and fro for good. No person does that.
 
 Star steps: a first run by the bot ends with about 45 stars (23 in chapter 1, 22 in chapter 2). The first plan (20, 28, 36, 44, 52) would have given
 four Legendaries by then. At 28, 41, 47, 52 and 56 it is two, Brann early in chapter 2 and Garro near its end. The other three need better stars.

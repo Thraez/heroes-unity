@@ -529,6 +529,7 @@ another team, and it is the first place to try a hero you have not won.
 - **What is kept:** the best of one day (`heroes.daily`), nothing older. A fight of an earlier day than the saved one (a clock turned back) is not saved, and an
   update that changes the day's boss, team, health or damage starts that day clean. No streak, no reward, no countdown, nothing lost for a day missed.
 - **Phones with different versions** get different fights once a new hero is offered or `DailyTuning` changes.
+- **Since 30 December** it has Wounded heroes with 20% harder hits: 91% won in 27 moves, three stars in 50% of the wins. Before that:
 - **Bots,** 60 dates from 30 December, 40 boards each: 89% won in 26 moves, 31 of 60 days between 65 and 95%, 26 above it and 3 below
   (47 to 63%): the given team sways a day more than the boss does. The health and hits of the bosses for this fight alone are in `DailyTuning.bosses`;
   `dmg` is the one to turn next. `dotnet jb.dll 40 daily 2026-12-30 60` in `Tools/journeybots` runs it again.

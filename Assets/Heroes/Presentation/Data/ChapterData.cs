@@ -133,13 +133,14 @@ namespace Heroes.Presentation
         }
 
         /// <summary>
-        /// The ten fights. Each entry adds one thing to the one before; nothing is ever taken away again. The health and damage
+        /// The ten fights. Each entry adds one thing to the one before; nothing is ever taken away again. Wounded heroes is
+        /// on from the first fight, so a hero at 0 health always behaves the same (the owner, 30 Dec). The health and damage
         /// were set with the bots (Tests/EditMode/ChapterTests.cs, the report), about 3.5 seconds a move for a person.
         /// </summary>
         public static List<ChapterFight> CodeFights()
         {
             const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
-            var on = new List<string> { "combo" }; var held = new List<string> { "noblasts", "noprisms", "nocasts", "nomega", "nochill" };
+            var on = new List<string> { "combo", "wounded", "quickchain" }; var held = new List<string> { "noblasts", "noprisms", "nocasts", "nomega", "nochill" };
             var l = new List<ChapterFight>();
             ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
             {
@@ -156,15 +157,15 @@ namespace Heroes.Presentation
             on.Add("fusion"); on.Add("fuselink");
             Add("fusion", "Better Together", 22, "Swap two special gems together to fuse them.", "fuse", "Two special gems side by side: swap them to fuse.", B(Colossus, 3300, 1.3));
             on.Add("heropieces"); on.Add("hpstart");
-            Add("pieces", "Faces in the Fire", 20, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4300, 1.6));
+            Add("pieces", "Faces in the Fire", 20, "Your heroes join the board. Match a face to use its power.", "piece", "A hero's face counts as a gem of their colour.", B(Swarm, 4300, 1.9));
             held.Remove("nocasts"); on.Add("chaintaper");
-            Add("casts", "Your Five", 16, "Pick your team. Matches charge each hero's big attack.", "cast", "A full bar makes its hero attack. Matches fill it.", B(Tyrant, 6400, 3.5)).freeTeam = true;
+            Add("casts", "Your Five", 16, "Pick your team. Matches charge each hero's big attack.", "cast", "A full bar makes its hero attack. Matches fill it.", B(Tyrant, 6400, 4)).freeTeam = true;
             held.Remove("nomega"); on.Add("counter");
-            Add("counter", "Brace", 18, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 4.8)).freeTeam = true;
+            Add("counter", "Brace", 18, "The boss charges one huge attack. The board shows how to stop it.", "marks", "Break the gem on every marked square to stop it.", B(Swarm, 7800, 5.9)).freeTeam = true;
             on.Add("roots");
-            Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 5.7)).freeTeam = true;
+            Add("roots", "Deep Roots", 20, "The Colossus grows roots. Clear them all to stop its huge attack.", "marks", "Break the gem on every root to stop the Crush.", B(Colossus, 7600, 6)).freeTeam = true;
             on.Add("icewall");
-            Add("icewall", "The Long Winter", 19, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 5.7)).freeTeam = true;
+            Add("icewall", "The Long Winter", 19, "The Warden raises a wall of ice. Swap gems across it to break it.", "wall", "Swap two gems across the ice to crack it.", B(Warden, 7600, 6.8)).freeTeam = true;
             var last = Add("last", "Stone and Snow", 22, "Nothing new. Two bosses in a row, and all you have learned.", "", "", B(Colossus, 3200, 12), B(Warden, 3400, 12));
             last.freeTeam = true; last.hard = true;
             // who joins: one of three Rares, then the two whose colours are still missing one (docs/journey.md)
@@ -185,7 +186,7 @@ namespace Heroes.Presentation
         public static List<ChapterFight> SecondFights()
         {
             const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
-            var on = new List<string> { "combo", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "roots", "icewall" }; var held = new List<string> { "nochill" };
+            var on = new List<string> { "combo", "wounded", "quickchain", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "roots", "icewall" }; var held = new List<string> { "nochill" };
             var l = new List<ChapterFight>();
             ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
             {
@@ -195,20 +196,20 @@ namespace Heroes.Presentation
             ChapterBoss B(int boss, double hp, double dmg) => new ChapterBoss { boss = boss, hp = hp, dmg = dmg, pattern = new[] { "strike", "sweep", "strike", "sweep" } };
 
             on.Add("elements");
-            Add("elements", "The Weak Spot", 20, "Every boss is weak to one colour. That colour hits it 50% harder.", "weak", "This boss is weak to Ember. Ember hits it 50% harder.", B(Colossus, 8000, 5.8));
+            Add("elements", "The Weak Spot", 20, "Every boss is weak to one colour. That colour hits it 50% harder.", "weak", "This boss is weak to Ember. Ember hits it 50% harder.", B(Colossus, 8000, 6));
             on.Add("break");
-            Add("daze", "Seeing Stars", 19, "Fill the daze meter and the boss stops to reel, open to harder hits.", "daze", "Weak colour and abilities fill this. Full, it is dazed.", B(Swarm, 9000, 6));
+            Add("daze", "Seeing Stars", 19, "Fill the daze meter and the boss stops to reel, open to harder hits.", "daze", "Weak colour and abilities fill this. Full, it is dazed.", B(Swarm, 9000, 6.6));
             held.Remove("nochill");
-            Add("chill", "First Frost", 21, "The Warden's chill freezes gems between its attacks.", "iced", "An iced gem cannot be swapped. It thaws in two moves.", B(Warden, 8000, 6.8));
+            Add("chill", "First Frost", 21, "The Warden's chill freezes gems between its attacks.", "iced", "An iced gem cannot be swapped. It thaws in two moves.", B(Warden, 8000, 7.8));
             on.Add("teamup");
-            Add("teamup", "All Together", 19, "Heroes who attack on the same move hit harder together.", "bars", "Fill two bars on one move: both heroes hit harder.", B(Tyrant, 9500, 6.2));
+            Add("teamup", "All Together", 19, "Heroes who attack on the same move hit harder together.", "bars", "Fill two bars on one move: both heroes hit harder.", B(Tyrant, 9500, 6.4));
             on.Add("pieces");
-            Add("bosspieces", "Hot Coals", 21, "Bosses put their own pieces on the board. Match beside them.", "bosspiece", "The boss left this here. Match beside it to clear it.", B(Swarm, 9500, 8));
-            Add("halfheal", "Slow to Heal", 20, "Heals do half here. Stop the big hits instead of healing them.", "hurt", "Heals only do half here, so stop the big hits.", B(Tyrant, 9500, 6.6)).contract = "halfheal";
-            Add("twocolours", "Fire and Stone", 23, "Two bosses in a row. What hurts one may do little to the other.", "", "", B(Colossus, 6000, 11), B(Swarm, 6000, 11));
+            Add("bosspieces", "Hot Coals", 21, "Bosses put their own pieces on the board. Match beside them.", "bosspiece", "The boss left this here. Match beside it to clear it.", B(Swarm, 9500, 8.5));
+            Add("halfheal", "Slow to Heal", 20, "Heals do half here. Stop the big hits instead of healing them.", "hurt", "Heals only do half here, so stop the big hits.", B(Tyrant, 9500, 6.9)).contract = "halfheal";
+            Add("twocolours", "Fire and Stone", 23, "Two bosses in a row. What hurts one may do little to the other.", "", "", B(Colossus, 6000, 13), B(Swarm, 6000, 13));
             var hurry = Add("sooner", "No Time to Lose", 18, "The Warden acts one move sooner, every time.", "next", "The boss acts one move sooner here. Plan for it.", B(Warden, 9500, 5.8)); hurry.contract = "sooner"; hurry.hard = true;
-            Add("three", "Three in a Row", 28, "Nothing new. Three bosses, one after another.", "", "", B(Warden, 4500, 10), B(Tyrant, 4500, 10), B(Swarm, 4500, 10));
-            Add("four", "The Whole Court", 36, "All four bosses, one after another. Bring your best five.", "", "", B(Colossus, 5000, 12.5), B(Warden, 5000, 12.5), B(Tyrant, 5000, 12.5), B(Swarm, 5000, 12.5)).hard = true;
+            Add("three", "Three in a Row", 28, "Nothing new. Three bosses, one after another.", "", "", B(Warden, 4500, 11), B(Tyrant, 4500, 11), B(Swarm, 4500, 11));
+            Add("four", "The Whole Court", 36, "All four bosses, one after another. Bring your best five.", "", "", B(Colossus, 5000, 14), B(Warden, 5000, 14), B(Tyrant, 5000, 14), B(Swarm, 5000, 14)).hard = true;
             // the Rares still missing first, then the Epics (docs/journey.md)
             void Joins(string id, params string[] who) => l.Find(f => f.id == id).joins = who;
             Joins("elements", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("daze", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver");
@@ -237,7 +238,7 @@ namespace Heroes.Presentation
         public static List<ChapterFight> ThirdFights()
         {
             const int Colossus = 0, Warden = 1, Tyrant = 2, Swarm = 3;
-            var on = new[] { "combo", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "elements", "break", "teamup", "pieces" };
+            var on = new[] { "combo", "wounded", "quickchain", "fusion", "fuselink", "heropieces", "hpstart", "chaintaper", "counter", "elements", "break", "teamup", "pieces" };
             var l = new List<ChapterFight>();
             ChapterFight Add(string id, string name, int stars, string news, string point, string teach, params ChapterBoss[] bosses)
             {
@@ -248,16 +249,16 @@ namespace Heroes.Presentation
             ForkSide S(string id, string twist, string contract, ChapterBoss b) => new ForkSide { id = id, twist = twist, contract = contract, boss = b, ask = Asks[b.boss].ask };
             void Fork(string id, string name, int stars, ForkSide a, ForkSide b) => Add(id, name, stars, "The path forks. Face one of the two.", "", "").sides = new List<ForkSide> { a, b };
 
-            Add("slam", "Full Strength", 34, "From here on the bosses use every attack they have.", "iced", "Its slam froze a column. It thaws in two moves.", B(Colossus, 17000, 6, "strike", "slash", "sweep"));
-            Fork("fork1", "Ice or Fire", 34, S("fork1ice", "Freezes many gems", "", B(Warden, 15500, 8, "strike", "frost", "slash", "frost")), S("fork1fire", "Hits the whole team", "", B(Swarm, 17000, 2, "sweep", "strike", "sweep", "sweep")));
-            Add("quiet", "The Quiet", 34, "The Tyrant silences a hero and empties their bar.", "silenced", "A silenced hero's bar cannot fill for a while.", B(Tyrant, 17500, 5, "strike", "silence", "sweep", "strike"));
-            Fork("fork2", "Stone or Shadow", 34, S("fork2stone", "Freezes columns", "", B(Colossus, 17500, 6.2, "strike", "slash", "sweep", "slash")), S("fork2shadow", "Drains every bar", "", B(Tyrant, 18000, 8.2, "strike", "drain", "silence", "drain")));
-            Add("frostflame", "Frost and Flame", 44, "Two bosses in a row, and each brings its own trouble.", "", "", B(Warden, 10500, 7.5, "strike", "frost", "slash", "sweep"), B(Swarm, 10500, 7.5, "strike", "sweep", "strike", "sweep"));
-            Fork("fork3", "Flame or Dark", 34, S("fork3embers", "Heals do half", "halfheal", B(Swarm, 20000, 3.2, "strike", "sweep", "strike", "sweep")), S("fork3eyes", "Acts a move sooner", "sooner", B(Tyrant, 19000, 3.2, "strike", "silence", "drain", "strike")));
-            Add("veil", "Behind the Veil", 34, "The Tyrant's veil stops one colour from falling.", "veil", "Soon one colour stops falling. Save gems of it now.", B(Tyrant, 21000, 8, "strike", "veil", "drain", "strike", "silence"));
-            Fork("fork4", "Root or Frost", 34, S("fork4root", "Hits the whole team", "", B(Colossus, 20000, 6, "strike", "sweep", "slash", "sweep")), S("fork4frost", "Freezes whole columns", "", B(Warden, 17500, 7.2, "strike", "slash", "sweep", "slash")));
-            Add("stonesilence", "Stone and Silence", 44, "The Colossus, then the Tyrant, and both hit hard.", "", "", B(Colossus, 12500, 10, "strike", "slash", "sweep"), B(Tyrant, 12500, 10, "strike", "silence", "drain", "strike", "veil")).hard = true;
-            Add("ownway", "The Way You Came", 54, "All four bosses, in the order you chose them at the forks.", "", "", B(Colossus, 7500, 10.5, "strike", "slash", "sweep"), B(Warden, 7500, 10.5, "strike", "frost", "slash", "sweep"), B(Tyrant, 7500, 10.5, "strike", "silence", "drain", "strike", "veil"), B(Swarm, 7500, 10.5, "strike", "sweep", "strike", "sweep")).wayOrder = true;
+            Add("slam", "Full Strength", 34, "From here on the bosses use every attack they have.", "iced", "Its slam froze a column. It thaws in two moves.", B(Colossus, 17000, 7, "strike", "slash", "sweep"));
+            Fork("fork1", "Ice or Fire", 34, S("fork1ice", "Freezes many gems", "", B(Warden, 15500, 9.6, "strike", "frost", "slash", "frost")), S("fork1fire", "Hits the whole team", "", B(Swarm, 17000, 2.6, "sweep", "strike", "sweep", "sweep")));
+            Add("quiet", "The Quiet", 34, "The Tyrant silences a hero and empties their bar.", "silenced", "A silenced hero's bar cannot fill for a while.", B(Tyrant, 17500, 6, "strike", "silence", "sweep", "strike"));
+            Fork("fork2", "Stone or Shadow", 34, S("fork2stone", "Freezes columns", "", B(Colossus, 17500, 7.4, "strike", "slash", "sweep", "slash")), S("fork2shadow", "Drains every bar", "", B(Tyrant, 18000, 9.8, "strike", "drain", "silence", "drain")));
+            Add("frostflame", "Frost and Flame", 44, "Two bosses in a row, and each brings its own trouble.", "", "", B(Warden, 10500, 8.2, "strike", "frost", "slash", "sweep"), B(Swarm, 10500, 8.2, "strike", "sweep", "strike", "sweep"));
+            Fork("fork3", "Flame or Dark", 34, S("fork3embers", "Heals do half", "halfheal", B(Swarm, 20000, 3.5, "strike", "sweep", "strike", "sweep")), S("fork3eyes", "Acts a move sooner", "sooner", B(Tyrant, 19000, 3.5, "strike", "silence", "drain", "strike")));
+            Add("veil", "Behind the Veil", 34, "The Tyrant's veil stops one colour from falling.", "veil", "Soon one colour stops falling. Save gems of it now.", B(Tyrant, 21000, 9, "strike", "veil", "drain", "strike", "silence"));
+            Fork("fork4", "Root or Frost", 34, S("fork4root", "Hits the whole team", "", B(Colossus, 20000, 7, "strike", "sweep", "slash", "sweep")), S("fork4frost", "Freezes whole columns", "", B(Warden, 17500, 8.2, "strike", "slash", "sweep", "slash")));
+            Add("stonesilence", "Stone and Silence", 44, "The Colossus, then the Tyrant, and both hit hard.", "", "", B(Colossus, 12500, 16, "strike", "slash", "sweep"), B(Tyrant, 12500, 16, "strike", "silence", "drain", "strike", "veil")).hard = true;
+            Add("ownway", "The Way You Came", 54, "All four bosses, in the order you chose them at the forks.", "", "", B(Colossus, 7500, 13.5, "strike", "slash", "sweep"), B(Warden, 7500, 13.5, "strike", "frost", "slash", "sweep"), B(Tyrant, 7500, 13.5, "strike", "silence", "drain", "strike", "veil"), B(Swarm, 7500, 13.5, "strike", "sweep", "strike", "sweep")).wayOrder = true;
             return l;
         }
     }

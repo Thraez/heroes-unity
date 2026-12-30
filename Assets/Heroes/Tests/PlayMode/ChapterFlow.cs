@@ -162,6 +162,31 @@ namespace Heroes.Tests.PlayMode
             CollectionAssert.AreEqual(was, app.CurrentTeam().Select(t => t.Pick).ToArray());
         }
 
+        /// <summary>Wounded heroes in the journey: a hero the boss fells stays, and the hint says once how to help, also long after the first fights.</summary>
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator AFallenHeroIsWoundedAndTheHintSaysSoOnce()
+        {
+            var was = TutorialGate.Snapshot();
+            try
+            {
+                HeroesApp app = null; yield return Open(a => app = a); ChapterShots.Win(app, 8); ChapterShots.Settle(app);
+                foreach (var round in new[] { 0, 1 })
+                {
+                    TutorialGate.ForceInTests = TutorialGate.Done = true; TutorialGate.HintFights = 99; app.StartChapterFight(8, false); yield return FxCapture.Frames(5); var g = app.Host.Game; Assert.IsTrue(g.lab.wounded); var coach = UnityEngine.Object.FindFirstObjectByType<TutorialCoach>();
+                    Time.captureFramerate = 30; var hg = FxCapture.Game; var rnd = new System.Random(5); bool said = false; int at = -1;
+                    for (int f = 0; f < 9000 && !g.over && (at < 0 || f < at + 450) && !(said && round == 0); f++)
+                    {
+                        yield return null; if (at < 0 && g.fell) at = f; if (coach.HintShowing == TutorialCoach.HintText("wounded")) { if (!said) { yield return FxCapture.Frames(20); FxCapture.Shot("chapter-wounded"); } said = true; }
+                        if (at >= 0 || hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
+                        foreach (var h in g.team) { h.Hp = h.Slot == 0 ? 1 : h.Max; h.Shield = 0; } g.boss.Hp = g.boss.Max; Soak.Move(hg, g, rnd);
+                    }
+                    Assert.IsTrue(g.fell, "setup: a hero fell"); Assert.IsFalse(g.over); Assert.AreEqual(round == 0, said, "round " + round);
+                    app.OpenBossSelect(); yield return FxCapture.Frames(5);
+                }
+            }
+            finally { TutorialGate.ForceInTests = false; TutorialGate.Restore(was); }
+        }
+
         /// <summary>A fight that was paused while the journey was reset can be won, but gives nothing to the new journey.</summary>
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator AFightFromBeforeAResetWritesNothing()

@@ -128,6 +128,16 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(g.over); Assert.IsFalse(g.won);
         }
 
+        // The owner, 30 Dec: "Yes, add it" (with harder hits). Only a fight with no hits of its own is touched: the journey and today's fight have theirs.
+        [Test]
+        public void BossesHitHarderWithItUnlessTheFightSetsItsOwnHits()
+        {
+            double Mul(string lab, int[] run, params BossTweak[] tw) => Rules.NewGame(new GameOptions { Seed = 11, Boss = run == null ? 0 : (int?)null, Bosses = run, Lab = Lab.Parse(lab), Team = TeamPick.Picks(1, 1, 1, 1, 1), Contracts = new string[0], Mode = "moves", Tweaks = tw.Length > 0 ? tw : null }).dmgMul;
+            Assert.AreEqual(1.2, Data.WoundPay, 1e-9);
+            foreach (var run in new[] { null, new[] { 0, 1 } }) Assert.AreEqual(Mul("", run) * Data.WoundPay, Mul("wounded", run), 1e-9);
+            var own = new BossTweak { Hp = 5000, Dmg = 7 }; Assert.AreEqual(7, Mul("wounded", null, own), 1e-9); Assert.AreEqual(7, Mul("", null, own), 1e-9);
+        }
+
         // The owner, 18 Dec: once the boss is angry the Revive meter and revive abilities still bring heroes back, and the
         // switch text says so (it said nobody gets back up).
         [Test]

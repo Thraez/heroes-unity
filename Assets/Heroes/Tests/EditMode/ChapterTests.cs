@@ -42,7 +42,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void SwitchesAreOnlyEverAddedInThePlannedOrder()
         {
-            var c = Asset; string[] on = { "combo" }, held = { "noblasts", "noprisms", "nocasts", "nomega", "nochill" };
+            var c = Asset; string[] on = { "combo", "wounded", "quickchain" }, held = { "noblasts", "noprisms", "nocasts", "nomega", "nochill" };
             // what each fight switches on, and what it stops holding back
             var plan = new (string id, string on, string open)[] { ("matches", "", ""), ("blasts", "", "noblasts"), ("prisms", "", "noprisms"), ("fusion", "fusion,fuselink", ""), ("pieces", "heropieces,hpstart", ""),
                 ("casts", "chaintaper", "nocasts"), ("counter", "counter", "nomega"), ("roots", "roots", ""), ("icewall", "icewall", ""), ("last", "", "") };

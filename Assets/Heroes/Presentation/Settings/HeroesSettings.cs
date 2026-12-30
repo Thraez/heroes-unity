@@ -50,8 +50,9 @@ namespace Heroes.Presentation
         public const string Landing = "landing", BossBreak = "bossbreak", Ladder = "ladder", Leftovers = "leftovers";
         public const string PiecesFromStart = "hpstart", Combo = "combo", ChainTaper = "chaintaper";
         /// <summary>Lab switches that start on without being favourites. Long chains charge less since 18 Dec (the owner: "yes we
-        /// can try both"), after a 17-link chain took two thirds of a boss in one move.</summary>
-        public static readonly string[] LabOn = { PiecesFromStart, Combo, ChainTaper };
+        /// can try both"), after a 17-link chain took two thirds of a boss in one move. The others since 30 Dec (the owner: "make those
+        /// recommendations on by default"): Wounded heroes, the four boss rules with Boss counter, and two for the feel of chains.</summary>
+        public static readonly string[] LabOn = { PiecesFromStart, Combo, ChainTaper, "wounded", "counter", "roots", "icewall", "lure", "curtain", FuseLink, "quickchain" };
         public const string ReadableChains = "readablechains";
         /// <summary>Round 1 (docs/iteration-plan.md): special gems that touch reach for each other and a fusion is an event; the Discoveries page.</summary>
         public const string FuseLink = "fuselink", Discoveries = "discoveries";

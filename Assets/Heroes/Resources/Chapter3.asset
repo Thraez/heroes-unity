@@ -23,7 +23,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 17000
-      dmg: 6
+      dmg: 7
       pattern:
       - strike
       - slash
@@ -33,6 +33,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -64,6 +66,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -88,7 +92,7 @@ MonoBehaviour:
       boss:
         boss: 1
         hp: 15500
-        dmg: 8
+        dmg: 9.6
         pattern:
         - strike
         - frost
@@ -102,7 +106,7 @@ MonoBehaviour:
       boss:
         boss: 3
         hp: 17000
-        dmg: 2
+        dmg: 2.6
         pattern:
         - sweep
         - strike
@@ -121,7 +125,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 17500
-      dmg: 5
+      dmg: 6
       pattern:
       - strike
       - silence
@@ -132,6 +136,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -163,6 +169,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -187,7 +195,7 @@ MonoBehaviour:
       boss:
         boss: 0
         hp: 17500
-        dmg: 6.2
+        dmg: 7.4
         pattern:
         - strike
         - slash
@@ -201,7 +209,7 @@ MonoBehaviour:
       boss:
         boss: 2
         hp: 18000
-        dmg: 8.2
+        dmg: 9.8
         pattern:
         - strike
         - drain
@@ -220,7 +228,7 @@ MonoBehaviour:
     bosses:
     - boss: 1
       hp: 10500
-      dmg: 7.5
+      dmg: 8.2
       pattern:
       - strike
       - frost
@@ -229,7 +237,7 @@ MonoBehaviour:
       rule: icewall
     - boss: 3
       hp: 10500
-      dmg: 7.5
+      dmg: 8.2
       pattern:
       - strike
       - sweep
@@ -240,6 +248,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -271,6 +281,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -295,7 +307,7 @@ MonoBehaviour:
       boss:
         boss: 3
         hp: 20000
-        dmg: 3.2
+        dmg: 3.5
         pattern:
         - strike
         - sweep
@@ -309,7 +321,7 @@ MonoBehaviour:
       boss:
         boss: 2
         hp: 19000
-        dmg: 3.2
+        dmg: 3.5
         pattern:
         - strike
         - silence
@@ -328,7 +340,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 21000
-      dmg: 8
+      dmg: 9
       pattern:
       - strike
       - veil
@@ -340,6 +352,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -371,6 +385,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -395,7 +411,7 @@ MonoBehaviour:
       boss:
         boss: 0
         hp: 20000
-        dmg: 6
+        dmg: 7
         pattern:
         - strike
         - sweep
@@ -409,7 +425,7 @@ MonoBehaviour:
       boss:
         boss: 1
         hp: 17500
-        dmg: 7.2
+        dmg: 8.2
         pattern:
         - strike
         - slash
@@ -428,7 +444,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 12500
-      dmg: 10
+      dmg: 16
       pattern:
       - strike
       - slash
@@ -436,7 +452,7 @@ MonoBehaviour:
       rule: roots
     - boss: 2
       hp: 12500
-      dmg: 10
+      dmg: 16
       pattern:
       - strike
       - silence
@@ -448,6 +464,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -477,7 +495,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 7500
-      dmg: 10.5
+      dmg: 13.5
       pattern:
       - strike
       - slash
@@ -485,7 +503,7 @@ MonoBehaviour:
       rule: roots
     - boss: 1
       hp: 7500
-      dmg: 10.5
+      dmg: 13.5
       pattern:
       - strike
       - frost
@@ -494,7 +512,7 @@ MonoBehaviour:
       rule: icewall
     - boss: 2
       hp: 7500
-      dmg: 10.5
+      dmg: 13.5
       pattern:
       - strike
       - silence
@@ -504,7 +522,7 @@ MonoBehaviour:
       rule: curtain
     - boss: 3
       hp: 7500
-      dmg: 10.5
+      dmg: 13.5
       pattern:
       - strike
       - sweep
@@ -515,6 +533,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces

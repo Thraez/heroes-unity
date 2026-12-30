@@ -102,7 +102,8 @@ namespace Heroes.Editor
         }
 
         /// <summary>Settings whose default the user decided in chat, so the code value wins over the asset.</summary>
-        static readonly string[] CodeOwnedDefaults = { "heropieces", "preview", "briskcasts", "hpstart", "combo", "swapworth", "chaintaper", "chapter", "allopen" };
+        static readonly string[] CodeOwnedDefaults = { "heropieces", "preview", "briskcasts", "hpstart", "combo", "swapworth", "chaintaper", "chapter", "allopen",
+            "wounded", "revive", "counter", "roots", "icewall", "lure", "curtain", "fuselink", "quickchain" };
 
         [MenuItem("Heroes/Settings/Clear saved player settings")]
         static void ClearSaved()

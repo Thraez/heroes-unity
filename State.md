@@ -9,9 +9,9 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
   fingerprinted against the HTML game).
 - **Balance, 17 Dec** (`docs/balance-report-17dec.md`): a boss gets angry after 35 moves and hits 5% harder every move
   after that, so stalling loses; a Rush no longer charges its own caster; single fights have more health and damage.
-- **Lab switch "Wounded heroes", 17 Dec** (off): a hero at 0 health stays, hits at half strength and cannot cast;
+- **Lab switch "Wounded heroes", 17 Dec** (on in every fight since 30 Dec, with harder boss hits): a hero at 0 health stays, hits at half strength and cannot cast;
   6 matches of its colour or a heal bring it back until the boss is angry (`Data.WoundHit`, `WoundNeed`).
-- **Lab switch "Boss counter", 17 Dec** (off, first in "Trying now"): a charging mega marks a patch of six squares, two by
+- **Lab switch "Boss counter", 17 Dec** (on by default since 30 Dec, with the four boss rules): a charging mega marks a patch of six squares, two by
   three. Clear the gem on each one (a match, a blast or an ability) before it lands and it is stopped and the boss dazed. Each
   square left costs the target a third of its health, or every hero a sixth when the mega sweeps (`RulesTuning.counterHit`,
   `counterSweep`). Damage no longer stops a mega, and a full Daze meter only holds it back. Bot, single fights, 150 each: stops

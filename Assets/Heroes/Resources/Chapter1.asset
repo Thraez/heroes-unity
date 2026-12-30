@@ -32,6 +32,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     held:
     - noblasts
     - noprisms
@@ -65,6 +67,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     held:
     - noprisms
     - nocasts
@@ -97,6 +101,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     held:
     - nocasts
     - nomega
@@ -128,6 +134,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     held:
@@ -152,7 +160,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 4300
-      dmg: 1.6
+      dmg: 1.9
       pattern:
       - strike
       - sweep
@@ -161,6 +169,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -190,7 +200,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 6400
-      dmg: 3.5
+      dmg: 4
       pattern:
       - strike
       - sweep
@@ -199,6 +209,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -225,7 +237,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 7800
-      dmg: 4.8
+      dmg: 5.9
       pattern:
       - strike
       - sweep
@@ -234,6 +246,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -260,7 +274,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 7600
-      dmg: 5.7
+      dmg: 6
       pattern:
       - strike
       - sweep
@@ -269,6 +283,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -297,7 +313,7 @@ MonoBehaviour:
     bosses:
     - boss: 1
       hp: 7600
-      dmg: 5.7
+      dmg: 6.8
       pattern:
       - strike
       - sweep
@@ -306,6 +322,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -350,6 +368,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces

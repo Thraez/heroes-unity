@@ -24,9 +24,9 @@ namespace Heroes.Presentation
         [Tooltip("The least team power of the five heroes (Common 1, Rare 2, Epic 3, Legendary 4).")] public int powerLeast = 10;
         [Tooltip("The most team power of the five heroes.")] public int powerMost = 14;
         [Tooltip("Rules switches that are on, whatever a player has set: the defaults of the game. The boss's own rule comes on top (ChapterData.Asks).")]
-        public string on = "elements,teamup,break,pieces,fusion,heropieces,hpstart,chaintaper,combo";
+        public string on = "elements,teamup,break,pieces,fusion,heropieces,hpstart,chaintaper,combo,wounded,counter,roots,icewall,lure,curtain,fuselink,quickchain";
         [Tooltip("The bosses in the order of the boss list: Colossus, Warden, Tyrant, Swarm.")]
-        public DailyBoss[] bosses = { new DailyBoss(15500, 6.6, 40), new DailyBoss(15500, 6.6, 40), new DailyBoss(17000, 9, 40), new DailyBoss(15500, 4.3, 40) };
+        public DailyBoss[] bosses = { new DailyBoss(15500, 7.9, 40), new DailyBoss(15500, 7.9, 40), new DailyBoss(17000, 10.8, 40), new DailyBoss(15500, 5.2, 40) };
 
         [Header("The page")]
         public float gap = 14;

@@ -4,7 +4,7 @@ Measured 30 December 2026 with `Tools/woundtest`: the player bot, random teams, 
 curtains) with Boss counter. The bot looks one move ahead, so read the differences, not the levels.
 
 **Answer: yes, play with Wounded heroes, in place of the Revive meter, and let the bosses hit about 20% harder with it.** It is as strong a safety net as the Revive meter, but no match is ever
-wasted. This is a recommendation. Nothing is changed yet.
+wasted. The owner said yes on 30 December: it is on in every fight now.
 
 ## Fights won
 
@@ -38,4 +38,12 @@ Hits that make it about as hard as today: x1.2 in one-boss fights, x1.2 in fight
 The owner lost it three times on 30 December and won on the fourth try. The bosses hit at 12 there and at 5.7 in the fight before, so a hero falls in nearly every fight, in the owner's on move 4 or 10. The bot wins 76.7%.
 Hits at 9.6 give 91%, and so does Wounded heroes with the hits as they are (92.8%). One of the two, not both.
 
-The journey and today's fight have fixed rules. The Lab switch only changes Free play, so using it there means adding it to the fights.
+The owner's fight 10 kept its hits at 12 and has Wounded heroes.
+
+## What was built, 30 December
+
+- On from the first fight of the journey, in today's fight and in Free play. The Revive meter is off. Saves from before take both once.
+- **Free play:** `RulesTuning.woundPay` (1.2) makes every boss hit 20% harder while the switch is on.
+- **Journey:** hits set fight by fight (`docs/journey.md`). A flat 20% cost too many "no hero down" stars, so many fights got less, and the long ones of chapter 3 more.
+- **Today's fight:** 20% harder hits. The bot wins 91% (89% before), with three stars in 50% of wins (69% before).
+- The same day, on by default: Boss counter and the four boss rules, Special gems reach for each other, Long chains speed up.

@@ -31,7 +31,7 @@ namespace Heroes.Tests.EditMode
         {
             var l = new Lab(); Assert.IsFalse(l.boardcast || l.specialcombo || l.roots);
             foreach (var k in new[] { "boardcast", "specialcombo", "roots" }) Assert.IsTrue(Data.LabSwitches.Any(s => s.Key == k), k);
-            foreach (var k in new[] { "lure", "curtain", "icewall", "fuselink", "fuseleft", "quickchain", "discoveries", "spread", "landing", "boardcast", "specialcombo", "roots", "bossbreak", "ladder", "leftovers" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            foreach (var k in new[] { "fuseleft", "discoveries", "spread", "landing", "boardcast", "specialcombo", "bossbreak", "ladder", "leftovers" }) { Assert.Contains(k, LabPanel.TryNow); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool(k), k); Assert.IsFalse(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
         }
 
         // ---- casts read the board ----
@@ -383,7 +383,7 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void OnlyASwapAcrossTheIceWallCracksItOnceForEachLinkOfItsChain()
         {
-            Assert.IsFalse(new Lab().icewall, "off by default"); Assert.IsFalse(HeroesSettings.CreateWithCodeDefaults().DefaultBool("icewall"));
+            Assert.IsFalse(new Lab().icewall, "the rules' own Lab stays all off");
             // the Warden's attack before its mega lands, and Whiteout is planned
             Game Charging(string lab, int boss, int seed) { var g = New(lab, boss, seed); Next(g, 2, "strike", 1); Move(g); Assert.AreEqual("mega", g.boss.Kind); g.boss.Timer = 999; g.ev.Clear(); return g; }
             Assert.AreEqual(-1, Charging("", 1, 3).boss.Wall, "off"); Assert.AreEqual(-1, Charging("icewall", 0, 3).boss.Wall, "only the Warden"); Assert.IsNotNull(Charging("counter", 1, 3).boss.Marks);

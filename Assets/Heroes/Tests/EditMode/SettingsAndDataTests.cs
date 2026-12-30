@@ -1,5 +1,6 @@
 // Needs "Heroes.Presentation" in the references of Heroes.Tests.EditMode.asmdef (it is not there yet).
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using Heroes.Logic;
@@ -208,13 +209,27 @@ namespace Heroes.Tests.EditMode
             Assert.IsFalse(new SettingsStore(s.Defaults, Prefix).Load().GetBool("chaintaper"), "switched off after that, it stays off");
         }
 
+        // The owner, 30 Dec: "please make those recommendations on by default".
+        [Test]
+        public void TheRecommendedSwitchesAreOnAndReachSavesFromBefore()
+        {
+            string[] now = { "wounded", "counter", "roots", "icewall", "lure", "curtain", "fuselink", "quickchain" };
+            var s = NewStore(); foreach (var k in now) { Assert.IsTrue(s.GetBool(k), k); Assert.IsTrue(HeroesSettings.I.DefaultBool(k), k + " in the shipped asset"); }
+            Assert.IsFalse(s.GetBool("revive")); Assert.IsFalse(HeroesSettings.I.DefaultBool("revive"));
+            PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"revive\":true,\"allopen\":true,\"chaintaper\":false," + string.Join(",", now.Select(k => "\"" + k + "\":false")) + ",\"defaults\":4}");
+            s = new SettingsStore(s.Defaults, Prefix).Load(); foreach (var k in now) Assert.IsTrue(s.GetBool(k), k + ": a save from round 4 takes the new default");
+            Assert.IsFalse(s.GetBool("revive"), "Wounded heroes does its job"); Assert.IsTrue(s.GetBool("allopen"), "and everything else stays as it was"); Assert.IsFalse(s.GetBool("chaintaper"));
+            s.SetBool("wounded", false); s.SetBool("revive", true); s = new SettingsStore(s.Defaults, Prefix).Load();
+            Assert.IsFalse(s.GetBool("wounded"), "switched off after that, it stays off"); Assert.IsTrue(s.GetBool("revive"));
+        }
+
         [Test]
         public void ASaveFromBeforeTakesTheNewBriskCastsDefaultOnceAndKeepsALaterChoice()
         {
             var s = NewStore(); Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "on by default since 17 Dec");
-            PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"briskcasts\":false,\"revive\":true,\"lightpieces\":true}");
+            PlayerPrefs.SetString(Prefix + SettingsStore.PrefLab, "{\"briskcasts\":false,\"fuseleft\":true,\"lightpieces\":true}");
             s = new SettingsStore(s.Defaults, Prefix).Load();
-            Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "an old save takes the new default"); Assert.IsTrue(s.GetBool("revive"), "and keeps the rest");
+            Assert.IsTrue(s.GetBool(HeroesSettings.BriskCasts), "an old save takes the new default"); Assert.IsTrue(s.GetBool("fuseleft"), "and keeps the rest");
             s.SetBool(HeroesSettings.BriskCasts, false);
             Assert.IsFalse(new SettingsStore(s.Defaults, Prefix).Load().GetBool(HeroesSettings.BriskCasts), "switched off after that, it stays off");
         }

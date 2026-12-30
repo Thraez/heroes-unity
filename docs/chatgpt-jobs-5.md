@@ -1,11 +1,11 @@
 # ChatGPT jobs, round 5: a Dusk boss, title and store art, two reward effects, a bug hunt
 
-Written 30 Dec 2026. Four jobs, H to K. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
+Written 30 Dec 2026. Jobs H to K are done. Open: M (the Dusk boss, first), L, N and O. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
 Send this line and change only the letter:
 
-> Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job H. Work through it without stopping to ask.
+> Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job M. Work through it without stopping to ask.
 
-Best order: H and I first (pictures), then J and K. When one is done, tell Claude "check job H".
+When one is done, tell Claude "check job M".
 
 ---
 
@@ -128,3 +128,17 @@ Three different ways, each 1024 x 1536, the whole boss from the front on flat gr
 - `bell-2.png`: a drowned giant whose head and shoulders are the bell. Long arms wrapped in chains, the glowing clapper is its heart.
 - `bell-3.png`: your own best way to make the bell alive.
 Then `bells.png`: the three side by side, and each once more 100 pixels tall.
+
+# Job O: bug hunt 7, read only
+
+Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-bug-hunt-3.md` and follow its "Where", "Hard rules", "Read first" and "Report" sections. Write the report to `C:/Users/pvpro/Documents/heroes-art-raw/bug-hunt-7/`. Findings from hunt 6 are in
+`C:/Users/pvpro/Documents/heroes-art-raw/bug-hunt-6/`. They have been fixed: do not report them again unless the fix is wrong. You read and report. You change no code.
+
+Scope: what changed since commit `a7b83006`. List it with `git diff --stat a7b83006 HEAD -- Assets/Heroes`. In this order:
+1. **Wounded heroes, now in every fight.** A hero at 0 health stays, cannot attack, and its colour hits at half strength until 6 matches or a heal bring it back. Read `Logic/Rules.cs` for `wounded`, `Rev`, `CanRise` and `Fell`, then go through every hero ability, hero piece and
+   passive in `Logic/` and ask what it does when its hero, or its target, is wounded. Look for a hero that gets up when it should not, never gets up, attacks at 0 health, or takes a hit twice. Look also for a fight that does not end when all five are wounded.
+2. **Several rules at once.** Boss counter, roots, ice wall, lure, curtains and Wounded heroes are now all on by default. Look for a boss whose big attack cannot be stopped, or is stopped by nothing, when they meet.
+3. **Saves.** `Presentation/Settings/SettingsStore.cs`, `Load` and `DefaultRound`: an old save takes the new defaults once and keeps every choice made after that. `Presentation/Settings/DailyBest.cs`: a result of today's fight from before an update.
+4. **Words on screen.** Any line that still says a hero is out, down or gone in a fight where it is wounded: hints, tutorial, results, hero pages, settings.
+5. **The smaller Android app.** Code that is only reached by name, by reflection or from Java and could be stripped away: `Assets/Heroes/link.xml` and the share button for play logs.
+Ten real findings with exact lines beat fifty guesses. Say how sure you are of each.

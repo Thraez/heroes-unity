@@ -299,7 +299,9 @@ namespace Heroes.Logic
         public static int RageAfter = 35;
         // Lab 'wounded': what a hero at 0 health still hits for, and the matches of its colour (bigger ones count for more)
         // that bring it back.
-        public static double WoundHit = 0.5, WoundNeed = 6;
+        // Since 30 Dec it is on by default and every boss without a number of its own for the fight (BossTweak.Dmg) hits WoundPay times as
+        // hard with it: the net wins about as much as that costs (docs/wounded-heroes.md).
+        public static double WoundHit = 0.5, WoundNeed = 6, WoundPay = 1.2;
         // Lab 'counter': the sides of the patch a mega marks, and what it takes with no square cleared, as a share of full
         // health: of its one target (2 is twice its health, so half the squares left still fell it), or of every hero for a
         // mega that sweeps. A patch and not a colour: bots that went all out for one colour stopped hardly more megas than
@@ -360,7 +362,7 @@ namespace Heroes.Logic
             new SwitchDef("shapes", "Spell shapes", "Spell shapes: a square of 4 heals that colour's hero. An L of 5 hits harder and makes the boss wait a move. A T or plus of 5 shields the team"),
             new SwitchDef("boosts", "Boosts", "Boosts: pick a boost when the boss drops below half health, and before each new boss"),
             new SwitchDef("revive", "Revive meter", "Revive meter: matching a fallen hero's colour fills their meter, and bigger matches fill it faster. A full meter brings them back at 25% health"),
-            new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field but can't cast. If no other hero of its colour is standing, its matches still hit, at half strength. A heal or matches of its colour bring it back until the boss is angry. After that, Brann's Rekindle and the Revive meter still bring heroes back, the meter only if it is on. You lose when all five are wounded"),
+            new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field but can't cast. If no other hero of its colour is standing, its matches still hit, at half strength. A heal or matches of its colour bring it back until the boss is angry. After that, Brann's Rekindle and the Revive meter still bring heroes back, the meter only if it is on. You lose when all five are wounded. Bosses hit 20% harder with it"),
             new SwitchDef("counter", "Boss counter", "Boss counter: the boss's mega marks six squares of the board, two by three. Break the gem on each one before the mega lands to stop it and daze the boss. Each square left costs the target a third of its full health, or every hero a sixth when the mega hits the whole team. Damage no longer stops a mega, and a full Daze meter only holds it back. On the Colossus, Colossus roots take over when on"),
             new SwitchDef("combo", "Combo meter", "Combo meter: a move's gem damage adds up beside the boss, and every link of a chain raises one damage boost. When the chain ends, the last boost counts for every gem hit of the move, and the extra lands as one last hit. Ability hits are not part of it"),
             new SwitchDef("boardcast", "Casts read the board", "Casts read the board: an ability grows with what is on the board when it goes off. Vessa hits 20% harder for each blast on the board not in a shell, up to 4. Thorne's shield is 15% bigger for each row his own piece sits down from the top, so it needs his piece on the board. The bonus shows on the hero's card before the cast"),

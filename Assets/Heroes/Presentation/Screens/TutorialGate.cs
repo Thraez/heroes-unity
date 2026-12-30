@@ -17,7 +17,7 @@ namespace Heroes.Presentation
         public const string HintPrefix = "Heroes.Tutorial.Hint.";
 
         /// <summary>Every hint, in the order a player tends to meet them.</summary>
-        public static readonly string[] HintIds = { "special", "blocked", "mega", "marks", "roots", "break", "down" };
+        public static readonly string[] HintIds = { "special", "blocked", "mega", "marks", "roots", "break", "down", "wounded" };
 
         /// <summary>Set by a test that wants the tutorial and hints; clear it in TearDown.</summary>
         public static bool ForceInTests;

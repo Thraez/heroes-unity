@@ -23,7 +23,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 8000
-      dmg: 5.8
+      dmg: 6
       pattern:
       - strike
       - sweep
@@ -34,6 +34,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -66,7 +68,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 9000
-      dmg: 6
+      dmg: 6.6
       pattern:
       - strike
       - sweep
@@ -77,6 +79,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -110,7 +114,7 @@ MonoBehaviour:
     bosses:
     - boss: 1
       hp: 8000
-      dmg: 6.8
+      dmg: 7.8
       pattern:
       - strike
       - sweep
@@ -121,6 +125,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -151,7 +157,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 9500
-      dmg: 6.2
+      dmg: 6.4
       pattern:
       - strike
       - sweep
@@ -162,6 +168,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -192,7 +200,7 @@ MonoBehaviour:
     bosses:
     - boss: 3
       hp: 9500
-      dmg: 8
+      dmg: 8.5
       pattern:
       - strike
       - sweep
@@ -203,6 +211,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -235,7 +245,7 @@ MonoBehaviour:
     bosses:
     - boss: 2
       hp: 9500
-      dmg: 6.6
+      dmg: 6.9
       pattern:
       - strike
       - sweep
@@ -246,6 +256,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -278,7 +290,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 6000
-      dmg: 11
+      dmg: 13
       pattern:
       - strike
       - sweep
@@ -287,7 +299,7 @@ MonoBehaviour:
       rule: 
     - boss: 3
       hp: 6000
-      dmg: 11
+      dmg: 13
       pattern:
       - strike
       - sweep
@@ -298,6 +310,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -340,6 +354,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -372,7 +388,7 @@ MonoBehaviour:
     bosses:
     - boss: 1
       hp: 4500
-      dmg: 10
+      dmg: 11
       pattern:
       - strike
       - sweep
@@ -381,7 +397,7 @@ MonoBehaviour:
       rule: 
     - boss: 2
       hp: 4500
-      dmg: 10
+      dmg: 11
       pattern:
       - strike
       - sweep
@@ -390,7 +406,7 @@ MonoBehaviour:
       rule: 
     - boss: 3
       hp: 4500
-      dmg: 10
+      dmg: 11
       pattern:
       - strike
       - sweep
@@ -401,6 +417,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces
@@ -432,7 +450,7 @@ MonoBehaviour:
     bosses:
     - boss: 0
       hp: 5000
-      dmg: 12.5
+      dmg: 14
       pattern:
       - strike
       - sweep
@@ -441,7 +459,7 @@ MonoBehaviour:
       rule: 
     - boss: 1
       hp: 5000
-      dmg: 12.5
+      dmg: 14
       pattern:
       - strike
       - sweep
@@ -450,7 +468,7 @@ MonoBehaviour:
       rule: 
     - boss: 2
       hp: 5000
-      dmg: 12.5
+      dmg: 14
       pattern:
       - strike
       - sweep
@@ -459,7 +477,7 @@ MonoBehaviour:
       rule: 
     - boss: 3
       hp: 5000
-      dmg: 12.5
+      dmg: 14
       pattern:
       - strike
       - sweep
@@ -470,6 +488,8 @@ MonoBehaviour:
     team: 0000000000000000000000000000000000000000
     on:
     - combo
+    - wounded
+    - quickchain
     - fusion
     - fuselink
     - heropieces

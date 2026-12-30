@@ -160,11 +160,12 @@ namespace Heroes.Presentation
         {
             if (lessonAwait && g != null && !host.StandIn && !ReferenceEquals(g, lessonBefore)) { lessonAwait = false; lessonGame = g; }
             else if (lessonLine != null && !lessonAwait && !ReferenceEquals(g, lessonGame)) EndLesson();
-            if (g == null || host.StandIn) { hintsOn = false; return; }
+            if (g == null || host.StandIn) { hintsOn = lateOn = false; return; }
             if (Running && awaiting && !ReferenceEquals(g, before)) { awaiting = false; bound = g; BuildSteps(g); }
             else if (Running && !awaiting && !ReferenceEquals(g, bound)) EndQuiet();
             // hints: the first few fights while the gate is open
-            hintsOn = false; megaSeen = g.boss != null && g.boss.Kind == "mega"; megaHint = null; queue.Clear(); hintsShown.Clear();
+            hintLine = null; hintsOn = lateOn = false; megaSeen = g.boss != null && g.boss.Kind == "mega"; megaHint = null; queue.Clear(); hintsShown.Clear();
+            lateOn = TutorialGate.On && (!quietNext || lessonLine != null);   // a fight with a lesson is quiet, but a fall still needs its word
             if (quietNext) { quietNext = false; return; }
             if (TutorialGate.On && TutorialGate.HintFights < K.hintFights) { hintsOn = true; TutorialGate.HintFights = TutorialGate.HintFights + 1; }
         }
@@ -264,7 +265,7 @@ namespace Heroes.Presentation
                     line = k.breakText; explain = true; overBoard = true;
                     break;
                 default:
-                    line = k.downText; explain = true; overBoard = true;
+                    line = g.lab.wounded ? k.woundedText : k.downText; explain = true; overBoard = true;
                     break;
             }
             ov.ShowStep(TutorialTuning.Now(line), idx + 1, steps.Count, explain, last, overBoard);
@@ -445,6 +446,7 @@ namespace Heroes.Presentation
                         break;
                 }
             }
+            if (e.T == "down" && host?.Game != null && host.Game.lab.wounded) { Hint("wounded"); return; }
             if (!hintsOn) return;
             switch (e.T)
             {
@@ -599,7 +601,8 @@ namespace Heroes.Presentation
 
         // ------------------------------------------------------------------ hints
 
-        bool hintsOn, megaSeen, quietNext;
+        // lateOn: the wounded hint comes in any fight, since heroes rarely fall in the first few
+        bool hintsOn, lateOn, megaSeen, quietNext;
         readonly Queue<string> queue = new Queue<string>();
         readonly HashSet<string> hintsShown = new HashSet<string>();
         string hintLine; float hintT;
@@ -626,6 +629,7 @@ namespace Heroes.Presentation
                 case "icewall": return "Mega soon! Swap gems across the ice to break it.";   // Lab 'icewall'
                 case "curtain": return "Mega soon! Swap your heroes sideways, out of the dark.";   // Lab 'curtain'
                 case "down": return TutorialTuning.Now(k.hintDown);
+                case "wounded": return "Wounded! Match their colour to help them up.";   // Lab 'wounded'
                 case "break": return TutorialTuning.Now(k.hintBreak);
                 case "blocked": return TutorialTuning.Now(k.hintBlocked);
                 default: return null;
@@ -639,7 +643,7 @@ namespace Heroes.Presentation
         /// </summary>
         public void Hint(string id, bool again = false)
         {
-            if (!hintsOn || HintText(id) == null || queue.Contains(id)) return;
+            if (!(id == "wounded" ? lateOn : hintsOn) || HintText(id) == null || queue.Contains(id)) return;
             if (!again && (TutorialGate.HintSeen(id) || hintsShown.Contains(id))) return;
             hintsShown.Add(id);
             queue.Enqueue(id);
@@ -660,7 +664,7 @@ namespace Heroes.Presentation
                 if (hintT <= 0 || g == null || g.over) { hintLine = null; }
             }
             // a Rush puts its countdown box where the hint goes, so a hint waits the few seconds it lasts
-            if (hintLine == null && queue.Count > 0 && !Showing && g != null && !g.over && g.rush <= 0)
+            if (hintLine == null && queue.Count > 0 && !Showing && !lessonUp && g != null && !g.over && g.rush <= 0)
             {
                 var id = queue.Dequeue();
                 TutorialGate.MarkHint(id);

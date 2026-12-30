@@ -51,6 +51,8 @@ static class JB
             var q = one.Split(':'); var at = q[0].Split('/'); var f = j.Fights[int.Parse(at[0]) - 1]; var set = at.Length > 1 ? new[] { f.sides[int.Parse(at[1])].boss } : f.IsFork ? f.sides.Select(x => x.boss).ToArray() : f.bosses;   // 22/0:hp=9000 is the first way of a fork
             foreach (var kv in q[1].Split(',')) { var p = kv.Split('='); double v = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); if (p[0] == "stars") f.starMoves = (int)v; else foreach (var b in set) { if (p[0] == "hp") b.hp = v; else if (p[0] == "hpx") b.hp *= v; else if (p[0] == "dmg") b.dmg = v; } }
         }
+        string add = Environment.GetEnvironmentVariable("LAB"); double hits = double.Parse(Environment.GetEnvironmentVariable("DMGX") ?? "1", System.Globalization.CultureInfo.InvariantCulture);   // LAB=wounded switches on, LAB=-wounded off, in every fight; DMGX=1.2 multiplies every hit
+        foreach (var f in j.Fights) { if (!string.IsNullOrEmpty(add)) f.on = add[0] == '-' ? f.on.Where(x => x != add.Substring(1)).ToArray() : f.on.Append(add).ToArray(); foreach (var b in f.IsFork ? f.sides.Select(x => x.boss) : f.bosses) b.dmg *= hits; }
         var fights = a[1] == "all" ? Enumerable.Range(0, j.Count) : a[1].Split(',').Select(x => int.Parse(x) - 1);
         foreach (var (i, f) in fights.SelectMany(x => !j.Fights[x].wayOrder ? j.Playable.Where(p => p.step == x) : Enumerable.Range(0, 16).Select(w => (x, j.InWayOrder(x, s => w >> Enumerable.Range(j.FirstOf(j.ChapterOf(x)), s - j.FirstOf(j.ChapterOf(x))).Count(k => j.Fights[k].IsFork) & 1))).GroupBy(t => string.Concat(t.Item2.bosses.Select(b => b.boss))).Select(g => g.First())))
         {

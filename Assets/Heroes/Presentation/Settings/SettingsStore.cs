@@ -187,9 +187,11 @@ namespace Heroes.Presentation
 
         // A save holds every switch, so a new default never reached a player who had saved before. The save notes
         // how many of these rounds it has seen; each switch takes its new default once, in its round, and keeps whatever is
-        // chosen after that. Rounds 1 and 2 are from 17 Dec, round 3 (Long chains charge less) from 18 Dec, round 4 (the journey) from 28 Dec.
-        const string DefaultsKey = "defaults"; const int DefaultsNow = 4;
-        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : key == HeroesSettings.ChainTaper ? 3 : key == HeroesSettings.Chapter ? 4 : 0;
+        // chosen after that. Rounds 1 and 2 are from 17 Dec, round 3 (Long chains charge less) from 18 Dec, round 4 (the journey) from 28 Dec, round 5 from
+        // 30 Dec (Wounded heroes in place of the Revive meter, the boss rules, two switches for chains).
+        const string DefaultsKey = "defaults"; const int DefaultsNow = 5;
+        static readonly string[] fifth = { "wounded", "revive", "counter", "roots", "icewall", "lure", "curtain", HeroesSettings.FuseLink, "quickchain" };
+        static int DefaultRound(string key) => key == HeroesSettings.BriskCasts ? 1 : key == HeroesSettings.PiecesFromStart ? 2 : key == HeroesSettings.ChainTaper ? 3 : key == HeroesSettings.Chapter ? 4 : Array.IndexOf(fifth, key) >= 0 ? 5 : 0;
 
         public void Save()
         {
