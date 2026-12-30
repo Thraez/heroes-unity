@@ -250,6 +250,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 - **Journey, chapter 3** (29 Dec, `docs/journey.md`): ten steps, four of them forks where the player chooses which boss to face
   (`ChapterFight.sides`). Both ways share one set of stars; the way first won is saved and orders the last fight (`GameOptions.InOrder`). Each
   boss's own rule is a field (`ChapterBoss.rule`); all four stand in `ChapterData.Asks` (`roots`, `icewall`, `curtain`, `lure`).
+- **Lab switch "Give back the names", 30 Dec** (`names`, off; `docs/dusk-boss.md`): the paper bird's rule, tried on the Veil Tyrant. Three pages lie on the board, each wanting a gem of one hero's colour; swap it there, match or not, and the page
+  takes the gem with it. Rules in `Rules.cs` (`LayPages`, `GiveNames`), drawing in `BoardFx.Pages.cs`. Bots: 88% stopped going for it, 14% ignoring it. Open: the owner has not played it, and the pages have no painted art yet.
 
 ## Open
 

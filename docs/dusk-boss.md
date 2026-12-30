@@ -1,6 +1,6 @@
 # The Dusk boss: The Last Folio
 
-Written 30 December 2026. A design on paper. Nothing of it is built, and the owner has not said yes to the rule yet. The owner picked the paper bird out of
+Written 30 December 2026. The rule is built as a Lab switch, off, with the Veil Tyrant standing in for the bird (`names`, "Give back the names"). The owner has not played it or said yes to it yet. The owner picked the paper bird out of
 three ideas on 30 December and wants every boss to be a living creature. The pictures are ordered in `docs/chatgpt-jobs-5.md`, Job M.
 
 **Who it is.** The keeper of a drowned archive folded the names of the missing into a paper bird and hid inside it. Now it is awake and hungry for names.
@@ -29,6 +29,20 @@ three ideas on 30 December and wants every boss to be a living creature. The pic
 
 **What the bots must show before it is drawn,** 300 fights in each row. Going for the pages stops the big attack at least 75% of the time, ignoring them at most 40%, random swaps at most 10%. No more than half of the moves during the charge are steps without a match.
 
+**What the bots showed, 30 December,** 300 fights in each row, today's default switches, `Tools/bossrules` (`dotnet br.dll 300 2 names`):
+
+| Rule | Goes for it | Ignores it | Random | Moves without a match, going for it | Of those, how many still start a chain |
+|---|---|---|---|---|---|
+| **Pages, a gem always one step away (built)** | 88% | 14% | 2% | 57% | 26% |
+| Pages, one or two steps away | 71% | 8% | 1% | 49% | not counted |
+| Pages, exactly two steps away | 48% | 4% | 1% | 40% | not counted |
+| Dark curtains, for comparison | 89% | 35% | 3% | 53% | 3% |
+
+- **It misses one of its own lines:** 57% of the moves have no match, and the limit was half. The version that keeps that line misses the other one (71%, not 75%). One step away stays, because then the board a page lands on always has an answer.
+- **No rule so far has had less luck in it:** 14% when ignored, against 35% for the curtains.
+- **Changed from the paper version:** the page takes its gem with it when it folds up, so the column falls. More than a quarter of the swaps without a match start a chain that way. About 42% of the moves do nothing on the board, against 51% with the curtains.
+- Each page gets a column of its own, because folding one moves its column. The two rows below it were measured before that, when ignoring the pages stopped 10%.
+
 **Keep it if** you once held back a match because the gem was wanted on a page. **Drop it if** you only looked for the nearest page and swapped.
 
 ## Two others, if that one fails
@@ -45,6 +59,6 @@ Nothing new to learn, only its own mix of what the other bosses do: a **peck** a
 ## Order of work
 
 1. The owner plays the dark curtains and says whether steps without a match feel fine.
-2. The rule behind a Lab switch, off, with the Tyrant's body as a stand-in, and the bot table above.
+2. The rule behind a Lab switch, off, with the Tyrant's body as a stand-in, and the bot table above. **Done 30 December.** The pages are a plain drawing in code; their art is Job P in `docs/chatgpt-jobs-5.md`.
 3. The bird itself: a fifth boss view, once the pictures of Job M are there.
 4. A place in the journey. It should not go into the three chapters that are done: it is the natural last boss of a fourth.

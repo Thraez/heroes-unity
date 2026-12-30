@@ -1135,7 +1135,7 @@ namespace Heroes.Presentation
             if (lit >= 0 && sunMark == null && !inFlight) { sunLight = 0; sunMark = SunMark(lit); sunCell = lit; }
             int order = 0; bool marked = Rules.MarksLeft(g) > 0, roots = marked && Rules.RootsOn(g.lab, g.boss.D);
             UpdateShoot(roots ? g.boss.RootFrom : -1, roots ? g.boss.RootTo : -1);
-            UpdateSparks(g); UpdatePool(g);
+            UpdateSparks(g); UpdatePool(g); UpdatePages(g);
             for (int j = 0; j < 25; j++)
             {
                 // Lab 'counter': the squares the mega marked. They belong to the square, so they do not ride a gem's fall

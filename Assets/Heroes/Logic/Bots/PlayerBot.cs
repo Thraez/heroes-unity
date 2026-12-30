@@ -31,7 +31,7 @@ namespace Heroes.Logic.Bots
             o.res = C(g.res); if (o.res != null && g.res.Pops != null) o.res.Pops = g.res.Pops.Select(C).ToList();
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
-            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks); o.boss.Fires = L(g.boss.Fires);
+            o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks); o.boss.Fires = L(g.boss.Fires); o.boss.Pages = L(g.boss.Pages); o.boss.PageOf = L(g.boss.PageOf);
             o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
@@ -181,6 +181,12 @@ namespace Heroes.Logic.Bots
                 v += MegaCare * CounterStop * g.megaFizz;
                 if (bs.Curtain != 0) v += MegaCare * (bs.Broken ? CounterStop - MegaStop : CounterStop * 0.8 * (1 - Rules.HeroesBehind(g) / 4.0));
             }
+            // Lab 'names': every page given back is worth its share of the stop. Stopped counts as with the wall.
+            if (Rules.NamesOn(g.lab, bs.D))
+            {
+                v += MegaCare * CounterStop * g.megaFizz;
+                if (bs.Pages != null) v += MegaCare * (bs.Broken ? CounterStop - MegaStop : CounterStop * 0.8 * (1 - (bs.Pages.Count - 0.3 * bs.Pages.Count(j => PageNear(g, j))) / Math.Max(1, bs.MegaNeed)));
+            }
             v += 25 * Math.Min(4, bs.Timer);
             // Lab 'spread': an ember is worth the share of Wildfire it adds, on the same scale as a marked square (CounterStop for all
             // of it), and a spark half of one more. MegaCare 0 prices them at nothing, for the all-out against ignoring test.
@@ -189,6 +195,14 @@ namespace Heroes.Logic.Bots
             if (g.piece != null) foreach (var p in g.piece) if (p != null && !(spread && p.K == "ember")) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);
             return v + Ahead * Offers(g);
+        }
+
+        // Lab 'names': the gem this page wants is one step away.
+        static bool PageNear(Game g, int j)
+        {
+            int c = Rules.PageWants(g, j); if (c < 0 || Rules.FixedCell(g, j)) return false;
+            foreach (int i in new[] { j - 1, j + 1, j - Gemc, j + Gemc }) if (i >= 0 && i < g.gems.Length && Rules.GemAdj(i, j) && g.gems[i] == c && !Rules.FixedCell(g, i)) return true;
+            return false;
         }
 
         // Ambush: what the waiting shark's bite would do.

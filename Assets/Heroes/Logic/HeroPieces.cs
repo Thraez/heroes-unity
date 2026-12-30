@@ -112,6 +112,7 @@ namespace Heroes.Logic
             int Bit(int m) => m & ~(1 << a | 1 << b) | (m >> a & 1) << b | (m >> b & 1) << a;
             for (int j = 0; j < g.hpc.Length; j++) g.hpc[j] = To(g.hpc[j]);
             for (int i = 0; i < g.hpq.Count; i++) g.hpq[i] = To(g.hpq[i]);
+            if (g.boss != null && g.boss.PageOf != null) for (int i = 0; i < g.boss.PageOf.Count; i++) g.boss.PageOf[i] = To(g.boss.PageOf[i]);   // Lab 'names': whose name it is
             if (g.boss != null) { g.boss.Behind = Bit(g.boss.Behind); g.boss.Freed = Bit(g.boss.Freed); }   // Lab 'curtain': who is in the dark, and who was paid for coming out
             Trade(g.hpFires, a, b); Trade(g.hpPaid, a, b); Trade(g.hpIn, a, b); Trade(g.hpLow, a, b); Trade(g.hpLowMove, a, b);
             g.hpAmbush = Bit(g.hpAmbush);

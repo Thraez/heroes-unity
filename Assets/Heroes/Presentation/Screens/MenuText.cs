@@ -235,9 +235,12 @@ namespace Heroes.Presentation
         }
 
         /// <summary>When the mega comes, what it does and how to stop it. need: the damage that breaks it; 0 when no fight is on yet, then it is told as a share of the boss's health.</summary>
-        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool lure = false, bool curtain = false)
+        public static string MegaLine(BossDef d, int need, int sooner, bool timed, bool counter = false, bool roots = false, bool spread = false, bool wall = false, bool lure = false, bool curtain = false, bool names = false)
         {
             var m = d.Mega; bool sweep = m.Kind == "sweep"; int marks = Data.MarkLong * Data.MarkWide;
+            if (names)
+                return "Every " + Data.MegaEvery + "th attack. It charges for " + Wait(Data.NameMoves, sooner, timed) + " and lays <b>" + Number(Data.NamePages) + " torn pages</b> on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match: the page folds up and takes the gem with it. A gem that falls onto a page doesn't count. "
+                    + "With every page gone the mega is stopped and the boss dazed. Each hero whose page is still open when it lands loses <b>" + Percent(Data.NameHit) + " of full health</b> and is silenced.";
             if (curtain)
                 return "Every " + Data.MegaEvery + "th attack. He hides for " + Wait(m.T, sooner, timed) + ", and two <b>dark curtains</b> fall over two columns with up to " + Number(Data.CurtainMost) + " of your hero pieces behind them. Swap a hero sideways out of the curtain, with or without a match, and that hero is out and gets <b>" + Percent(Data.CurtainCharge) + " of a full bar</b>. Matching a hero in the dark doesn't free them. "
                     + "Bring everyone out and the mega is stopped and the boss dazed. Each hero still in the dark when it lands loses <b>" + Percent(Data.CurtainHit) + " of full health</b> and is silenced. With no hero he can hide he strikes one hero as hard as <b>" + Number(m.Mul) + " strikes</b> instead, and enough damage stops that.";
@@ -263,10 +266,10 @@ namespace Heroes.Presentation
         }
 
         /// <summary>How the daze meter fills and what a full one does.</summary>
-        public static string DazeLine(BossDef d, bool elements, bool wall = false, bool lure = false, bool curtain = false)
+        public static string DazeLine(BossDef d, bool elements, bool wall = false, bool lure = false, bool curtain = false, bool names = false)
         {
             return (elements ? Weak(d) + " hits and every ability fill it." : "Every ability fills it.") + " When it is full, the boss's next attack is delayed and it takes <b>"
-                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (lure ? "It holds a charging mega back, but only the water stops the swarm." : curtain ? "It holds a charging mega back, but only bringing every hero out of the dark stops it." : wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
+                + Percent(Data.BrkVuln - 1) + " more damage for " + Moves(Data.BrkMoves) + "</b>. " + (names ? "It holds a charging mega back, but only giving back every page stops it." : lure ? "It holds a charging mega back, but only the water stops the swarm." : curtain ? "It holds a charging mega back, but only bringing every hero out of the dark stops it." : wall ? "It holds a charging mega back, but only breaking the ice wall stops it." : "A charging mega stops, unless marks or roots are left to clear.");
         }
 
         /// <summary>The veil has no painted icon of its own; the crossed-out bubble says "shut off" best.</summary>

@@ -1,6 +1,6 @@
 # ChatGPT jobs, round 5: a Dusk boss, title and store art, two reward effects, a bug hunt
 
-Written 30 Dec 2026. Jobs H to K are done. Open: M (the Dusk boss, first), L, N and O. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
+Written 30 Dec 2026. Jobs H to K are done. Running since 30 Dec: M (the Dusk boss), L, N and O. Next, when M is done: P. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
 Send this line and change only the letter:
 
 > Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job M. Work through it without stopping to ask.
@@ -142,3 +142,16 @@ Scope: what changed since commit `a7b83006`. List it with `git diff --stat a7b83
 4. **Words on screen.** Any line that still says a hero is out, down or gone in a fight where it is wounded: hints, tutorial, results, hero pages, settings.
 5. **The smaller Android app.** Code that is only reached by name, by reflection or from Java and could be stripped away: `Assets/Heroes/link.xml` and the share button for play logs.
 Ten real findings with exact lines beat fifty guesses. Say how sure you are of each.
+
+# Job P: the torn pages on the board (after Job M)
+
+The bird's big attack lays three torn pages on the board. Each lies behind one gem, and the player swaps the right gem onto it. Same rules and STYLE as Job M, and the same paper as the finished bird in `C:/Users/pvpro/Documents/heroes-art-raw/last-folio/`. Save in
+`C:/Users/pvpro/Documents/heroes-art-raw/last-folio/pages/`. Everything on a really transparent background, with no rim. If your tool can't, use flat green 0 200 60 and say so.
+
+1. `page.png`, 512 x 512: one torn page seen straight from above, nearly square, filling 92 percent of the picture. Pale ivory, torn on all four sides, one corner curled up, faded ink strokes along the edges. The middle 60 percent is plain and a little darker, because a bright gem lies on it. No readable letters.
+2. `page-frame.png`, 512 x 512: only the torn edge of the same page, with the middle 70 percent cut out. It lies in front of the gem.
+3. `page-ring.png`, 256 x 256: a round ink blot, violet and near black, with an ivory torn rim. A small gem goes in its middle, so the middle is calm and dark.
+4. `page-fold.png`, 1536 x 1024, 6 columns and 4 rows, 24 cells of 256 px, 30 a second: the page folds up round something small and bright in its middle. Frames 1 to 8 the corners come in, 9 to 16 it creases into a small paper bird, 17 to 24 the bird beats its wings once and gets smaller, as if it flies away from the viewer.
+   The page fills the cell in frame 1 and matches `page.png`. Nothing touches the edge of a cell.
+5. `page-tear.png`, 1536 x 1024, the same grid and speed: nobody saved the page. It snaps shut in frames 1 to 6, then bursts into torn scraps and ink drops that fly out unevenly and fall. The last 3 frames are almost empty.
+6. `pages-sheet.png`: 1, 2 and 3 on a dark violet ground with a red, a blue and a green cut gem on them, once large and once 120 pixels wide. The colour of the gem must be clear at the small size.

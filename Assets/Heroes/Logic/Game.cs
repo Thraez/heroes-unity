@@ -54,6 +54,9 @@ namespace Heroes.Logic
         // curtain (29 Dec, round 6): while Void Verdict charges, the Veil Tyrant hides hero pieces behind two dark curtains, each over a
         // column. Bring them all out. See Rules.CurtainOn.
         public bool curtain;
+        // names (30 Dec, docs/dusk-boss.md): while the big attack charges, three pages lie on the board, each wanting a gem of one hero's
+        // colour. Swap each gem onto its page. The paper bird's rule; until the bird is drawn the Veil Tyrant stands in. See Rules.NamesOn.
+        public bool names;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
@@ -168,6 +171,8 @@ namespace Heroes.Logic
         // Lab 'curtain': the columns behind a curtain while the mega charges (a bit each), the heroes whose piece is behind one, and
         // the heroes who already got their charge for coming out this time.
         public int Curtain, Behind, Freed;
+        // Lab 'names': the squares the open pages lie on, and beside each the slot of the hero whose name it took. null: none came down.
+        public List<int> Pages, PageOf;
     }
 
     // A clear an ability asked for, done by the next resolve step and paid like gems a blast takes. Kind 5: every gem of

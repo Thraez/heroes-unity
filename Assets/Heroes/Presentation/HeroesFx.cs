@@ -748,6 +748,7 @@ namespace Heroes.Presentation
                     break;
                 }
                 case "blocked": Abilities.OrrinShield.Blocked(this, e); break;   // Shield Bash (Orrin) keeps one more block
+                case "page": if (e.Str("op") == "back") Board.PageBack(e.Int("j"), e.Int("slot")); break;   // Lab 'names'
                 case "longshot": Abilities.Longshot.Grow(this, e); break;   // Lio's arrow turns the gem at the end of a match
                 case "ramp": Abilities.Ramps.Play(this, e); break;   // surge, stoke and swell after their cast
                 case "teamup":

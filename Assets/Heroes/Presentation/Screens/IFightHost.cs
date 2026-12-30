@@ -130,17 +130,17 @@ namespace Heroes.Presentation
                 case FightCheat.DazeBoss:
                     // Rules.AddBreak with a full meter, also when the daze meter switch is off.
                     b.Brk = 0; g.vuln = Data.BrkMoves + 1; g.breaks++;
-                    bool held = Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) || Rules.CurtainsUp(g), told = Rules.PuzzleSolved(b); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
+                    bool held = Rules.MarksLeft(g) > 0 || Rules.WallUp(g) || Rules.SwarmOut(g) || Rules.CurtainsUp(g) || Rules.PagesOut(g), told = Rules.PuzzleSolved(b); if (b.Kind == "mega" && !held) b.Broken = true; else b.Timer += b.D.Turns;
                     Ev(g, "break", e => e.Add("mega", b.Kind == "mega" && !held && !told));
                     return true;
                 case FightCheat.MegaNext:
                     // The mega branch of Rules.PlanAttack, without drawing from the fight's random numbers: an aimed mega takes the first living hero.
                     b.Kind = "mega"; b.Alt = null; b.Frost = null; b.Mdmg = 0; b.Broken = false; g.spUsed = false;
-                    b.Timer = System.Math.Max(1, b.D.Mega.T - (g.con.Contains("sooner") ? 1 : 0));
+                    b.Timer = System.Math.Max(1, (Rules.NamesOn(g.lab, b.D) ? Data.NameMoves : b.D.Mega.T) - (g.con.Contains("sooner") ? 1 : 0));
                     b.Target = -1;
                     if (Rules.Aimed(b)) foreach (var h in g.team) if (h.Hp > 0) { b.Target = h.Slot; break; }
                     b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; Rules.MarkCounter(g); Rules.RaiseWall(g); Rules.LandSwarm(g);
-                    b.Curtain = b.Behind = b.Freed = 0; Rules.DropCurtains(g);
+                    b.Curtain = b.Behind = b.Freed = 0; Rules.DropCurtains(g); b.Pages = b.PageOf = null; Rules.LayPages(g);
                     return true;
                 case FightCheat.TimerToOne:
                     b.Timer = 1;

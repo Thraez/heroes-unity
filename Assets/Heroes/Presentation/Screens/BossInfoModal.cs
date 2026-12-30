@@ -81,17 +81,17 @@ namespace Heroes.Presentation
 
             UiKit.Clear(list);
             int sooner = contracts.Contains("sooner") ? 1 : 0;
-            bool wall = Rules.WallOn(lab, d), lure = Rules.LureOn(lab, d), curtain = Rules.CurtainOn(lab, d);   // Lab 'icewall', 'lure', 'curtain'
-            bool pieces = lab.pieces && !lure && !curtain;   // the swarm and the curtains take the place of the boss's pieces
+            bool wall = Rules.WallOn(lab, d), lure = Rules.LureOn(lab, d), curtain = Rules.CurtainOn(lab, d), names = Rules.NamesOn(lab, d);   // Lab 'icewall', 'lure', 'curtain'
+            bool pieces = lab.pieces && !lure && !curtain && !names;   // the swarm and the curtains take the place of the boss's pieces
             // a chapter fight gives the boss a pattern of its own and holds things back, so its written traits would not be true
             bool own = System.Array.IndexOf(Data.Bosses, d) < 0; if (lab.nochill) { d = d.Clone(); d.ChillThaw = 0; }
-            var traits = own ? new List<string>() : MenuText.Traits(d, sooner, lab.counter || wall || lure || curtain, Rules.RootsOn(lab, d), pieces);
+            var traits = own ? new List<string>() : MenuText.Traits(d, sooner, lab.counter || wall || lure || curtain || names, Rules.RootsOn(lab, d), pieces);
             if (traits.Count > 0) { UiParts.Section(list, "In short"); foreach (var s in traits) Para(s); }
             UiParts.Section(list, "How it attacks");
             Chips(MenuText.Attacks(d, pieces));
             foreach (var s in MenuText.AttackLines(d, pieces, sooner, timed)) Para(s);
-            if (d.Mega != null && !lab.nomega) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall, lure, curtain)); }
-            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall, lure, curtain)); }
+            if (d.Mega != null && !lab.nomega) { UiParts.Section(list, "Mega: " + d.Mega.Name); Para(MenuText.MegaLine(d, megaNeed, sooner, timed, lab.counter, Rules.RootsOn(lab, d), Rules.SpreadOn(lab, d), wall, lure, curtain, names)); }
+            if (lab.@break) { UiParts.Section(list, "Daze meter"); Para(MenuText.DazeLine(d, lab.elements, wall, lure, curtain, names)); }
             var board = MenuText.BoardLines(d, pieces, wall);
             if (board.Count > 0) { UiParts.Section(list, "On the board"); foreach (var b in board) BoardRow(b); }
             var words = MenuText.Words(d, pieces);

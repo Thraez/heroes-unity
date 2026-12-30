@@ -886,6 +886,7 @@ namespace Heroes.Presentation
         {
             var b = g.boss; if (b == null || b.D == null) return null;
             if (Rules.CurtainsUp(g)) { int m = System.Math.Max(0, b.Timer); return (b.Behind >> i & 1) == 0 ? null : m <= 1 ? "Mega next move" : "Mega in " + m; }   // Lab 'curtain': everyone behind it is hit
+            if (Rules.PagesOut(g)) { int m = System.Math.Max(0, b.Timer); return !b.PageOf.Contains(i) ? null : m <= 1 ? "Mega next move" : "Mega in " + m; }   // Lab 'names': everyone whose page is open is hit
             bool aimed = b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega != null && b.D.Mega.Kind != "sweep" && !b.Broken);
             if (!aimed || Rules.BossTarget(g) != i) return null;
             string what = b.Kind == "mega" ? "Mega" : KindName(b.Kind);
