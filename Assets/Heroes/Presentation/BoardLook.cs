@@ -438,6 +438,7 @@ namespace Heroes.Presentation
             // kind 5 is not a special gem going off: an ability cleared these cells (shatter), and it draws its own break
             if (kind == 5) { Abilities.ShatterSig.Break(b, e); return; }
             if (kind == 6 && Abilities.FathomDrop.Take(b) || kind == 7 && Abilities.FangEel.Snap(b, e)) return;   // Halda: her floor comes back up, her eel takes its gem
+            if (e.Bool("fang") && e.Ints("cells") is { Count: 0 }) return;   // no eel on the board to go home: a bite that found nothing shows nothing
             if (kind == 8 && Abilities.GateSlam.Take(b)) return;   // Thorne: the gate falls shut
             if (kind == 6) { Abilities.WashSig.Wave(b, e); return; }   // wash: the bottom rows, its own wave
             if (kind == 7 && Abilities.DiveShark.Break(b, e)) return;   // Dive: the gems her shark has bitten through

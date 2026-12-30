@@ -414,9 +414,9 @@ namespace Heroes.Tests.PlayMode
             {
                 foreach (var cells in new[] { new List<int>(), new List<int> { 20 } })
                 {
-                    bool hit = cells.Count > 0; int before = asked[id], buzzed = buzz.n;
+                    bool hit = cells.Count > 0; int before = asked[id], buzzed = buzz.n; uint stops = FxClock.StopRequest;
                     fx.Play(new GameEvent("blast").Add("at", 20).Add("kind", 7).Add("k", 1).Add("cells", cells).Add("ks", hit ? new List<int> { 1 } : new List<int>()).Add("fang", true));
-                    Assert.AreEqual(hit, (bool)flag.GetValue(fx), "the special-hit reaction"); Assert.AreEqual(hit ? 1 : 0, asked[id] - before, "the blast sound"); Haptics.Flush(); Assert.AreEqual(hit ? 1 : 0, buzz.n - buzzed, "vibration"); yield return FxCapture.Frames(20);
+                    Assert.AreEqual(hit, (bool)flag.GetValue(fx), "the special-hit reaction"); Assert.AreEqual(hit ? 1 : 0, asked[id] - before, "the blast sound"); Haptics.Flush(); Assert.AreEqual(hit ? 1 : 0, buzz.n - buzzed, "vibration"); yield return FxCapture.Frames(20); Assert.AreEqual(hit, FxClock.StopRequest != stops, "the plain blast with its shake and hit-stop");
                 }
             }
             finally { Haptics.Reset(); Haptics.Backend = had; Haptics.Enabled = on; }
