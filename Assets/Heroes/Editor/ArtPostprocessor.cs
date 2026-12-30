@@ -68,7 +68,8 @@ namespace Heroes.Editor
 
         /// <summary>
         /// The rows of a close-up that stay on a phone, as shares of its height from the top: what the band shows and a little
-        /// more. AppSizeTests holds them against the tuning, so a band made taller or moved fails there first.
+        /// more. AppSizeTests holds them against the tuning, so a band made taller or moved fails there first, and so do moved eyes
+        /// (CutinBeat's tables): then raise GetVersion, or a phone keeps the old rows.
         /// </summary>
         public static Vector2 KeptRows(string slug, float tallPerWide)
         {

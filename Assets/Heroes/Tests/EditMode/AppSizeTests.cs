@@ -49,6 +49,18 @@ namespace Heroes.Tests.EditMode
             var v = Tuning<VeilTyrantTuning>.I; Boss("veil-tyrant", v.cutinWidth, v.cutinHeight, v.cutinCropW, 1 - v.cutinEyeRow / v.cutinImageRows);
         }
 
+        [Test]
+        public void MovedEyesRaiseTheImportVersion()
+        {
+            // The phone pictures were made with these rows. Unity does not import them again when a table in CutinBeat changes.
+            int sum = 0; foreach (var e in HeroArtLibrary.I.heroes)
+            {
+                if (e.cutin == null) continue; var keep = ArtPostprocessor.KeptRows(e.slug, e.cutin.rect.height / e.cutin.rect.width);
+                int n = 0; foreach (char c in e.slug) n = n * 31 + c; sum += n % 9973 * Mathf.RoundToInt(keep.x * 100) + n % 9949 * Mathf.RoundToInt(keep.y * 100);
+            }
+            Assert.AreEqual(-1231885, sum, "The rows a phone keeps of a close-up changed: raise ArtPostprocessor.GetVersion, then put this number here.");
+        }
+
         // The same sums as PlayCutin in the boss files.
         static void Boss(string slug, float wide, float tall, float crop, float eye)
         {

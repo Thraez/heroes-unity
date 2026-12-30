@@ -32,6 +32,7 @@ namespace Heroes.Presentation
             eye = eye, eyes = eyes,
         };
 
+        // Moving an eye up or down moves the rows a phone keeps of the plate: AppSizeTests then says what to do (docs/app-size.md).
         static readonly Dictionary<string, Look> Table = new Dictionary<string, Look>
         {
             // Vessa and Thorne: FIN_ART in heroes.html

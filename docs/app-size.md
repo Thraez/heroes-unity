@@ -35,7 +35,8 @@ There was only one CPU type in the APK already (64-bit ARM), and the pictures ha
   see-through (`ArtPostprocessor.EmptyUnseen`). The edge of a figure keeps its colour.
 - **Close-ups keep the rows that show.** The band of a cutscene shows about half the height of a `-cutin` picture. The rows
   above and below go black on Android, with 3% to spare. `AppSizeTests.ACloseUpKeepsEveryRowItsBandShows` holds that
-  against the tuning. If you make a band taller or move it, that test fails: change `KeptRows` and raise `GetVersion`.
+  against the tuning, and `MovedEyesRaiseTheImportVersion` against the eye places in `CutinBeat`. If you make a band taller
+  or move an eye, one of them fails and says what to do (`KeptRows`, `GetVersion`).
 - **Packing by kind** (ASTC; a bigger block is smaller and coarser): 6x6 for paintings, 8x8 for boss backdrops, maps and the
   menu background, 5x5 for effect pictures, 4x4 for UI. The effect sheets keep what `FxArt.PhoneBlock` says.
   The rules are in `ArtPostprocessor.Android`. After changing one, run Heroes > Art > Repack art for Android.
@@ -55,7 +56,8 @@ The PC game keeps its pictures. It only loses the film grain, the physics outlin
 - Side by sides from the textures of the two real APKs, at phone size and at 2x. Undone because it showed at 2x: 8x8 on splash
   pictures, figures, close-ups and hero backdrops.
 - An Intel build with the same code settings ran on an Android 11 emulator: first fight, chapter page, heroes, practice, Lab, all
-  cutscene previews, the Colossus mega and "Share play logs". No errors in the log. That run found the R8 trap above.
+  cutscene previews, the megas of all four bosses and "Share play logs". The close-ups of all 20 heroes and four bosses fill their
+  band to the edge. No errors in the log. That run found the R8 trap above.
 - **Not checked on a real phone.** The ARM build does not start on the emulator here, and neither did the old one.
   "Smaller builds" can make generic code a little slower, so look at the frame rate once on a phone.
 
