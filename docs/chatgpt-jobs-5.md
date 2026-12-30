@@ -1,0 +1,85 @@
+# ChatGPT jobs, round 5: a Dusk boss, title and store art, two reward effects, a bug hunt
+
+Written 30 Dec 2026. Four jobs, H to K. Each goes in its own new Work mode chat. They touch different files, so all of them can run at the same time.
+Send this line and change only the letter:
+
+> Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-5.md` and do Job H. Work through it without stopping to ask.
+
+Best order: H and I first (pictures), then J and K. When one is done, tell Claude "check job H".
+
+---
+
+# Rules for every job
+
+This is my own original fantasy puzzle game for phones: painted heroes, a gem board and big bosses. Never copy another game, artist or brand.
+
+- Do only the job you were given. Do not stop for small questions and do not search the web.
+- Change nothing in `C:/Users/pvpro/Documents/heroes-unity`. You only read there. Save only where your job says. Download nothing.
+- Keep every try. A second try of a picture ends in `-t2`, a third in `-t3`. At most three tries, then copy the best to the plain name and write down what is still wrong.
+- If you run out of image quota, stop and write which files are done and which is next, so the work can go on later.
+- At the end write in the chat one line for each file: the best try, and anything still wrong.
+
+# Job H: three ideas for a Dusk boss
+
+The game has five gem colours but only four bosses: Grove (the Hollow Colossus), Tide (the Rime Warden), Sun (the Veil Tyrant) and Ember (the Cinder Swarm). The fifth, violet Dusk, has none.
+Make three different ideas. I pick one, and only that one gets the full set of pictures later.
+
+**First look at** the four bosses: `C:/Users/pvpro/Documents/heroes-unity/Assets/Heroes/Art/Bosses/`, in each folder the plain picture, `-figure.png`, `-splash.png` and `-bg.png`.
+Then read the STYLE paragraph in Chat 1 of `C:/Users/pvpro/Documents/heroes-unity/docs/boss-chatgpt-messages.md`. It holds for every picture here.
+
+**What the new boss needs**
+- A shape you know at 100 pixels, unlike the others: we have a tree with one arm, an ice armour, a tall veiled figure with a halo, and a swarm of moths.
+- Violet and near black, with one second light colour. The Sun boss already has gold and rose, so stay away from those.
+- One part that can glow brighter while it charges a big attack, and one part that can break when the player stops it.
+- Eerie, sad or majestic. No blood, no gore. Not a dragon, not a plain skeleton, not a hooded reaper.
+
+**Three ideas**
+- A: a giant drowned bell with something alive inside it, hanging from chains that go up into the dark.
+- B: a huge night bird made of torn paper and ink, whose wings are pages.
+- C: your own best idea, as far from A and B as you can.
+
+For each one save in `C:/Users/pvpro/Documents/heroes-art-raw/dusk-boss/`:
+1. `a-figure.png` (`b-`, `c-`): 1024 x 1536, the whole boss from the front in a calm stance, 10 percent empty at every side, on one flat colour, green 0 200 60, with no green light on the boss.
+2. `a-charge.png`: the same boss at the moment before its big attack, an edit of picture 1, same size and same place.
+3. `a-place.png`: 1024 x 1536, where it lives, without the boss. The middle is dark and calm, because the boss stands there.
+
+Then make `three-ideas.png`: the three bosses side by side in front of their places, and under each one the same boss 100 pixels tall. And `ideas.txt`: for each boss a name, one sentence on who it was, and which part glows and which breaks.
+
+# Job I: title picture and store pictures
+
+Save in `C:/Users/pvpro/Documents/heroes-art-raw/ui/title/`. The game has no name yet, so there is no text anywhere. Leave calm room where a name can go.
+
+**The people** must be the same ones as in the game, not new ones. References in `C:/Users/pvpro/Documents/heroes-art-raw/`: `anim-pyra/raw/pyra-ref.png` (Ember), `anim-pell/raw/pell-ref.png` (Tide), `anim-moss/raw/moss-ref.png` (Grove),
+`anim-dawn/raw/dawn-ref.png` (Sun), `anim-vey/raw/vey-ref.png` (Dusk). The boss is `C:/Users/pvpro/Documents/heroes-unity/Assets/Heroes/Art/Bosses/hollow-colossus/hollow-colossus-figure.png`.
+
+1. `title-tall.png`, 1024 x 1536 or taller: the first screen of the game. Seen from low behind and beside them, the five heroes stand at the bottom in a loose half circle, each lit by their own colour. Above them the Hollow Colossus fills the sky, eye glowing.
+   Cut gems in the five colours fly up between them and the boss like sparks. The faces of at least three heroes show. The top quarter is calm and dark for a name, the bottom eighth is calm for a button. Everything important is inside the middle 80 percent of the width.
+2. `title-wide.png`, the same moment as a wide picture at 1536 x 1024: heroes at the left, boss at the right, gems between them. The middle is a little calmer, for a name.
+3. `feature.png`, exactly 1024 x 500, cut or painted from picture 2: clear at 300 pixels wide, no small details near the edges, no transparent parts.
+4. `back-soft.png`, 1024 x 1536: the forest of picture 1 with no people, no boss and no gems, soft and dark, as a quiet background behind screenshots.
+
+Check each hero against the reference before you call a picture done: hair, clothes, tool and colours. A wrong tool or a sixth finger means another try.
+
+# Job J: two reward effects in Blender
+
+Follow "Rules for both jobs" in `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-effects-3.md`, with two changes: the folder is `C:/Users/pvpro/Documents/heroes-art-raw/vfx-5/`, and both sheets are new, so there is no old one to match or compare.
+They are for the calm moments after a fight, when the player gets something. They should feel warm and earned, not like an explosion in battle.
+
+1. **`star-land.png`**, 1536 x 1024, 6 columns and 4 rows, 24 cells of 256 px, 30 a second. A golden star lands on the results screen and this happens round it. The game draws the star itself, a flat star about 110 px wide in the middle of the cell, so leave that
+   place without detail. Frames 1 to 3: a short hard flash and a thin ring. Then gold flakes and small cut chips of light fly out in all directions, unevenly, some big and near, some small and far, slow down in the air, turn over once and sink a little as
+   they fade. The last 3 frames are almost empty.
+2. **`hero-join.png`**, 1536 x 1024, the same grid and speed. A new hero joins the team and this plays behind the painted figure. A column of soft light rises from the ground and opens at the top like a flower. Broad ribbons of light curl round it, and small motes drift up.
+   It opens in the first 8 frames, stands for 10 and fades in the last 6. White and light grey only, because the game tints it in the colour of the hero: use the whole range from dark grey to white, so it keeps its depth when it is tinted. The bottom edge may be touched.
+
+# Job K: bug hunt 6, read only
+
+Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-bug-hunt-3.md` and follow its "Where", "Hard rules", "Read first" and "Report" sections. Write the report to `C:/Users/pvpro/Documents/heroes-art-raw/bug-hunt-6/`. Findings from hunt 5 are in
+`C:/Users/pvpro/Documents/heroes-art-raw/bug-hunt-5/`. They have been fixed: do not report them again unless the fix is wrong. You read and report. You change no code.
+
+Scope: what changed since commit `787cb078`. List it with `git diff --stat 787cb078 HEAD -- Assets/Heroes`. In this order:
+1. **Today's fight:** `Presentation/Data/DailyRecipe.cs`, `Presentation/Screens/DailyFight.cs`, `Presentation/Screens/DailyScreen.cs`, `Presentation/Settings/DailyBest.cs`. Look at midnight, a changed clock or time zone, a fight that is left and taken up again,
+   and anything that lets this fight change the journey, Free play or the own team, or the other way round.
+2. **The Heroes page and the player version:** `Presentation/Screens/HeroesScreen.cs`, `Presentation/Settings/PlayerVersion.cs`. Look for a way a player reaches the Lab, or a setting from a test version that stays on where the player cannot turn it off.
+3. **The fixes for hunt 5.** Does each one hold, and did it break something next to it?
+4. **Effects:** sparks (`FxBurst.Settle` in `VFX/FxParticles.cs`) and the boss taking a plain hit. Look for effects that outlive their fight.
+Ten real findings with exact lines beat fifty guesses. Say how sure you are of each.
