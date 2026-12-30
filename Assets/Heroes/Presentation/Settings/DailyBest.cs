@@ -48,10 +48,10 @@ namespace Heroes.Presentation
 
         static string Recipe(DayInfo day, DailyTuning k = null) => DailyRecipe.Fingerprint(day, k ?? Tuning<DailyTuning>.I);
 
-        /// <summary>Whether a later day than this one is written down. A text that is no date is not.</summary>
+        /// <summary>Whether a day at most two days later than this one is written down. Further ahead the clock was wrong then, and that must not hold back every day until it. A text that is no date holds nothing back.</summary>
         static bool NewerKept(string ds, string keyPrefix)
         {
-            return Saved(keyPrefix) is Dictionary<string, object> o && o.TryGetValue("day", out var d) && d is string kept && Date(kept, out var a) && Date(ds, out var b) && a > b;
+            return Saved(keyPrefix) is Dictionary<string, object> o && o.TryGetValue("day", out var d) && d is string kept && Date(kept, out var a) && Date(ds, out var b) && a > b && (a - b).TotalDays <= 2;
         }
         static bool Date(string ds, out DateTime date) => DateTime.TryParseExact(ds, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
         static object Saved(string keyPrefix) { try { return MiniJson.Parse(PlayerPrefs.GetString(keyPrefix + Pref, "")); } catch (Exception) { return null; } }

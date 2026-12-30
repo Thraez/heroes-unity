@@ -104,6 +104,8 @@ namespace Heroes.Tests.EditMode
             DailyStore.Record(day, Over(day, true, 27, 3), true, Pre); var o = DailyStore.Record(before, Over(before, true, 20, 3), true, Pre);
             Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves); Assert.AreEqual(1, DailyStore.Of(day, Pre).Tries); Assert.AreEqual(0, DailyStore.Of(before, Pre).Tries);
             Assert.IsFalse(o.Saved); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); Assert.AreEqual(Data.Bosses[before.Boss].Name, DailyWords.CopyLine(o), "it was won, so not \"not won yet\"");
+            // a clock that once stood years ahead does not hold back the days until then
+            var far = DailyFight.For(new DateTime(2030, 1, 1)); DailyStore.Record(far, Over(far, true, 27, 3), true, Pre); Assert.IsTrue(DailyStore.Record(before, Over(before, true, 20, 3), true, Pre).Saved); Assert.AreEqual(20, DailyStore.Of(before, Pre).Moves);
             // a text that is no date holds nothing back
             PlayerPrefs.SetString(Pre + DailyStore.Pref, "{\"day\":\"zzz\",\"tries\":1}"); Assert.IsTrue(DailyStore.Record(before, Over(before, true, 20, 3), true, Pre).Saved); Assert.AreEqual(20, DailyStore.Of(before, Pre).Moves);
         }
