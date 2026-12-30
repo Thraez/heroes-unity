@@ -188,9 +188,9 @@ namespace Heroes.Presentation
 
         static readonly Recogniser recogniser = new Recogniser(); static Game watched;
 
-        /// <summary>A real fight started: listen to it. Not for the Lab's stand-in fight, the tutorial or a launcher fight.</summary>
+        /// <summary>A real fight started: listen to it. Not for the Lab's stand-in fight, the tutorial, today's fight or a launcher fight.</summary>
         public static void Begin(Game g) { watched = g; recogniser.Reset(); }
-        /// <summary>Stop listening: the fight was a tool (tutorial, launcher) or a test button changed it.</summary>
+        /// <summary>Stop listening: the fight was a tool (tutorial, launcher), today's fight, or a test button changed it.</summary>
         public static void Stop() { watched = null; }
         public static bool Listening => watched != null && On;
 

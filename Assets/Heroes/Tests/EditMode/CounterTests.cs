@@ -46,6 +46,17 @@ namespace Heroes.Tests.EditMode
             g.boss.MegaNeed = 1; Match(g); Assert.IsTrue(g.boss.Broken);
         }
 
+        // Bug hunt 6: the hint asked the saved switch, not the fight, so it named marked squares where there were none and missed the ones that were there.
+        [Test]
+        public void TheMegaHintSaysMarksOnlyWhenThereAreSome()
+        {
+            foreach (var (lab, boss, marks) in new[] { ("counter", 0, true), ("roots", 0, true), ("", 0, false), ("counter,curtain,heropieces", 2, false) })
+            {
+                var g = New(lab, boss); Charge(g); Assert.AreEqual(marks, g.boss.Marks != null, lab);
+                string line = TutorialCoach.HintText(TutorialCoach.MegaHint(g)); StringAssert.Contains("Mega soon!", line); Assert.AreEqual(marks, line.Contains("marked squares"), lab); Assert.AreEqual(!marks, line.Contains("damage shown"), lab);
+            }
+        }
+
         [Test]
         public void ThePatchIsTwoByThreeInsideTheBoard()
         {

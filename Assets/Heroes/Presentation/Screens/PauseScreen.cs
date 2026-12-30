@@ -10,7 +10,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class PauseScreen : MenuScreen
     {
-        SettingRowSet rows; RectTransform pills, testBox; UiRow teamRow, chapterRow; UiPill bossPill, movePill;
+        SettingRowSet rows; RectTransform pills, testBox; UiRow teamRow, chapterRow, dailyRow; UiPill bossPill, movePill;
         public PauseScreen(HeroesApp app) : base(app) { }
 
         public override void Build(RectTransform frame)
@@ -27,6 +27,7 @@ namespace Heroes.Presentation
             UiParts.Section(Card, "Menu");
             teamRow = UiParts.LinkRow(Card, "Change team", null, UiIcon.Team, () => app.OpenTeamPick());
             chapterRow = UiParts.LinkRow(Card, "Back to the chapter", null, UiIcon.Chevron, () => app.OpenChapter());
+            dailyRow = UiParts.LinkRow(Card, "Back to the journey", "Ends this try. It won't count.", UiIcon.Chevron, () => app.LeaveDaily()); dailyRow.rt.name = "LeaveDaily";
             UiParts.LinkRow(Card, "Settings", null, UiIcon.Gear, () => app.OpenSettings());
             if (!PlayerVersion.On) UiParts.LinkRow(Card, "Lab and advanced", null, UiIcon.Flask, () => app.OpenLab());
             UiParts.Button(Card, "Restart this fight", UiStyle.Danger, () => app.RestartFight(), UiIcon.Restart);
@@ -51,6 +52,7 @@ namespace Heroes.Presentation
             if (g == null) return;
             // today's fight has its own team: the row leads to its page. A chapter fight with a set team has none to change, and its way out is the path
             var cf = app.ChapterFightOn; teamRow.rt.gameObject.SetActive(cf == null || cf.freeTeam); teamRow.label.text = app.DailyOn != null ? "Today's fight" : "Change team"; chapterRow.rt.gameObject.SetActive(cf != null);
+            dailyRow.rt.gameObject.SetActive(app.DailyOn != null); dailyRow.label.text = app.DailyFromFree ? "Back to Free play" : "Back to the journey";
             bossPill.SetText(g.boss.D.Name); bossPill.SetElement(g.boss.D.El);
             movePill.SetText(Where(g));
         }

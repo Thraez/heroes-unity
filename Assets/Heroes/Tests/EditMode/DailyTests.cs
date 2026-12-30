@@ -86,20 +86,46 @@ namespace Heroes.Tests.EditMode
         public void TheBestOfTheDayIsKeptAndTheNextDayStartsClean()
         {
             var day = DailyFight.For(new DateTime(2026, 12, 30)); var next = DailyFight.For(new DateTime(2026, 12, 31));
-            Assert.AreEqual("", DailyWords.Best(DailyStore.Of(day.Ds, Pre)));
+            Assert.AreEqual("", DailyWords.Best(DailyStore.Of(day, Pre)));
             DailyStore.Record(day, Over(day, false, 30, 0, 0.4), true, Pre); var o = DailyStore.Record(day, Over(day, false, 30, 0, 0.119), true, Pre); Assert.AreEqual("Your closest try so far.", DailyWords.Compare(o)); Assert.AreEqual("Not won yet. Closest: 12% left.", DailyWords.Best(o.Best));
             o = DailyStore.Record(day, Over(day, true, 30, 3), true, Pre); StringAssert.Contains("first win", DailyWords.Compare(o));
-            o = DailyStore.Record(day, Over(day, true, 27, 2), true, Pre); Assert.AreEqual("3 moves fewer than your best before.", DailyWords.Compare(o)); Assert.AreEqual(3, o.Best.Stars, "a win with a fallen hero takes no star away"); Assert.AreEqual("Won in 27 moves. Try for fewer.", DailyWords.Best(DailyStore.Of(day.Ds, Pre)));
+            o = DailyStore.Record(day, Over(day, true, 27, 2), true, Pre); Assert.AreEqual("3 moves fewer than your best before.", DailyWords.Compare(o)); Assert.AreEqual(3, o.Best.Stars, "a win with a fallen hero takes no star away"); Assert.AreEqual("Won in 27 moves. Try for fewer.", DailyWords.Best(DailyStore.Of(day, Pre)));
             Assert.AreEqual("As good as your best: 27 moves.", DailyWords.Compare(DailyStore.Record(day, Over(day, true, 27, 2), true, Pre))); Assert.AreEqual("Your best is still 27 moves.", DailyWords.Compare(DailyStore.Record(day, Over(day, true, 41, 1), true, Pre))); StringAssert.Contains("still a win in 27", DailyWords.Compare(DailyStore.Record(day, Over(day, false, 9, 0, 0.9), true, Pre)));
-            o = DailyStore.Record(day, Over(day, true, 2, 3), false, Pre); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); Assert.AreEqual(27, DailyStore.Of(day.Ds, Pre).Moves, "a test button was used");
+            o = DailyStore.Record(day, Over(day, true, 2, 3), false, Pre); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); StringAssert.Contains("best of the day 27 moves", DailyWords.CopyLine(o)); Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves, "a test button was used");
 
-            Assert.AreEqual(0, DailyStore.Of(next.Ds, Pre).Tries); DailyStore.Record(next, Over(next, true, 35, 3), true, Pre); Assert.AreEqual(35, DailyStore.Of(next.Ds, Pre).Moves); Assert.AreEqual(0, DailyStore.Of(day.Ds, Pre).Tries);
+            Assert.AreEqual(0, DailyStore.Of(next, Pre).Tries); DailyStore.Record(next, Over(next, true, 35, 3), true, Pre); Assert.AreEqual(35, DailyStore.Of(next, Pre).Moves); Assert.AreEqual(0, DailyStore.Of(day, Pre).Tries);
+        }
+
+        // Bug hunt 6: a phone set back a day wrote that day's fight over the best of the newer one.
+        [Test]
+        public void AClockTurnedBackLeavesTheNewerDayAlone()
+        {
+            var day = DailyFight.For(new DateTime(2026, 12, 31)); var before = DailyFight.For(new DateTime(2026, 12, 30));
+            DailyStore.Record(day, Over(day, true, 27, 3), true, Pre); var o = DailyStore.Record(before, Over(before, true, 20, 3), true, Pre);
+            Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves); Assert.AreEqual(1, DailyStore.Of(day, Pre).Tries); Assert.AreEqual(0, DailyStore.Of(before, Pre).Tries);
+            Assert.IsFalse(o.Saved); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); Assert.AreEqual(Data.Bosses[before.Boss].Name, DailyWords.CopyLine(o), "it was won, so not \"not won yet\"");
+            // a text that is no date holds nothing back
+            PlayerPrefs.SetString(Pre + DailyStore.Pref, "{\"day\":\"zzz\",\"tries\":1}"); Assert.IsTrue(DailyStore.Record(before, Over(before, true, 20, 3), true, Pre).Saved); Assert.AreEqual(20, DailyStore.Of(before, Pre).Moves);
+        }
+
+        // Bug hunt 6: an update that changes the day's fight kept the best of the old one, a win in a fight nobody can play any more.
+        [Test]
+        public void ABestCountsOnlyForTheFightItWasMadeIn()
+        {
+            var day = DailyFight.For(new DateTime(2026, 12, 30)); var k = Tuning<DailyTuning>.I; DailyStore.Record(day, Over(day, true, 27, 3), true, Pre); Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves);
+            DailyTuning Changed(Action<DailyBoss> how) { var t = UnityEngine.Object.Instantiate(k); how(t.bosses[day.Boss]); return t; }
+            foreach (var t in new[] { Changed(b => b.hp += 1), Changed(b => b.dmg += 0.1) }) { Assert.AreEqual(0, DailyStore.Of(day, Pre, t).Tries); UnityEngine.Object.DestroyImmediate(t); }
+            var stars = Changed(b => b.stars++); Assert.AreEqual(1, DailyStore.Of(day, Pre, stars).Tries, "the fight is the same"); UnityEngine.Object.DestroyImmediate(stars);
+            var team = (int[])day.Team.Clone(); team[2] = (team[2] + 1) % Data.Offered(2); Assert.AreEqual(0, DailyStore.Of(new DayInfo { Ds = day.Ds, Seed = day.Seed, Boss = day.Boss, Team = team }, Pre).Tries, "another hero");
+            Assert.AreEqual(0, DailyStore.Of(new DayInfo { Ds = day.Ds, Seed = day.Seed, Boss = (day.Boss + 1) % 4, Team = day.Team }, Pre).Tries, "another boss");
+            // a save from before the fingerprint
+            PlayerPrefs.SetString(Pre + DailyStore.Pref, "{\"day\":\"2026-12-30\",\"tries\":2,\"stars\":3,\"moves\":27,\"left\":0}"); Assert.AreEqual(0, DailyStore.Of(day, Pre).Tries); Assert.AreEqual(1, DailyStore.Record(day, Over(day, true, 30, 3), true, Pre).Best.Tries);
         }
 
         [Test]
         public void ABrokenSaveIsAnEmptyDay()
         {
-            foreach (var bad in new[] { "", "{", "[]", "{\"day\":5}", "{\"day\":\"2026-12-30\",\"stars\":\"x\",\"moves\":-4}" }) { PlayerPrefs.SetString(Pre + DailyStore.Pref, bad); var b = DailyStore.Of("2026-12-30", Pre); Assert.IsFalse(b.Won, bad); Assert.AreEqual(0, b.Moves, bad); }
+            foreach (var bad in new[] { "", "{", "[]", "{\"day\":5}", "{\"day\":\"2026-12-30\",\"recipe\":\"" + DailyRecipe.Fingerprint(DailyFight.For(new DateTime(2026, 12, 30)), Tuning<DailyTuning>.I) + "\",\"stars\":\"x\",\"moves\":-4}" }) { PlayerPrefs.SetString(Pre + DailyStore.Pref, bad); var b = DailyStore.Of(DailyFight.For(new DateTime(2026, 12, 30)), Pre); Assert.IsFalse(b.Won, bad); Assert.AreEqual(0, b.Moves, bad); }
             CollectionAssert.Contains(SettingsStore.AllPrefKeys, DailyStore.Pref);
         }
 

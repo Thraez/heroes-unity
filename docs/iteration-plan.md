@@ -521,11 +521,13 @@ another team, and it is the first place to try a hero you have not won.
 | Page | The date, the boss with his question, the best of today, the five heroes with what they do (a tap opens their page), Fight. A hero to come says "Not yours yet" |
 | Way in | A slim card with the boss's face: beside the star line of the journey, and above the bosses in Free play, from the fight on where the journey lets you pick a team (chapter 1, fight 6) |
 | After the fight | Compared with the best of today, then again or back to the page. No journey stars, no heroes, no Free play bests or feats |
+| Leaving | Pause leads back to the page it was opened from. That try ends and is not counted; the next one has the same board |
 | Midnight | A fight counts for the day it was started on. Every page turns to the new fight by itself |
 
 - **What decides it:** the date and `DailyTuning`, nothing the player has set (`Data/DailyRecipe.cs`). Two days running share neither the boss nor a hero:
   every other day rolls freely and the days between avoid both neighbours. Team power is 10 to 14. The board is the same on every try, on purpose.
-- **What is kept:** the best of one day (`heroes.daily`), nothing older. No streak, no reward, no countdown, nothing lost for a day missed.
+- **What is kept:** the best of one day (`heroes.daily`), nothing older. A fight of an earlier day than the saved one (a clock turned back) is not saved, and an
+  update that changes the day's boss, team, health or damage starts that day clean. No streak, no reward, no countdown, nothing lost for a day missed.
 - **Phones with different versions** get different fights once a new hero is offered or `DailyTuning` changes.
 - **Bots,** 60 dates from 30 December, 40 boards each: 89% won in 26 moves, 31 of 60 days between 65 and 95%, 26 above it and 3 below
   (47 to 63%): the given team sways a day more than the boss does. The health and hits of the bosses for this fight alone are in `DailyTuning.bosses`;

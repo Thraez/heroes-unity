@@ -377,6 +377,51 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
+        // Bug hunt 6: Tamsin's bomb outlived a restart, then fell off the new boss in a puff of smoke.
+        [UnityTest]
+        public IEnumerator ARestartTakesTheBombAndItsSmoke([Values(false, true)] bool falling)
+        {
+            yield return FxCapture.Load(11, 0, "", team: new[] { 3, 1, 1, 1, 1 }); yield return FxCapture.Frames(10); var hg = FxCapture.Game;
+            int Smoke() => FxStage.I.Layer(FxLayer.BoardFx).GetComponentsInChildren<ParticleSystem>().Length;   // where the bomb puffs; the bosses' own smoke is in other layers
+            int before = Smoke(); var bomb = Heroes.Presentation.Abilities.BombProp.Throw(hg.Director, 0, new Vector2(200, 900), 0.05f); if (bomb == null) Assert.Ignore("no bomb sheet"); yield return FxCapture.Frames(20); Assert.IsNotNull(GameObject.Find("Bomb"));
+            if (falling) { bomb.Drop(); yield return FxCapture.Frames(3); Assert.Greater(Smoke(), before, "setup: it falls in smoke"); }
+            hg.StartWith(new GameOptions { Seed = 9, Team = TeamPick.Picks(3, 1, 1, 1, 1), Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 0, Level = 1, Rank = 0 }); yield return null;
+            Assert.IsNull(GameObject.Find("Bomb"), "it is on the new board"); Assert.IsNull(Heroes.Presentation.Abilities.BombProp.Of(0));
+            for (int i = 0; i < 150; i++) { yield return null; Assert.LessOrEqual(Smoke(), before, "smoke on the new board, frame " + i); }
+        }
+
+        // Bug hunt 6: in a hit-stop the sparks of a plain hit stood still while the boss swung on.
+        [UnityTest]
+        public IEnumerator AHitStopHoldsTheRecoilOfAPlainHit()
+        {
+            yield return Ready(1); var v = FxCapture.Game.Director.Boss.View; if (v.Posed && v.Player.Dead) Assert.Ignore("he is down");
+            v.PlainHit(5, HeroesFx.Card(1), HeroesFx.BossHome); yield return FxCapture.Frames(3); var held = v.PlainNow; Assert.AreNotEqual(0f, held.rot, "setup: he swings");
+            FxClock.HitStop(0.2f); for (int i = 0; i < 9; i++) { yield return null; Assert.IsTrue(FxClock.Stopped); Assert.AreEqual(held, v.PlainNow, "frame " + i); }
+            // a second hit in the same stop is a hit of its own, and waits as well
+            v.PlainHit(3, HeroesFx.Card(4), HeroesFx.BossHome); while (FxClock.Stopped) yield return null; yield return FxCapture.Frames(4); Assert.AreNotEqual(held, v.PlainNow, "and he swings on after it");
+            yield return FxCapture.Frames(135); Assert.AreEqual(default(BossPose), v.PlainNow, "back where he stood");
+        }
+
+        sealed class Buzz : IHapticsBackend { public int n; public void Vibrate(int ms, int strength) { n++; } public void Double(int ms, int gapMs, int strength) { n++; } }
+
+        // Bug hunt 6: a Fang whose gem was gone still sounded and buzzed like a blast, and made a plain match hit like a special.
+        [UnityTest]
+        public IEnumerator AFangThatFindsNothingIsNoBlast()
+        {
+            yield return Ready(); var fx = FxCapture.Game.Director; var flag = typeof(HeroesFx).GetField("blastThisFrame", NonPublic); int id = (int)Heroes.Presentation.Audio.SoundId.Blast; var asked = Heroes.Presentation.Audio.HeroesAudio.Requested;
+            var buzz = new Buzz(); var had = Haptics.Backend; var on = Haptics.Enabled; Haptics.Reset(); Haptics.Backend = buzz; Haptics.Enabled = () => true;
+            try
+            {
+                foreach (var cells in new[] { new List<int>(), new List<int> { 20 } })
+                {
+                    bool hit = cells.Count > 0; int before = asked[id], buzzed = buzz.n; uint stops = FxClock.StopRequest;
+                    fx.Play(new GameEvent("blast").Add("at", 20).Add("kind", 7).Add("k", 1).Add("cells", cells).Add("ks", hit ? new List<int> { 1 } : new List<int>()).Add("fang", true));
+                    Assert.AreEqual(hit, (bool)flag.GetValue(fx), "the special-hit reaction"); Assert.AreEqual(hit ? 1 : 0, asked[id] - before, "the blast sound"); Haptics.Flush(); Assert.AreEqual(hit ? 1 : 0, buzz.n - buzzed, "vibration"); yield return FxCapture.Frames(20); Assert.AreEqual(hit, FxClock.StopRequest != stops, "the plain blast with its shake and hit-stop");
+                }
+            }
+            finally { Haptics.Reset(); Haptics.Backend = had; Haptics.Enabled = on; }
+        }
+
         // Bug hunt 4: a restart in the middle of Wren's Banish lets go of the thread and shells the cast was holding.
         [UnityTest]
         public IEnumerator RestartLetsGoOfWhatTheShellsHold()

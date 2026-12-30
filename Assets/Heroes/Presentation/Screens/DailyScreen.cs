@@ -33,8 +33,8 @@ namespace Heroes.Presentation
 
         void Press()
         {
-            if (day == null || day.Ds != DailyFight.Today().Ds) { Rebuild(); return; }   // midnight passed just now: the player sees the new fight first
-            if (app.MidFight && app.DailyOn?.Ds == day.Ds) app.BackToFight(); else app.StartDaily();
+            if (day == null || day.Ds != DailyRecipe.DateOf(DailyFight.Now)) { Rebuild(); return; }   // midnight passed just now: the player sees the new fight first
+            if (app.MidFight && app.DailyOn?.Ds == day.Ds) app.BackToFight(); else app.StartDaily(day);   // the one on the page: the clock is not asked again
         }
 
         protected override void OnShow() { Rebuild(); }
@@ -43,7 +43,7 @@ namespace Heroes.Presentation
         /// <summary>Draws the fight of the day it is now.</summary>
         public void Rebuild()
         {
-            var k = K; day = DailyFight.Today(); var best = DailyStore.Of(day.Ds); var d = Data.Bosses[day.Boss];
+            var k = K; day = DailyFight.Today(); var best = DailyStore.Of(day); var d = Data.Bosses[day.Boss];
             Heading.SetSubtitle(DailyWords.Date(day) + ". The same fight for everyone.");
             UiKit.Clear(boss); FillBoss(d, best);
             UiKit.Clear(heroes); for (int c = 0; c < 5; c++) HeroCard(c, day.Team[c]);
@@ -92,7 +92,7 @@ namespace Heroes.Presentation
         public void Refresh(bool wide)
         {
             UiKit.Clear(box); box.gameObject.SetActive(app.DailyOpen); if (!app.DailyOpen) return;
-            var k = Tuning<MenuTuning>.I; var t = Tuning<DailyTuning>.I; var day = DailyFight.Today(); var best = DailyStore.Of(day.Ds); var d = Data.Bosses[day.Boss];
+            var k = Tuning<MenuTuning>.I; var t = Tuning<DailyTuning>.I; var day = DailyFight.Today(); var best = DailyStore.Of(day); var d = Data.Bosses[day.Boss];
             if (wide) UiKit.Le(box.gameObject, minW: 0, prefW: 0, flexW: 1, flexH: 0); else UiKit.Le(box.gameObject, minW: t.entryWidth, prefW: t.entryWidth, flexW: 0, flexH: 0);
             var card = UiParts.Card(box, journey ? "ChapterDaily" : "FreeDaily", t.entry, () => app.OpenDaily());
             var row = UiKit.Rect(card.content, "Row"); UiKit.Stretch(row, 10, 0, 16, 0); var line = UiKit.Horz(row, 14, 0); line.childForceExpandHeight = false;

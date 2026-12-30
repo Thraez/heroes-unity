@@ -9,10 +9,10 @@ namespace Heroes.Presentation
     /// </summary>
     public abstract partial class BossView
     {
-        float plainAt = -9, plainWeight, plainSide = 1; BossPose plainFrom, plainNow;
+        float plainAt = -9, plainAge = 9, plainWeight, plainSide = 1; BossPose plainFrom, plainNow;
 
-        /// <summary>Seconds since the last plain match landed, in the time of its motion (quicker with Fast effects).</summary>
-        protected float PlainAge => (time - plainAt) * (CutsceneDirector.FastMode ? Tuning<PlainHitTuning>.I.fast : 1);
+        /// <summary>Seconds since the last plain match landed, in the time of its motion (quicker with Fast effects). A hit-stop holds it, as it holds the sparks of the hit.</summary>
+        protected float PlainAge => plainAge * (CutsceneDirector.FastMode ? Tuning<PlainHitTuning>.I.fast : 1);
         /// <summary>What the last plain match adds to the body this frame.</summary>
         public BossPose PlainNow => plainNow;
         /// <summary>Gems in that match, or <see cref="PlainHitTuning.Special"/>.</summary>
@@ -27,7 +27,7 @@ namespace Heroes.Presentation
             bool again = plainAt == time;   // the second colour of the same blast: one reaction for both
             LastHitAt = HeroesFx.Now; LastHitBig = false; if (again && n <= PlainSize) return;
             if (Posed && Player.Dead) return;
-            plainFrom = plainNow; plainAt = time; PlainSize = n; plainWeight = PlainHitTuning.Of(k.weight, n);
+            plainFrom = plainNow; plainAt = time; plainAge = 0; PlainSize = n; plainWeight = PlainHitTuning.Of(k.weight, n);
             plainSide = from.x <= at.x ? 1 : -1;   // pushed away from the hero who shot
             PlainChips(k, at, Calm ? k.calm : 1);
         }
@@ -42,8 +42,9 @@ namespace Heroes.Presentation
         protected static float Push(float t, Vector3 span) =>
             t < span.x ? Ease.OutCubic(t / Mathf.Max(0.001f, span.x)) : t < span.x + span.y ? 1 : 1 - Ease.InOutSine(Mathf.Clamp01((t - span.x - span.y) / Mathf.Max(0.001f, span.z)));
 
-        BossPose StepPlain()
+        BossPose StepPlain(float dt)
         {
+            if (!FxClock.Stopped) plainAge += dt;
             float t = PlainAge; if (t > 2) return plainNow = default;
             var k = Tuning<PlainHitTuning>.I;
             var p = Calm ? new BossPose { rot = -plainSide * k.heavyGive.y, sy = -k.heavyGive.x * 0.5f } * (Push(t, k.heavyTime) * k.calm) : PlainPose(k, t, plainSide);
