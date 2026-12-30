@@ -88,7 +88,7 @@ namespace Heroes.Tests.PlayMode
             var day = app.DailyPage.Day; DateTime late = new DateTime(2026, 12, 30, 23, 59, 59), next = new DateTime(2026, 12, 31); Assert.AreNotEqual(day.Boss, DailyFight.For(next).Boss);
             // midnight passed before the tap: the new fight is shown, and none starts
             DailyFight.Clock = () => next; ChapterFlow.Press(app, "DailyFight"); Assert.IsFalse(app.MidFight); Assert.IsTrue(app.DailyPage.Visible); Assert.AreEqual("2026-12-31", app.DailyPage.Day.Ds);
-            DailyFight.Clock = () => late; yield return FxCapture.Frames(4); Assert.AreEqual(day.Ds, app.DailyPage.Day.Ds);
+            yield return FxCapture.Frames(4); DailyFight.Clock = () => late; yield return FxCapture.Frames(4); Assert.AreEqual(day.Ds, app.DailyPage.Day.Ds);
             // midnight passes just after the first look at the clock
             int asked = 0; DailyFight.Clock = () => asked++ == 0 ? late : next; ChapterFlow.Press(app, "DailyFight"); Assert.IsTrue(app.MidFight); Assert.AreEqual(day.Ds, app.DailyOn.Ds); Assert.AreEqual(Data.Bosses[day.Boss].Name, app.Host.Game.boss.D.Name);
         }

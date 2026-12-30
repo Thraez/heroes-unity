@@ -50,9 +50,9 @@ namespace Heroes.Tests.EditMode
         [Test]
         public void TheMegaHintSaysMarksOnlyWhenThereAreSome()
         {
-            foreach (var (lab, boss, marks) in new[] { ("counter", 0, true), ("roots", 0, true), ("", 0, false), ("counter,curtain", 2, false) })
+            foreach (var (lab, boss, marks) in new[] { ("counter", 0, true), ("roots", 0, true), ("", 0, false), ("counter,curtain,heropieces", 2, false) })
             {
-                var g = New(lab, boss); Charge(g); if (boss == 2) g.boss.Curtain = 0; Assert.AreEqual(marks, g.boss.Marks != null, lab);
+                var g = New(lab, boss); Charge(g); Assert.AreEqual(marks, g.boss.Marks != null, lab);
                 string line = TutorialCoach.HintText(TutorialCoach.MegaHint(g)); StringAssert.Contains("Mega soon!", line); Assert.AreEqual(marks, line.Contains("marked squares"), lab); Assert.AreEqual(!marks, line.Contains("damage shown"), lab);
             }
         }
