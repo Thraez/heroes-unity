@@ -30,20 +30,23 @@ namespace Heroes.Presentation
     /// <summary>
     /// The best of the one day that was played last (PlayerPrefs, heroes.daily). Asked for any other day it knows nothing, so a
     /// new day starts clean by itself. It keeps no history and counts no days: a day missed leaves no mark. A clock that was turned
-    /// back does not lose the newer day: a fight of an earlier one is not written down.
+    /// back does not lose the newer day: a fight of an earlier one is not written down. The fight's fingerprint stands with the day,
+    /// so a best from before an update that changed the fight is not one of this fight.
     /// </summary>
     public static class DailyStore
     {
         public const string Pref = "heroes.daily";
 
-        /// <param name="ds">The day, as DayInfo.Ds.</param>
-        public static DailyBest Of(string ds, string keyPrefix = "")
+        /// <param name="k">What the day's fight is made with. Null: the tuning of the game.</param>
+        public static DailyBest Of(DayInfo of, string keyPrefix = "", DailyTuning k = null)
         {
             var b = new DailyBest();
-            if (!(Saved(keyPrefix) is Dictionary<string, object> o) || !(o.TryGetValue("day", out var d) && d is string day && day == ds)) return b;
+            if (!(Saved(keyPrefix) is Dictionary<string, object> o) || !(o.TryGetValue("day", out var d) && d is string day && day == of.Ds) || !(o.TryGetValue("recipe", out var r) && r is string recipe && recipe == Recipe(of, k))) return b;
             int Num(string k, int max) => o.TryGetValue(k, out var v) && v is double n && !double.IsNaN(n) ? (int)Math.Max(0, Math.Min(max, n)) : 0;
             b.Tries = Num("tries", 99999); b.Stars = Num("stars", 3); b.Moves = b.Won ? Num("moves", 9999) : 0; b.Left = Num("left", 100); return b;
         }
+
+        static string Recipe(DayInfo day, DailyTuning k = null) => DailyRecipe.Fingerprint(day, k ?? Tuning<DailyTuning>.I);
 
         /// <summary>Whether a later day than this one is written down. A text that is no date is not.</summary>
         static bool NewerKept(string ds, string keyPrefix)
@@ -56,13 +59,13 @@ namespace Heroes.Presentation
         /// <summary>Writes down a finished fight under the day it was started on. Nothing is kept with save off (a test button was used), or when a later day is written down already.</summary>
         public static DailyOutcome Record(DayInfo day, Game g, bool save = true, string keyPrefix = "")
         {
-            save = save && !NewerKept(day.Ds, keyPrefix); var was = Of(day.Ds, keyPrefix); var b = new DailyBest { Tries = was.Tries, Stars = was.Stars, Moves = was.Moves, Left = was.Left };
+            save = save && !NewerKept(day.Ds, keyPrefix); var was = Of(day, keyPrefix); var b = new DailyBest { Tries = was.Tries, Stars = was.Stars, Moves = was.Moves, Left = was.Left };
             var o = new DailyOutcome { Day = day, Won = g.won, Saved = save, Moves = g.made, Left = g.won ? 0 : LeftOf(g), Before = was, Best = b };
             if (!save) return o;
             b.Tries++;
             if (g.won) { b.Stars = Math.Max(b.Stars, Math.Max(1, g.stars)); b.Moves = was.Won ? Math.Min(was.Moves, g.made) : g.made; }
             else b.Left = was.Left == 0 ? o.Left : Math.Min(was.Left, o.Left);
-            var sb = new StringBuilder(); MiniJson.Write(sb, new Dictionary<string, object> { ["day"] = day.Ds, ["tries"] = b.Tries, ["stars"] = b.Stars, ["moves"] = b.Moves, ["left"] = b.Left });
+            var sb = new StringBuilder(); MiniJson.Write(sb, new Dictionary<string, object> { ["day"] = day.Ds, ["recipe"] = Recipe(day), ["tries"] = b.Tries, ["stars"] = b.Stars, ["moves"] = b.Moves, ["left"] = b.Left });
             PlayerPrefs.SetString(keyPrefix + Pref, sb.ToString()); PlayerPrefs.Save(); return o;
         }
 

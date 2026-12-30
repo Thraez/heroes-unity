@@ -53,10 +53,18 @@ namespace Heroes.Presentation
         }
 
         /// <summary>FNV-1a over the digits of YYYY-MM-DD.</summary>
-        static int SeedOf(string ds)
+        static int SeedOf(string ds) => (int)(Fnv(ds.Replace("-", "")) % 1000000000u) + 1;
+
+        static uint Fnv(string s) { uint h = 2166136261u; foreach (char ch in s) { h ^= ch; h = unchecked(h * 16777619u); } return h; }
+
+        /// <summary>
+        /// A short mark of what the day's fight is: the boss, the five heroes, his health and how hard he hits. An update can change
+        /// them within a day, and then a best from before is a best in another fight (DailyStore). By name, since places in the lists move.
+        /// </summary>
+        public static string Fingerprint(DayInfo day, DailyTuning k)
         {
-            uint h = 2166136261u; foreach (char ch in ds) if (ch != '-') { h ^= ch; h = unchecked(h * 16777619u); }
-            return (int)(h % 1000000000u) + 1;
+            var b = k.bosses[day.Boss]; var s = Data.Bosses[day.Boss].Name; for (int c = 0; c < day.Team.Length; c++) s += "|" + Data.Heroes[c][day.Team[c]].Name;
+            return Fnv(s + "|" + b.hp.ToString("R", CultureInfo.InvariantCulture) + "|" + b.dmg.ToString("R", CultureInfo.InvariantCulture)).ToString("x8", CultureInfo.InvariantCulture);
         }
 
         /// <summary>Team power of one pick per colour.</summary>
