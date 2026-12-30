@@ -46,6 +46,9 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Her bomb, or null when none hangs (one that goes off or falls does not count).</summary>
         public static BombProp Of(int slot) { foreach (var k in live) if (k != null && k.slot == slot && k.blowAge < 0 && k.dropAge < 0) return k; return null; }
 
+        /// <summary>A new fight: the bombs of the old one are gone at once with their sparks, without falling off.</summary>
+        public static void Clear() { foreach (var k in live) if (k != null) { k.gameObject.SetActive(false); Destroy(k.gameObject); } live.Clear(); }
+
         /// <summary>Throws a bomb from a point (play px) to the boss, where it lands after <paramref name="fly"/> seconds. One that hangs there is kept. Null without the sheet.</summary>
         public static BombProp Throw(HeroesFx fx, int slot, Vector2 from, float fly)
         {

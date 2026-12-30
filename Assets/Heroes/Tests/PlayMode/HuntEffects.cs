@@ -377,6 +377,19 @@ namespace Heroes.Tests.PlayMode
             }
         }
 
+        // Bug hunt 6: Tamsin's bomb outlived a restart, then fell off the new boss in a puff of smoke.
+        [UnityTest]
+        public IEnumerator ARestartTakesTheBombAndItsSmoke([Values(false, true)] bool falling)
+        {
+            yield return FxCapture.Load(11, 0, "", team: new[] { 3, 1, 1, 1, 1 }); yield return FxCapture.Frames(10); var hg = FxCapture.Game;
+            int Smoke() { int n = 0; foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) if (ps.name == "ps_Smoke") n++; return n; }
+            int before = Smoke(); var bomb = Heroes.Presentation.Abilities.BombProp.Throw(hg.Director, 0, new Vector2(200, 900), 0.05f); if (bomb == null) Assert.Ignore("no bomb sheet"); yield return FxCapture.Frames(20); Assert.IsNotNull(GameObject.Find("Bomb"));
+            if (falling) { bomb.Drop(); yield return FxCapture.Frames(3); Assert.Greater(Smoke(), before, "setup: it falls in smoke"); }
+            hg.StartWith(new GameOptions { Seed = 9, Team = TeamPick.Picks(3, 1, 1, 1, 1), Mode = "moves", Lab = new Lab(), Contracts = new string[0], Boss = 1, Level = 1, Rank = 0 });
+            Assert.IsNull(GameObject.Find("Bomb"), "gone before the new board is drawn"); Assert.IsNull(Heroes.Presentation.Abilities.BombProp.Of(0));
+            for (int i = 0; i < 150; i++) { yield return null; Assert.LessOrEqual(Smoke(), before, "smoke on the new board, frame " + i); }
+        }
+
         // Bug hunt 4: a restart in the middle of Wren's Banish lets go of the thread and shells the cast was holding.
         [UnityTest]
         public IEnumerator RestartLetsGoOfWhatTheShellsHold()
