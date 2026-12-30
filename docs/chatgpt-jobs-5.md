@@ -83,3 +83,13 @@ Scope: what changed since commit `787cb078`. List it with `git diff --stat 787cb
 3. **The fixes for hunt 5.** Does each one hold, and did it break something next to it?
 4. **Effects:** sparks (`FxBurst.Settle` in `VFX/FxParticles.cs`) and the boss taking a plain hit. Look for effects that outlive their fight.
 Ten real findings with exact lines beat fifty guesses. Say how sure you are of each.
+
+# Job L: the two reward effects again
+
+Read "Job J" above first: folder, sizes, grid, speed and the frame plan still hold. Copy your first sheets to `vfx-5/old/`. Then make both again from a fresh idea, because the first ones do not work yet:
+
+1. **`star-land.png`.** What is wrong: from frame 4 on it is a thin ring of small crumbs, all at the same distance from the middle, and they hang still for ten frames. There is no moment of landing. Wanted: frames 1 and 2 a bright, thick burst that fills half the cell.
+   Then 25 to 35 chips and flakes in three clear sizes, the biggest about 30 px, thrown to very different distances, so the cell is filled unevenly from the star to the edge. They fly fast, slow down, fall in a curve and spin. No two frames may look alike.
+   Each big chip has a light side and a dark side. At 150 pixels wide it must read as a joyful hit of gold.
+2. **`hero-join.png`.** What is wrong: it reads as a stone goblet or a plant in a pot, with hard edges and a clear object in the middle. Wanted: only light and air, no object. A wide soft glow rises from the ground, as wide as two thirds of the cell, with long rays of different
+   lengths fanning out upwards. Two or three broad see-through veils drift round it, thin at their edges. Motes float up in front and behind. The middle is the calmest part, because the hero stands in front of it. From frame to frame the rays and veils keep moving.
