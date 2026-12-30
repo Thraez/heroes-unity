@@ -110,6 +110,6 @@ Import settings (ArtImport.Setup today uses Sprite, Single, no mips, max 2048, C
 | cutin | Sprite, Single, no mips | off | 1536 |
 | gems, overlays | Sprite, Single, no mips | alpha is transparency | 256 |
 
-Compression: CompressedHQ is fine in the editor. For Android add a platform override of ASTC 6x6 (8x8 for bg and splash). The 2048 cap in code never bites, since nothing here is above 1536.
+Compression: CompressedHQ is fine in the editor. Android has its own packing and sizes by kind, set in `ArtPostprocessor.Android`; see `docs/app-size.md`. The 2048 cap in code never bites, since nothing here is above 1536.
 
 Open point: thorne-mossback-fx has near-opaque corners, so check how it layers before relying on its alpha.
