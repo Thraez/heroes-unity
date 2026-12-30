@@ -33,8 +33,8 @@ namespace Heroes.Presentation
 
         void Press()
         {
-            if (day == null || day.Ds != DailyFight.Today().Ds) { Rebuild(); return; }   // midnight passed just now: the player sees the new fight first
-            if (app.MidFight && app.DailyOn?.Ds == day.Ds) app.BackToFight(); else app.StartDaily();
+            if (day == null || day.Ds != DailyRecipe.DateOf(DailyFight.Now)) { Rebuild(); return; }   // midnight passed just now: the player sees the new fight first
+            if (app.MidFight && app.DailyOn?.Ds == day.Ds) app.BackToFight(); else app.StartDaily(day);   // the one on the page: the clock is not asked again
         }
 
         protected override void OnShow() { Rebuild(); }

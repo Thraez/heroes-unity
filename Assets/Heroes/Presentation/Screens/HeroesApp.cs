@@ -401,7 +401,8 @@ namespace Heroes.Presentation
         // ---------------------------------------------------------------- starting fights
 
         public void StartFightNow() { if (chapterPick >= 0) StartChapterFight(chapterPick, chapterPickEasy); else Launch(null); }
-        public void StartDaily() { Launch(DailyFight.Today()); }
+        /// <summary>Starts the fight of a day: the one the page shows, or today's.</summary>
+        public void StartDaily(DayInfo day = null) { Launch(day ?? DailyFight.Today()); }
 
         // ---------------------------------------------------------------- today's fight (Screens/DailyScreen.cs)
 

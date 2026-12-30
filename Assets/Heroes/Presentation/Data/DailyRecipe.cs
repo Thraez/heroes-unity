@@ -26,9 +26,12 @@ namespace Heroes.Presentation
             return Roll(date, near, k);
         }
 
+        /// <summary>A date as DayInfo.Ds has it.</summary>
+        public static string DateOf(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
         static DayInfo Roll(DateTime date, List<DayInfo> not, DailyTuning k)
         {
-            string ds = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); int seed = SeedOf(ds); var r = new Rng(seed ^ 0x5bd1e995);
+            string ds = DateOf(date); int seed = SeedOf(ds); var r = new Rng(seed ^ 0x5bd1e995);
             var bosses = Left(Data.Bosses.Length, b => not.Exists(d => d.Boss == b)); int boss = bosses[(int)(r.Next() * bosses.Count)];
             // every team these heroes can make, and of those the ones with a fair power; with none, the nearest to it
             var teams = new List<int[]> { new int[0] };

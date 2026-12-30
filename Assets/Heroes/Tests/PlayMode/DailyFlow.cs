@@ -80,6 +80,19 @@ namespace Heroes.Tests.PlayMode
             app.OpenChapter(); app.PlayChapter(0); yield return FxCapture.Frames(4); app.OpenPause(); yield return FxCapture.Frames(4); Assert.IsFalse(ChapterFlow.Has(app, "LeaveDaily")); FxCapture.Shot("daily-41-pause-chapter");
         }
 
+        // Bug hunt 6: the button asked the clock twice, so a midnight in between started a fight the player had not seen.
+        [UnityTest, Timeout(600000), Category("Menus")]
+        public IEnumerator TheButtonStartsTheFightOnThePageAtMidnight()
+        {
+            HeroesApp app = null; yield return ChapterFlow.Open(a => app = a); app.Store.SetBool(HeroesSettings.AllOpen, true); app.OpenBossSelect(); yield return FxCapture.Frames(4); yield return Go(app, "FreeDaily");
+            var day = app.DailyPage.Day; DateTime late = new DateTime(2026, 12, 30, 23, 59, 59), next = new DateTime(2026, 12, 31); Assert.AreNotEqual(day.Boss, DailyFight.For(next).Boss);
+            // midnight passed before the tap: the new fight is shown, and none starts
+            DailyFight.Clock = () => next; ChapterFlow.Press(app, "DailyFight"); Assert.IsFalse(app.MidFight); Assert.IsTrue(app.DailyPage.Visible); Assert.AreEqual("2026-12-31", app.DailyPage.Day.Ds);
+            DailyFight.Clock = () => late; yield return FxCapture.Frames(4); Assert.AreEqual(day.Ds, app.DailyPage.Day.Ds);
+            // midnight passes just after the first look at the clock
+            int asked = 0; DailyFight.Clock = () => asked++ == 0 ? late : next; ChapterFlow.Press(app, "DailyFight"); Assert.IsTrue(app.MidFight); Assert.AreEqual(day.Ds, app.DailyOn.Ds); Assert.AreEqual(Data.Bosses[day.Boss].Name, app.Host.Game.boss.D.Name);
+        }
+
         [UnityTest, Timeout(600000), Category("Menus")]
         public IEnumerator EveryBossAndEveryHeroFits()
         {
