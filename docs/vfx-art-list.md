@@ -4,6 +4,9 @@ Painted pieces for ability and boss attack effects. Finals live outside the repo
 `C:/Users/pvpro/Documents/heroes-art-raw/vfx/<name>.png`, next to `contact-sheet.png`; the full ChatGPT images are in
 `vfx/raw/`. Nothing in the game loads them yet.
 
+Left out of the game since 30 December because nothing draws them (moved to `Assets/Heroes/Art/Unused/`): `dusk-knot-large`,
+`fx-star`, `prop-can`, `prop-lantern`, `prop-mirror`, `prop-reed`, `veil-glare`.
+
 How to read the table:
 
 - **Blend.** `add` is a bright shape on pure black for `FxMat.Add`; the black is exactly 0, including every border

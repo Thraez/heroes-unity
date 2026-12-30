@@ -22,7 +22,7 @@ namespace Heroes.VFX
         {
             { "ember-tongue", 4 }, { "ember-coal", 4 }, { "tide-splash", 4 }, { "tide-drop", 4 }, { "tide-foam", 4 }, { "tide-bubble", 4 },
             { "grove-leaf", 4 }, { "grove-bloom", 4 }, { "grove-thorn", 4 }, { "grove-ward-chip", 4 }, { "sun-glint", 4 }, { "dusk-wisp", 4 },
-            { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-star", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
+            { "dusk-smoke", 4 }, { "fx-smoke", 4 }, { "fx-dust", 4 }, { "fx-impact", 4 }, { "fx-spark", 4 },
             { "colossus-debris", 4 }, { "rime-shard", 4 }, { "cinder-moth", 4 }, { "dusk-shard", 4 },
             { "fx-gemshard", 4 }, { "rime-spike", 4 }, { "ember-coal-heavy", 4 },
             { "vessa-anvil", 2 },   // Vessa's piece: the anvil, the hammer (Tools/flipbooks/blender/anvil.py)
@@ -41,7 +41,7 @@ namespace Heroes.VFX
         static readonly HashSet<string> additive = new HashSet<string>
         {
             "ember-tongue", "ember-coal", "ember-burst", "ember-wall", "sun-ray", "sun-flare", "sun-glint", "dusk-wisp", "dusk-slash",
-            "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "veil-glare", "cinder-trail", "rime-front",
+            "dusk-sigil", "fx-glow", "fx-spark", "fx-ring", "fx-impact", "rime-sleet", "cinder-trail", "rime-front",
             "fx-crack", "fx-gemshard", "fx-contact-hook", "fx-contact-wedge", "fx-contact-arc", "tide-bubble", "cinder-moth-glow",
             "rime-burst", "sun-dome", "flip-sun-step", "flip-sun-orbit", "dusk-snap","dusk-thread", "veil-beam", "colossus-sweep-trail", "ember-arc",
             "flip-fire-burst", "flip-fire-stream", "flip-light-flash", "flip-shadow-wisp",
