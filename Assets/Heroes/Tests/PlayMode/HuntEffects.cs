@@ -390,6 +390,18 @@ namespace Heroes.Tests.PlayMode
             for (int i = 0; i < 150; i++) { yield return null; Assert.LessOrEqual(Smoke(), before, "smoke on the new board, frame " + i); }
         }
 
+        // Bug hunt 6: in a hit-stop the sparks of a plain hit stood still while the boss swung on.
+        [UnityTest]
+        public IEnumerator AHitStopHoldsTheRecoilOfAPlainHit()
+        {
+            yield return Ready(1); var v = FxCapture.Game.Director.Boss.View; if (v.Posed && v.Player.Dead) Assert.Ignore("he is down");
+            v.PlainHit(5, HeroesFx.Card(1), HeroesFx.BossHome); yield return FxCapture.Frames(3); var held = v.PlainNow; Assert.AreNotEqual(0f, held.rot, "setup: he swings");
+            FxClock.HitStop(0.2f); for (int i = 0; i < 9; i++) { yield return null; Assert.IsTrue(FxClock.Stopped); Assert.AreEqual(held, v.PlainNow, "frame " + i); }
+            // a second hit in the same stop is a hit of its own, and waits as well
+            v.PlainHit(3, HeroesFx.Card(4), HeroesFx.BossHome); while (FxClock.Stopped) yield return null; yield return FxCapture.Frames(4); Assert.AreNotEqual(held, v.PlainNow, "and he swings on after it");
+            yield return FxCapture.Frames(135); Assert.AreEqual(default(BossPose), v.PlainNow, "back where he stood");
+        }
+
         // Bug hunt 4: a restart in the middle of Wren's Banish lets go of the thread and shells the cast was holding.
         [UnityTest]
         public IEnumerator RestartLetsGoOfWhatTheShellsHold()
