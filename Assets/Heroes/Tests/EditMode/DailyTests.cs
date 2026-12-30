@@ -91,7 +91,7 @@ namespace Heroes.Tests.EditMode
             o = DailyStore.Record(day, Over(day, true, 30, 3), true, Pre); StringAssert.Contains("first win", DailyWords.Compare(o));
             o = DailyStore.Record(day, Over(day, true, 27, 2), true, Pre); Assert.AreEqual("3 moves fewer than your best before.", DailyWords.Compare(o)); Assert.AreEqual(3, o.Best.Stars, "a win with a fallen hero takes no star away"); Assert.AreEqual("Won in 27 moves. Try for fewer.", DailyWords.Best(DailyStore.Of(day, Pre)));
             Assert.AreEqual("As good as your best: 27 moves.", DailyWords.Compare(DailyStore.Record(day, Over(day, true, 27, 2), true, Pre))); Assert.AreEqual("Your best is still 27 moves.", DailyWords.Compare(DailyStore.Record(day, Over(day, true, 41, 1), true, Pre))); StringAssert.Contains("still a win in 27", DailyWords.Compare(DailyStore.Record(day, Over(day, false, 9, 0, 0.9), true, Pre)));
-            o = DailyStore.Record(day, Over(day, true, 2, 3), false, Pre); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves, "a test button was used");
+            o = DailyStore.Record(day, Over(day, true, 2, 3), false, Pre); Assert.AreEqual("This fight was not saved.", DailyWords.Compare(o)); StringAssert.Contains("best of the day 27 moves", DailyWords.CopyLine(o)); Assert.AreEqual(27, DailyStore.Of(day, Pre).Moves, "a test button was used");
 
             Assert.AreEqual(0, DailyStore.Of(next, Pre).Tries); DailyStore.Record(next, Over(next, true, 35, 3), true, Pre); Assert.AreEqual(35, DailyStore.Of(next, Pre).Moves); Assert.AreEqual(0, DailyStore.Of(day, Pre).Tries);
         }

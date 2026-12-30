@@ -100,7 +100,7 @@ namespace Heroes.Presentation
             return was.Tries == 0 ? "The board is the same on every try." : o.Left < was.Left ? "Your closest try so far." : "Your closest try left " + was.Left + "%.";
         }
 
-        /// <summary>The line of today in the copied text. A fight that was not saved is in no best, so nothing is said of one.</summary>
-        public static string CopyLine(DailyOutcome o) => Data.Bosses[o.Day.Boss].Name + (!o.Saved ? "" : o.Best.Won ? ", best of the day " + Moves(o.Best.Moves) + " " + FightText.StarGlyphs(o.Best.Stars) : ", not won yet");
+        /// <summary>The line of today in the copied text. After a fight that was not saved "not won yet" could be untrue, so it is left out.</summary>
+        public static string CopyLine(DailyOutcome o) => Data.Bosses[o.Day.Boss].Name + (o.Best.Won ? ", best of the day " + Moves(o.Best.Moves) + " " + FightText.StarGlyphs(o.Best.Stars) : o.Saved ? ", not won yet" : "");
     }
 }
