@@ -26,6 +26,9 @@ namespace Heroes.Presentation
     /// </summary>
     public static class FightGate
     {
+        /// <summary>The bosses of a fight's options, as places in Data.Bosses.</summary>
+        public static int[] BossesOf(GameOptions o) => o.Boss.HasValue ? new[] { o.Boss.Value } : o.Bosses ?? Enumerable.Range(0, Data.Run).ToArray();
+
         /// <summary>Puts right a team or a boss set the player may not use. False: there is no boss left, so no fight can start.</summary>
         public static bool Check(GameOptions o, FightKind kind, Func<int, int, bool> owns, Func<int, bool> bossOpen)
         {
@@ -44,7 +47,7 @@ namespace Heroes.Presentation
                 }
             }
             if (kind == FightKind.Journey) return true;   // its bosses are the path's own
-            var set = o.Boss.HasValue ? new[] { o.Boss.Value } : o.Bosses ?? Enumerable.Range(0, Data.Run).ToArray();
+            var set = BossesOf(o);
             var open = set.Where(bossOpen).ToArray(); if (open.Length == set.Length) return true;
             if (open.Length == 0) open = Enumerable.Range(0, Data.Bosses.Length).Where(bossOpen).Take(1).ToArray();
             if (open.Length == 0) return false;

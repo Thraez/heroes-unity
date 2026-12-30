@@ -762,7 +762,7 @@ namespace Heroes.Presentation
                         string kind = e.Str("kind"); int target = e.Int("target"); var hidden = e.Ints("slots"); if (hidden != null && hidden.Count > 0) target = hidden[0]; bool sweep = e.Bool("sweep");
                         bool mega = kind == "mega";   // g.boss.Kind is already the next planned attack here
                         var cols = mega ? e.Ints("cols") : null;   // Lab 'lure': only the heroes over a burning column are hit
-                        if (Boss.View != null) { Boss.View.AtkCols = cols == null ? 31 : 0; if (cols != null) foreach (int c in cols) Boss.View.AtkCols |= 1 << c; if (mega && hidden != null) { Boss.View.AtkCols = 0; foreach (int c in hidden) Boss.View.AtkCols |= 1 << c; } }
+                        if (Boss.View != null) { Boss.View.AtkCols = cols == null ? 31 : 0; if (cols != null) foreach (int c in cols) Boss.View.AtkCols |= 1 << c; if (mega && hidden != null) { Boss.View.AtkCols = 0; foreach (int c in hidden) Boss.View.AtkCols |= 1 << c; } else if (mega && G.boss.D.Pages > 0 && target >= 0) Boss.View.AtkCols = 1 << (e.Has("guard") && e.Int("guard") >= 0 ? e.Int("guard") : target); }   // no page found a square: a plain strike at one hero
                         float land = Boss.Attack(kind, target, sweep, mega, e.Has("guard") ? e.Int("guard") : -2);   // the rules name the guard
                         attackKind = kind; attackLand = Now + land; attackSweep = sweep || kind == "sweep" || kind == "drain"; attackStagger = kind == "sweep" ? tk.sweepStep : tk.sweepStagger; attackTarget = target;
                         attackWeight = mega || kind == "slash" ? 2 : 1;

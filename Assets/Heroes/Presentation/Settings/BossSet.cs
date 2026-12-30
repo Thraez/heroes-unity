@@ -35,6 +35,8 @@ namespace Heroes.Presentation
             return IsRun(l) ? RunValue : string.Join(",", l.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         }
 
+        /// <summary>All the bosses that are no secret (Data.MainBosses) are in it.</summary>
+        public static bool HasEveryMain(int[] set) { for (int i = 0; i < Data.MainBosses; i++) if (System.Array.IndexOf(set, i) < 0) return false; return true; }
         public static bool IsRun(int[] set) => set != null && set.Length == Data.Run && set.SequenceEqual(Enumerable.Range(0, Data.Run));
 
         /// <summary>The set with one boss added, or taken out when it was in.</summary>

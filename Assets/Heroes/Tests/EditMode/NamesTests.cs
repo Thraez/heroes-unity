@@ -107,6 +107,58 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void NoPageIsOutOnceTheFightIsOver()
+        {
+            var g = Charging(All, Bird, 5); foreach (var h in g.team) h.Hp = 0.001; for (int s = 0; s < 5; s++) if (!g.boss.PageOf.Contains(s)) g.team[s].Hp = 0;
+            g.boss.Timer = 1; Tick(g); Assert.IsTrue(g.over); Assert.IsFalse(Rules.PagesOut(g)); for (int j = 0; j < 25; j++) Assert.AreEqual(-1, Rules.PageWants(g, j));
+        }
+
+        [Test]
+        public void ASwapThatOnlyGivesAPageDoesNotSpendTheDoubleStep()
+        {
+            for (int seed = 1; seed <= 80; seed++)
+            {
+                var g = Charging("fusion", Bird, seed); foreach (int j in g.boss.Pages.ToList())
+                {
+                    int i = From(g, j); if (i < 0) continue; var c = GameCopy.Of(g); c.boss.Pages = null; c.boss.PageOf = null; if (Rules.SwapGems(c, i, j)) continue;   // only the page makes it a move
+                    g.ramps.Add(new Ramp { Kind = "doublestep", H = g.team[3], C = 3, N = 1, Left = 5 }); int made = g.made; Assert.IsTrue(Rules.FreeSwapReady(g)); Assert.IsTrue(Rules.SwapGems(g, i, j));
+                    Assert.AreEqual(made + 1, g.made, "it costs its move"); Assert.IsFalse(g.ev.Any(e => e.T == "ramp" && e.Str("op") == "step" && !e.Bool("ready")), "the free swap waits for a match"); return;
+                }
+            }
+            Assert.Fail("no such board in 80");
+        }
+
+        [Test]
+        public void EclipseFoldsUpThePageNobodyCouldAnswer()
+        {
+            int seen = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = Charging(All, Bird, seed); var h = g.team[4]; Assert.AreEqual("Wren Gloamweaver", h.Name); if (!g.boss.PageOf.Contains(4)) continue; int n = g.boss.Pages.Count; seen++;
+                h.Queued = true; g.queue.Add(4); g.ev.Clear(); var ev = Settle(g); Assert.IsTrue(ev.Any(e => e.T == "special" && e.Str("kind") == "banish"));
+                var home = ev.Single(e => e.T == "page"); Assert.AreEqual("back", home.Str("op")); Assert.AreEqual(4, home.Int("slot")); Assert.AreEqual(n - 1, g.boss.Pages.Count, "the others stay"); Assert.IsFalse(g.boss.PageOf.Contains(4));
+            }
+            Assert.Greater(seen, 5);
+        }
+
+        [Test]
+        public void ABoardWithOnlyAPageSwapIsNotShuffled()
+        {
+            var g = Charging("", Bird, 5); while (g.boss.Pages.Count > 1) { g.boss.Pages.RemoveAt(0); g.boss.PageOf.RemoveAt(0); }
+            for (int j = 0; j < 25; j++) { g.gems[j] = (j % 5 + 2 * (j / 5)) % 5; if (g.hpc != null) g.hpc[j] = -1; }   // no two alike within a swap of a line
+            Assert.AreEqual(0, Rules.CountPlays(g)); int page = 12, want = g.gems[11]; g.boss.Pages[0] = page; g.boss.PageOf[0] = want; Assert.IsTrue(Rules.GivesPage(g, 11, 12));
+            var was = (int[])g.gems.Clone(); var m = typeof(Rules).GetMethod("EnsurePlay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); g.ev.Clear(); m.Invoke(null, new object[] { g });
+            CollectionAssert.AreEqual(was, g.gems); Assert.IsFalse(g.ev.Any(e => e.T == "shuffle")); g.boss.Pages = null; g.boss.PageOf = null; m.Invoke(null, new object[] { g }); Assert.IsTrue(g.ev.Any(e => e.T == "shuffle"));
+        }
+
+        [Test]
+        public void ASwitchTurnedOffAgainTakesTheBirdOutOfTheSet()
+        {
+            var o = new GameOptions { Bosses = new[] { 0, 1, 2, 4 } }; Assert.IsTrue(FightGate.Check(o, FightKind.Free, (c, p) => true, b => b < 4)); CollectionAssert.AreEqual(new[] { 0, 1, 2 }, FightGate.BossesOf(o));
+            Assert.IsFalse(BossSet.HasEveryMain(new[] { 0, 1, 2, 4 })); Assert.IsTrue(BossSet.HasEveryMain(new[] { 0, 1, 2, 3 })); Assert.IsTrue(BossSet.HasEveryMain(new[] { 0, 1, 2, 3, 4 }));
+        }
+
+        [Test]
         public void TheWordsSayWhatToDo()
         {
             var d = Data.Bosses[Bird]; string all = MenuText.MegaLine(d, 3, 0, false, counter: true, names: true) + MenuText.DazeLine(d, true, names: true) + HeroesGame.BossTraits(d, true, names: true).First(t => t.Key == "mega").Value.Value;

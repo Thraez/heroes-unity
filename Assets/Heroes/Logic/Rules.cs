@@ -270,7 +270,7 @@ namespace Heroes.Logic
         /// It takes the place of the curtains, of the boss counter, of damage to break the mega, and of every piece this boss places.</summary>
         public static bool NamesOn(Lab lab, BossDef d) => d != null && d.Pages > 0;
         /// <summary>Pages lie on the board: the mega is charging and not stopped.</summary>
-        public static bool PagesOut(Game g) { var b = g.boss; return b != null && b.Pages != null && b.Pages.Count > 0 && b.Kind == "mega" && !b.Broken; }
+        public static bool PagesOut(Game g) { var b = g.boss; return b != null && b.Pages != null && b.Pages.Count > 0 && b.Kind == "mega" && !b.Broken && !g.over; }
         /// <summary>The colour the page on this square wants, or -1 when no page lies there.</summary>
         public static int PageWants(Game g, int j) { if (!PagesOut(g)) return -1; int i = g.boss.Pages.IndexOf(j); return i < 0 ? -1 : g.team[g.boss.PageOf[i]].C; }
         /// <summary>Would swapping the gems on a and b bring a page the gem it wants? Such a swap is a move even without a match.</summary>
@@ -296,7 +296,7 @@ namespace Heroes.Logic
             b.Pages = at; b.PageOf = of; b.Target = -1; b.Mdmg = 0; b.MegaNeed = at.Count; Ev(g, E("page").Add("op", "lay").Add("cells", at.ToList()).Add("slots", of.ToList()));
         }
         // The player's own hand put gems on a and b: a page under one of them that wants its colour folds up and takes the gem with it, so the
-        // column falls. With no page left the mega stops and the boss is dazed. No falling gem, blast or cast comes here.
+        // column falls. With no page left the mega stops and the boss is dazed. No falling gem and no blast comes here.
         static void GiveNames(Game g, int a, int b)
         {
             if (!PagesOut(g)) return; var B = g.boss; var took = new List<int>();
@@ -307,8 +307,19 @@ namespace Heroes.Logic
             }
             if (took.Count == 0) return;
             if (!g.res.Fuse) AddPop(g, new Pop { At = took[0], Kind = 7, K = g.gems[took[0]], Cells = took });
-            if (B.Pages.Count > 0) return;
-            B.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("names", true));
+            if (B.Pages.Count == 0) NamesGiven(g);
+        }
+        static void NamesGiven(Game g) { g.boss.Broken = true; g.vuln = Math.Max(g.vuln, BrkMoves + 1); Ev(g, E("megabreak").Add("counter", true).Add("names", true)); }
+        // Eclipse (Wren) breaks every gem of her colour and stops new ones for two swaps, so nobody could answer a page of that colour: it folds up by itself.
+        static void PagesBanned(Game g, int c)
+        {
+            if (!PagesOut(g)) return; var B = g.boss; int n = B.Pages.Count;
+            for (int i = n - 1; i >= 0; i--)
+            {
+                int s = B.PageOf[i], j = B.Pages[i]; if (g.team[s].C != c) continue; B.Pages.RemoveAt(i); B.PageOf.RemoveAt(i); B.Mdmg++;
+                Ev(g, E("page").Add("op", "back").Add("j", j).Add("slot", s).Add("n", B.Pages.Count));
+            }
+            if (B.Pages.Count == 0 && n > 0) NamesGiven(g);
         }
         static bool IsEmber(Piece p) => p != null && p.K == "ember";
         /// <summary>The embers on the board.</summary>
@@ -1278,7 +1289,7 @@ namespace Heroes.Logic
                 var cells = new List<int>(); if (!g.lab.banishkeep) for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == h.C) cells.Add(j);
                 info.Add("from", h.C).Add("cells", cells).Add("ban", h.C).Add("swaps", (int)s.Pow);
                 if (cells.Count > 0) AddPop(g, new Pop { At = cells[cells.Count >> 1], Kind = 5, K = h.C });
-                if (s.Pow >= 1) g.ban = new Ban { C = h.C, Left = (int)s.Pow };
+                if (s.Pow >= 1) { g.ban = new Ban { C = h.C, Left = (int)s.Pow }; PagesBanned(g, h.C); }
             }
             else if (s.Kind == "wash")
             {
@@ -1521,9 +1532,16 @@ namespace Heroes.Logic
             return n;
         }
         public static bool HasMove(Game g) => CountPlays(g, 1) > 0;
+        // A swap that brings a page its gem is a move too (The Last Folio), so a board with one is not stuck.
+        static bool PagePlay(Game g)
+        {
+            if (!PagesOut(g)) return false;
+            for (int j = 0; j < g.gems.Length; j++) foreach (int b in new[] { j + 1, j + Gemc }) if (b < g.gems.Length && GemAdj(j, b) && !FixedCell(g, j) && !FixedCell(g, b) && GivesPage(g, j, b)) return true;
+            return false;
+        }
         static void EnsurePlay(Game g)
         {
-            if (g.over || CountPlays(g, 1) > 0) return;
+            if (g.over || CountPlays(g, 1) > 0 || PagePlay(g)) return;
             if (g.ice.Any(v => v != 0)) { Array.Clear(g.ice, 0, g.ice.Length); Ev(g, E("thaw")); if (CountPlays(g, 1) > 0) return; }
             if (g.piece != null && g.piece.Any(p => p != null && (p.K == "shell" || p.K == "lock")))
             {
@@ -1543,11 +1561,11 @@ namespace Heroes.Logic
             if (!CanSwap(g) || !GemAdj(a, b) || FixedCell(g, a) || FixedCell(g, b)) return false;
             var G = g.gems; var S = g.sg; bool fuse = g.lab.fusion && S[a] != 0 && S[b] != 0, gives = GivesPage(g, a, b);
             int t = G[a]; G[a] = G[b]; G[b] = t;
-            bool step = false, free = false;
-            if (!fuse && FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count == 0) { step = HeroStepOk(g, a, b); if (!step && !gives) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = step && FreeStep(g, a, b); }
+            bool step = false, free = false, plain = false;   // plain: only a page made it a move
+            if (!fuse && FindGroups(g, G, g.piece, g.hpc != null ? SwappedHpc(g.hpc, a, b) : null).Count == 0) { step = HeroStepOk(g, a, b); if (!step && !gives) { t = G[a]; G[a] = G[b]; G[b] = t; return false; } free = step && FreeStep(g, a, b); plain = !step; }
             t = S[a]; S[a] = S[b]; S[b] = t; if (g.piece != null) { var p = g.piece[a]; g.piece[a] = g.piece[b]; g.piece[b] = p; }
             if (g.hpc != null) { t = g.hpc[a]; g.hpc[a] = g.hpc[b]; g.hpc[b] = t; }
-            bool extra = !step && FreeSwapReady(g), second = g.pair; if (extra) { OpenFreeSwap(g); free = true; }
+            bool extra = !step && !plain && FreeSwapReady(g), second = g.pair; if (extra) { OpenFreeSwap(g); free = true; }
             if (!free) { CountMove(g); StartMove(g, second); }
             if (!free && g.ban != null) g.ban.Left--;   // lifted when the last swap has settled, see ResolveStep
             g.links = 0; g.res = new Res { T = 0, Chain = 0, A = a, B = b, Swap = g.mode == "moves" && !(g.rush > 0) && !free, Fuse = fuse, Cross = WallUp(g) && Across(g.boss.Wall, a, b) }; Ev(g, E("swap").Add("a", a).Add("b", b)); LureSwarm(g, a, b);

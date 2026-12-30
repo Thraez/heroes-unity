@@ -117,6 +117,7 @@ namespace Heroes.Logic.Bots
             if (g.hpAmbush != 0 && groups.Any(x => x.Cells.Count >= KitTrials.AmbushMatch)) s += 24;   // Ambush: the big bite, three attacks
             return Math.Max(-4, s + 2 * chained.Count);
         }
+        const double PageGift = 40;
         static readonly int[] PushSize = { 0, 0, 0, 1, 2, 3, 3 };
         List<(int a, int b, double s)> Swaps(Game g)
         {
@@ -133,7 +134,7 @@ namespace Heroes.Logic.Bots
                     var gr = Rules.FindGroups(g); double pb = PieceBonus(g, gr) + Lookahead(g, gr); if (g.hpc != null) pb += HeroBonus(g, gr);
                     t = G[j]; G[j] = G[b]; G[b] = t; pt = g.piece[j]; g.piece[j] = g.piece[b]; g.piece[b] = pt;
                     if (g.hpc != null) { ht = g.hpc[j]; g.hpc[j] = g.hpc[b]; g.hpc[b] = ht; }
-                    if (gr.Count == 0 && fz == 0) continue;
+                    bool gives = Rules.GivesPage(g, j, b); if (gives) pb += PageGift; else if (gr.Count == 0 && fz == 0) continue;   // The Last Folio: a page can be given back without a match
                     double sum = 0; var counted = new HashSet<int>();   // a special in two matches (Lab 'twocolour') goes off once
                     foreach (var x in gr)
                     {

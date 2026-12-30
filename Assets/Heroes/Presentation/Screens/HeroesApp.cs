@@ -208,6 +208,8 @@ namespace Heroes.Presentation
         /// <summary>Whether the player has this hero, wherever they look: won in the journey, or everything is open.</summary>
         public bool HasHero(int c, int i) => OwnsFree(c, i);
         /// <summary>Whether Free play offers this boss: beaten in the journey, or everything is open. The Last Folio is met nowhere else, so its switch alone decides.</summary>
+        /// <summary>The bosses the next free fight really has: the stored set without any that is not open now (a boss whose switch was turned off again).</summary>
+        public int[] FreeBosses { get { var o = Store.BuildOptions(1); return FightGate.Check(o, FightKind.Free, (c, p) => true, BossOpen) ? FightGate.BossesOf(o) : Store.Bosses; } }
         public bool BossOpen(int boss) => boss >= Data.MainBosses ? Store.GetBool("names") : AllOpen || Progress.Beaten(boss);
 
         void SaveTeam() { if (chapterPick >= 0) { Progress.Team = PickTeam; return; } savingTeam = true; Store.Team = CurrentTeam(); savingTeam = false; }
@@ -261,7 +263,7 @@ namespace Heroes.Presentation
 
         public string BossName()
         {
-            return BossSet.Title(Store.Bosses);
+            return BossSet.Title(FreeBosses);
         }
 
         // ---------------------------------------------------------------- navigation

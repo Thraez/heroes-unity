@@ -217,7 +217,7 @@ namespace Heroes.Presentation
 
         void ShowBoss()
         {
-            var cf = app.ChapterPickFor; bool elements = app.SwitchOn("elements"); var set = cf != null ? System.Array.ConvertAll(cf.bosses, b => b.boss) : Store.Bosses; bool single = set.Length == 1;
+            var cf = app.ChapterPickFor; bool elements = app.SwitchOn("elements"); var set = cf != null ? System.Array.ConvertAll(cf.bosses, b => b.boss) : app.FreeBosses; bool single = set.Length == 1;
             for (int i = 0; i < bosses.Length; i++)
             {
                 bosses[i].rt.gameObject.SetActive(i < set.Length); if (i >= set.Length) continue;
@@ -226,7 +226,7 @@ namespace Heroes.Presentation
             }
             if (cf != null) { vsName.text = cf.name; vsLine.text = cf.hard ? UiKit.Tint("Hard fight.", Tuning<ChapterTuning>.I.hard) + " " + BossSet.Names(set) : single ? "vs " + Data.Bosses[set[0]].Name : cf.wayOrder ? "All four, in your order" : BossSet.Names(set); if (app.ChapterPickEasier) vsLine.text = ChapterScreen.EasierLabel(app.Journey.Chapter(app.ChapterPickAt)); return; }
             vsName.text = single ? "vs " + app.BossName() : app.BossName();
-            if (!single) { vsLine.text = set.Length >= Data.MainBosses ? "Every boss" : BossSet.Names(set); return; }
+            if (!single) { vsLine.text = BossSet.HasEveryMain(set) ? "Every boss" : BossSet.Names(set); return; }
             var d = Data.Bosses[set[0]]; string resists = MenuText.Resists(d);
             vsLine.text = Data.Cols[d.El].Name + " boss" + (!elements ? "" : ". " + MenuText.Weak(d) + " hits x1.5" + (resists.Length > 0 ? ", " + resists + " x0.75." : "."));
         }
