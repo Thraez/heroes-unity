@@ -128,6 +128,13 @@ namespace Heroes.Tests.EditMode
             Assert.IsTrue(g.over); Assert.IsFalse(g.won);
         }
 
+        /// <summary>The box of a boss that acts every two moves said "Swarm" for every boss.</summary>
+        [Test]
+        public void OnlyTheSwarmIsCalledSwarm()
+        {
+            foreach (var d in Data.Bosses) { var t = Heroes.Presentation.HeroesGame.BossTraits(d).Where(x => x.Value.Key == "Swarm"); Assert.IsTrue(d.Name.Contains("Swarm") || !t.Any(), d.Name); }
+        }
+
         // The owner, 30 Dec: "Yes, add it" (with harder hits). Only a fight with no hits of its own is touched: the journey and today's fight have theirs.
         [Test]
         public void BossesHitHarderWithItUnlessTheFightSetsItsOwnHits()
