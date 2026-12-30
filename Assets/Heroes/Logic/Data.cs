@@ -363,7 +363,7 @@ namespace Heroes.Logic
         };
 
         public static readonly SwitchDef[] LabSwitches = {
-            new SwitchDef("shapes", "Spell shapes", "Spell shapes: a square of 4 heals that colour's hero. An L of 5 hits harder and makes the boss wait a move. A T or plus of 5 shields the team"),
+            new SwitchDef("shapes", "Spell shapes", "Spell shapes: a square of 4 heals that colour's standing hero. An L of 5 hits harder and makes the boss wait a move. A T or plus of 5 shields the team"),
             new SwitchDef("boosts", "Boosts", "Boosts: pick a boost when the boss drops below half health, and before each new boss"),
             new SwitchDef("revive", "Revive meter", "Revive meter: matching a fallen hero's colour fills their meter, and bigger matches fill it faster. A full meter brings them back at 25% health"),
             new SwitchDef("wounded", "Wounded heroes", "Wounded heroes: a hero at 0 health stays on the field but can't cast. If no other hero of its colour is standing, its matches still hit, at half strength. A heal or matches of its colour bring it back until the boss is angry. After that, Brann's Rekindle and the Revive meter still bring heroes back, the meter only if it is on. You lose when all five are wounded. Bosses hit 20% harder with it"),

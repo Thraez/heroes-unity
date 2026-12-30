@@ -283,7 +283,7 @@ namespace Heroes.Presentation
             pills.gameObject.SetActive(!fork); if (!fork && f.freeTeam && f.bosses.Length <= 2) UiParts.Pill(pills, "Your team", k.ink2);
             var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
-            rules.text = (fork ? "Stars for either: win, no hero down, " : "Stars: win, no hero down, ") + f.starMoves + " moves or fewer.";
+            rules.text = (fork ? "Stars for either: win, no hero at 0 health, " : "Stars: win, no hero at 0 health, ") + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won && !fork); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
             bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[picked - 1].name + " to open this fight.";
             bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);

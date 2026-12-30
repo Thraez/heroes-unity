@@ -769,7 +769,8 @@ MonoBehaviour:
   - key: wounded
     label: Wounded heroes
     help: At 0 health a hero can't cast but its colour still hits, at half strength.
-      Heals and matches raise it until the boss is angry. Bosses hit 20% harder.
+      Heals and matches raise it until the boss is angry. In Free play, normal boss
+      hits are 20% harder.
     kind: 0
     group: 2
     favourite: 0

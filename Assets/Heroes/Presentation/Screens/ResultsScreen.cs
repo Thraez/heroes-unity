@@ -65,7 +65,7 @@ namespace Heroes.Presentation
             contractNote = UiParts.Text(notes, "", k.bodyFont, k.ink2, oneLine: true);
 
             ruleRow = UiParts.RowBox(Card, "StarRules", 30, TextAnchor.MiddleCenter);
-            Rule(0, "Win"); parRule = Rule(1, ""); Rule(2, "No hero down");
+            Rule(0, "Win"); parRule = Rule(1, ""); Rule(2, "No hero at 0 health");
 
             header = UiParts.Fitted(Card, "", k.resHeadFont, k.white, true, TextAlignmentOptions.Center);
             summary = UiParts.Fitted(Card, "", k.bodyFont, k.ink2, false, TextAlignmentOptions.Center);
@@ -317,7 +317,7 @@ namespace Heroes.Presentation
                 Cell(UiParts.Fitted(row, FightText.FirstName(h.Name), k.dmgNameFont, k.white, true, TextAlignmentOptions.Left), k.dmgNameWidth);
                 UiParts.Bar(row, UiParts.Element(h.C), d.Top > 0 ? d.Of(h) / d.Top : 0);
                 Cell(UiParts.Fitted(row, MenuText.Count(d.Of(h)), k.dmgValueFont, k.white, true, TextAlignmentOptions.Right), k.dmgValueWidth);
-                Cell(UiParts.Text(row, led ? "Top hitter" : h.Bench ? "Benched" : down ? "Fell" : "", k.smallFont, led ? k.gold : k.ink3, align: TextAlignmentOptions.Left, oneLine: true), k.dmgTagWidth);
+                Cell(UiParts.Text(row, led ? "Top hitter" : h.Bench ? "Benched" : down ? Rules.IsWounded(g, h) ? "Wounded" : "Fell" : "", k.smallFont, led ? k.gold : k.ink3, align: TextAlignmentOptions.Left, oneLine: true), k.dmgTagWidth);
             }
         }
 

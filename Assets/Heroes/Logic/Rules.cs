@@ -97,8 +97,8 @@ namespace Heroes.Logic
         {
             var D = Bosses[g.single ? i : g.fights[i]]; int at = g.single ? 0 : i; var tw = g.tweaks != null && at < g.tweaks.Length ? g.tweaks[at] : null; if (tw != null && tw.Pat != null && tw.Pat.Length > 0) { D = D.Clone(); D.Pat = tw.Pat; }
             double bse = tw != null && tw.Hp > 0 ? tw.Hp : g.single ? D.Solo.Hp : D.Hp, hp = g.con.Contains("bosshp") ? JsMath.Round(bse * 1.3) : bse; g.stage = i; g.dmgMul = tw != null && tw.Dmg > 0 ? tw.Dmg : (g.single ? D.Solo.Dmg : RunDmg) * (g.lab.wounded ? WoundPay : 1); g.vuln = 0;
-            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, MegaNeed = MarksOn(g.lab, D) ? MarkLong * MarkWide : (int)JsMath.Round(hp * D.MegaBreak), Pn = 0, Alt = null, Pk = null };
-            PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
+            g.boss = new BossState { From = g.made, D = D, Hp = hp, Max = hp, Timer = D.First, N = 0, NN = 0, Kind = "strike", Target = -1, Brk = 0, BrkMax = hp * BrkFrac, Mdmg = 0, Broken = false, Pn = 0, Alt = null, Pk = null };
+            g.boss.MegaNeed = PlainNeed(g); PlanAttack(g); g.boss.Timer = Math.Max(1, D.First - (g.con.Contains("sooner") ? 1 : 0)); g.pendTick = 0;
         }
         static void NextBoss(Game g)
         {
@@ -113,6 +113,8 @@ namespace Heroes.Logic
             if (g.lab.boosts) { g.offerWhy = "Boss down. Pick one before the next."; g.pendingOffers++; }
         }
 
+        /// <summary>What stops a mega without a puzzle of its own: marked squares, or damage. Set again for every mega, since the last one's puzzle left its own count there.</summary>
+        public static int PlainNeed(Game g) => MarksOn(g.lab, g.boss.D) ? MarkLong * MarkWide : (int)JsMath.Round(g.boss.Max * g.boss.D.MegaBreak);
         public static bool Aimed(BossState b) => b.Kind == "strike" || b.Kind == "silence" || b.Kind == "slash" || (b.Kind == "mega" && b.D.Mega.Kind == "strike");
         static void PlanAttack(Game g)
         {
@@ -123,7 +125,7 @@ namespace Heroes.Logic
             b.Target = Aimed(b) && L.Count > 0 ? L[Pick(g, L.Count)].Slot : -1;
             // frost picks its cells now, not at the hit, so the board can show where it will land (polish round 5)
             b.Frost = b.Kind == "frost" ? PickFree(g, D.Ice) : null;
-            b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; b.Curtain = b.Behind = b.Freed = 0; b.Pages = b.PageOf = null; if (mega) { MarkCounter(g); RaiseWall(g); LandSwarm(g); DropCurtains(g); LayPages(g); }
+            b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; b.Curtain = b.Behind = b.Freed = 0; b.Pages = b.PageOf = null; if (mega) { b.MegaNeed = PlainNeed(g); MarkCounter(g); RaiseWall(g); LandSwarm(g); DropCurtains(g); LayPages(g); }
         }
         /// <summary>Lab 'roots': this boss's mega grows roots (the Colossus, the one boss whose strikes leave shells).</summary>
         public static bool RootsOn(Lab lab, BossDef d) => lab != null && d != null && lab.roots && d.RootShells > 0;
@@ -612,7 +614,7 @@ namespace Heroes.Logic
                     foreach (int c in cols) if (g.team[c].Hp > 0) { HurtHero(g, g.team[c], g.team[c].Max * FireHit, 0, true); if (g.over) return; }
                 }
                 else if (M.Kind == "sweep") { foreach (var x in Living(g)) { HurtHero(g, x, share >= 0 ? x.Max * share : left >= 0 ? x.Max * CounterSweep * left : D.Sweep * M.Mul * mul, 0, true); if (g.over) return; } }
-                else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); }
+                else if (h != null) { var hit = StrikeHero(g, h, left >= 0 ? h.Max * CounterHit * left : D.Strike * M.Mul * mul, D.Drain, true); if (g.over) return; Root(g, hit); h = hit; }   // whoever guarded took the hit, and the silence with it
                 if (M.Ice != 0) Ev(g, E("frost").Add("cells", IceRandom(g, M.Ice, D.Thaw)));
                 if (M.Hush && h != null && h.Hp > 0) Hush(g, h, D.HushMoves);
             }
@@ -815,7 +817,8 @@ namespace Heroes.Logic
             var h = g.team[slot]; h.Charge -= h.Need; g.cine = new Cine { C = h.C, Slot = slot, T = Data.Cine, Hit = false, Id = ++g.cineN }; Ev(g, E("cine").Add("c", h.C).Add("slot", slot));
             return true;
         }
-        static void AddRev(Game g, Hero h, double amt) { if (h.Bench) return; h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25 * (g.con.Contains("halfheal") ? 0.5 : 1), "meter"); }
+        static void AddRev(Game g, Hero h, double amt) { if (h.Bench || h.Hp > 0) return;   // standing: the hit that beat the last boss already stood it up
+            h.Rev += amt; if (h.Rev >= RiseNeed(g.lab)) Raise(g, h, h.Max * 0.25 * (g.con.Contains("halfheal") ? 0.5 : 1), "meter"); }
         static int CountGems(Game g, int c) { int s = 0; foreach (var k in g.gems) if (k == c) s++; return s; }
         // An ability clears cells through the next resolve step, so the pay, the blast event, pieces and gravity are the ones
         // every blast uses. A cast can land in the middle of a cascade: the clear then joins that cascade's next step.
@@ -1127,7 +1130,7 @@ namespace Heroes.Logic
                     info.Add("of", copy.Slot).Add("what", copy.Kind).Add("heals", copy.Heal + copy.Flat > 0).Add("shields", copy.Sh.Any(v => v > 0));
                 }
             }
-            else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
+            else if (s.Kind == "revive") { log.Heal = s.Rest; double hf = g.con.Contains("halfheal") ? 0.5 : 1; foreach (var x in g.team) { if (x.Bench) continue; if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; g.revives++; AddCharge(g, x, 0); } else x.Hp = Math.Min(x.Max, x.Hp + x.Max * s.Rest * hf); } }
             else if (s.Kind == "shield") { foreach (var x in Living(g)) { AddShield(x, "sp" + h.Start, s.Pow * (1 + board.Add)); log.Sh[x.Slot] = s.Pow * (1 + board.Add); } }
             else if (s.Kind == "selfshield") { AddShield(h, "sp" + h.Start, s.Pow); log.Sh[h.Slot] = s.Pow; }
             else if (s.Kind == "riposte")
@@ -1313,7 +1316,7 @@ namespace Heroes.Logic
                 foreach (var x in g.team)
                 {
                     if (x.Bench) continue;
-                    if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; AddCharge(g, x, 0); continue; }
+                    if (x.Hp <= 0) { x.Hp = x.Max * s.Pow * hf; x.Rev = 0; g.revives++; AddCharge(g, x, 0); continue; }
                     double heal = x.Max * s.Rest * hf, spare = (heal - (x.Max - x.Hp)) * s.Heal;
                     x.Hp = Math.Min(x.Max, x.Hp + heal);
                     if (spare >= 1) { log.Sh[x.Slot] = spare; AddShield(x, "sp" + h.Start, spare); banked.Add(x.Slot); }
@@ -1353,7 +1356,7 @@ namespace Heroes.Logic
         {
             if (g.offer == null) return; string k = g.offer[i]; g.offer = null; g.boosts.Add(k); Ev(g, E("boost").Add("k", k));
             if (k == "atk") { g.atkMul *= 1.2; foreach (var r in g.ramps) if (r.Kind == "countdown") r.N = CountShown(g, r); }   // the hit it holds stays, so it is fewer of her stronger attacks
-            else if (k == "heal") { foreach (var x in Living(g)) x.Hp = Math.Min(x.Max, x.Hp + x.Max * 0.4 * (g.con.Contains("halfheal") ? 0.5 : 1)); }
+            else if (k == "heal") HealAll(g, x => x.Max * 0.4, "heal");
             else if (k == "moves") g.boss.Timer += 3;
             else if (k == "charge") { foreach (var x in Living(g)) AddCharge(g, x, x.Need * 0.5); }
             else if (k == "ward") { foreach (var x in Living(g)) AddShield(x, "boost", 60); }
@@ -1827,7 +1830,11 @@ namespace Heroes.Logic
                 }
                 else
                 {
-                    if (hurt != null) foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
+                    if (hurt != null)
+                    {
+                        double did = g.dealt; foreach (var x in hurt) { HitBoss(g, x.Atk * g.atkMul * WoundHit * sm * cm * fm / hurt.Count, x.C, false, x.Slot); if (g.over) return; }
+                        if (g.hpc != null) KeepTop(g, hurt, WoundHit * sm * cm * fm, g.dealt - did);
+                    }
                     if (CanRise(g) && credit) { var down = A.hs.Where(x => !x.Bench).ToList(); foreach (var x in down) AddRev(g, x, sm * cm / down.Count); }   // the bench takes no share
                 }
                 if (g.over) return;

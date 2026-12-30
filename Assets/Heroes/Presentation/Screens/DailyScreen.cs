@@ -59,7 +59,7 @@ namespace Heroes.Presentation
             UiParts.ElementPill(UiParts.RowBox(body, "Pills"), d.El, Data.Cols[d.El].Name + " boss", "weak to " + MenuText.Weak(d));
             UiParts.Text(body, d.Name, k.bossCardNameFont, k.white, true, oneLine: true);
             UiParts.Text(body, ChapterData.Asks[day.Boss].ask, Tuning<ChapterTuning>.I.cardLineFont, k.white);
-            UiParts.Text(body, "Stars: win, no hero down, " + t.bosses[day.Boss].stars + " moves or fewer.", k.smallFont, k.ink2);
+            UiParts.Text(body, "Stars: win, no hero at 0 health, " + t.bosses[day.Boss].stars + " moves or fewer.", k.smallFont, k.ink2);
             var foot = UiParts.RowBox(card.content, "Best", 14); UiParts.Place(foot, Vector2.zero, new Vector2(k.bossCardPad, 22)); foot.sizeDelta = new Vector2(t.bossWords + 120, k.miniStar + 4);
             if (best.Won) UiParts.Stars(foot, best.Stars);
             UiParts.Text(foot, DailyWords.Page(day, best), k.bodyFont, best.Tries > 0 ? k.gold : k.ink2, best.Tries > 0, oneLine: true);

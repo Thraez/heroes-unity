@@ -60,6 +60,23 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Bug hunt 7: the number of hidden heroes stayed behind as the damage that breaks a later, plain Void Verdict.
+        [Test]
+        public void APlainVoidVerdictAfterTheCurtainsNeedsItsFullDamage()
+        {
+            var g = Charging("curtain", Tyrant, 3); Assert.LessOrEqual(g.boss.MegaNeed, Data.CurtainMost);
+            for (int j = 0; j < 25; j++) if (g.hpc[j] >= 0) { g.hpq.Add(g.hpc[j]); g.hpc[j] = -1; }
+            var b = g.boss; b.N = b.NN = 2; b.Kind = "strike"; b.Alt = null; b.Timer = 1; b.Target = 0; foreach (var h in g.team) h.Hp = h.Max = 1e6; Tick(g);
+            Assert.AreEqual("mega", b.Kind); Assert.AreEqual(0, b.Curtain); Assert.AreEqual(b.Max * b.D.MegaBreak, b.MegaNeed, 1);
+        }
+
+        [Test]
+        public void TheSilenceOfAPlainVoidVerdictFollowsTheHeroWhoTookTheHit()
+        {
+            var g = New("elements", Tyrant, 3); int guard = 2, aimed = 1; g.team[guard].Passive = "guard"; var b = g.boss; foreach (var h in g.team) { h.Hp = h.Max = 1e6; }
+            b.Kind = "mega"; b.Broken = false; b.Curtain = 0; b.Target = aimed; b.Timer = 1; var ev = Tick(g); var hurt = ev.First(e => e.T == "hurt").Int("slot"); Assert.AreEqual(guard, hurt); Assert.AreEqual(hurt, ev.First(e => e.T == "hush").Int("slot"));
+        }
+
         [Test]
         public void MatchingAHeroBehindACurtainDoesNotFreeIt()
         {

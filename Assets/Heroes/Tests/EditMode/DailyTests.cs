@@ -28,6 +28,13 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void AnUpdateThatOnlyChangesTheRulesIsAnotherFight()
+        {
+            var day = DailyFight.For(new DateTime(2026, 12, 30)); var k = UnityEngine.Object.Instantiate(Tuning<DailyTuning>.I); string was = DailyRecipe.Fingerprint(day, k); k.on += ",shapes";
+            Assert.AreNotEqual(was, DailyRecipe.Fingerprint(day, k)); UnityEngine.Object.DestroyImmediate(k);
+        }
+
+        [Test]
         public void ADateGivesOneFightAllDay()
         {
             var a = DailyFight.For(new DateTime(2026, 12, 13, 0, 0, 0)); Assert.AreEqual(Same(a), Same(DailyFight.For(new DateTime(2026, 12, 13, 23, 59, 59))));

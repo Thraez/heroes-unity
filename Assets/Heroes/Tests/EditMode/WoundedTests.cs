@@ -181,6 +181,32 @@ namespace Heroes.Tests.EditMode
             }
         }
 
+        // Bug hunt 7
+        [Test]
+        public void TheHitThatBeatsABossDoesNotFillTheMeterOfAHeroItStoodUp()
+        {
+            var g = Rules.NewGame(new GameOptions { Seed = 11, Bosses = new[] { 0, 1 }, Lab = Lab.Parse("wounded"), Team = Enumerable.Range(0, 5).Select(c => TeamPick.Pair(c, 0)).ToArray(), Contracts = new string[0], Mode = "moves" });
+            Fell(g, 0); g.boss.Hp = 1; Match(g); Assert.AreEqual(1, g.stage, "the next boss is up"); Assert.Greater(g.team[0].Hp, 0); Assert.AreEqual(0, g.team[0].Rev);
+        }
+
+        [Test]
+        public void AWoundedMatchCountsAsTheHardestOfTheMove()
+        {
+            var g = New("wounded,heropieces"); Fell(g, 0); Match(g); Assert.AreEqual(0, g.hpTopSlot); Assert.Greater(g.hpTop, 0); Assert.AreEqual(g.team[0].Atk * g.atkMul * Data.WoundHit, g.hpTop, 0.001);
+        }
+
+        [Test]
+        public void SecondWindHelpsAWoundedHeroUp()
+        {
+            var g = New("wounded,boosts"); Fell(g, 2); g.offer = new[] { "heal", "atk" }; Rules.PickBoost(g, 0); Assert.AreEqual(g.team[2].Max * 0.4, g.team[2].Hp, 0.01);
+        }
+
+        [Test]
+        public void ThePlayerIsToldWhatStillHelpsOnceTheBossIsAngry()
+        {
+            StringAssert.Contains("half strength", Heroes.Presentation.TutorialCoach.HintText("woundedlate")); StringAssert.DoesNotContain("up", Heroes.Presentation.TutorialCoach.HintText("woundedlate"));
+        }
+
         // Bug hunt 4: with two heroes of one colour (Free picks) and one of them down, matches of that colour still fill the
         // fallen one's Rising meter, as the Revive meter text and the card's meter promise.
         [Test]

@@ -140,7 +140,7 @@ namespace Heroes.Presentation
                     b.Target = -1;
                     if (Rules.Aimed(b)) foreach (var h in g.team) if (h.Hp > 0) { b.Target = h.Slot; break; }
                     b.Marks = null; b.Wall = -1; b.Fires = null; b.Swarm = b.Well = -1; Rules.MarkCounter(g); Rules.RaiseWall(g); Rules.LandSwarm(g);
-                    b.Curtain = b.Behind = b.Freed = 0; Rules.DropCurtains(g); b.Pages = b.PageOf = null; Rules.LayPages(g);
+                    b.Curtain = b.Behind = b.Freed = 0; Rules.DropCurtains(g); b.Pages = b.PageOf = null; Rules.LayPages(g); if (!Rules.WallUp(g) && !Rules.SwarmOut(g) && !Rules.CurtainsUp(g) && !Rules.PagesOut(g) && b.Marks == null) b.MegaNeed = Rules.PlainNeed(g);
                     return true;
                 case FightCheat.TimerToOne:
                     b.Timer = 1;

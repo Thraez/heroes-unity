@@ -631,6 +631,7 @@ namespace Heroes.Presentation
                 case "names": return "Mega soon! Swap the right gem onto each page.";   // Lab 'names'
                 case "down": return TutorialTuning.Now(k.hintDown);
                 case "wounded": return "Wounded! Match their colour to help them up.";   // Lab 'wounded'
+                case "woundedlate": return "Wounded! Their colour now hits at half strength.";   // the boss is angry: matches raise nobody
                 case "break": return TutorialTuning.Now(k.hintBreak);
                 case "blocked": return TutorialTuning.Now(k.hintBlocked);
                 default: return null;
@@ -669,7 +670,7 @@ namespace Heroes.Presentation
             {
                 var id = queue.Dequeue();
                 TutorialGate.MarkHint(id);
-                Say(HintText(id), id);
+                Say(HintText(id == "wounded" && !Rules.CanRise(g) ? "woundedlate" : id), id);
             }
             var k = K;
             if (lessonUp) { ov.ShowHint(lessonLine, Mathf.Clamp01(lessonLeft / Mathf.Max(0.01f, k.hintFade)), Mathf.Clamp01(lessonLeft / Mathf.Max(0.01f, C.teachSeconds)), "lesson"); return; }

@@ -43,7 +43,7 @@ namespace Heroes.Presentation
             { "bloom", "Turns up to #pow gems of the most common colour into another standing hero's colour, picked at random." },
             { "surge", "Counts #colour gems you match on the move that filled the bar and your next #moves, then hits #powx for each, up to #cap gems." },
             { "stoke", "Hits, then burns the boss for #powx more over #moves moves. Every #rest #colour gems you match add a move, up to #cap more." },
-            { "swell", "Heals the team #rest%, then #pow% more for each #colour gem you match on the move that filled the bar and your next #moves, up to #cap gems." },
+            { "swell", "Heals the team #rest%, then standing heroes #pow% more for each #colour gem you match on the move that filled the bar and your next #moves, up to #cap gems." },
             { "shatter", "Breaks every gem of the most common colour, except gems in shells." },
             { "banish", "Breaks every #colour gem not in a shell, and no new #colour gems fall for #pow{ swap| swaps}." },
             { "wash", "Clears the bottom #pow{ row| rows} of gems, except gems in shells." },
