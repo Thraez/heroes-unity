@@ -32,7 +32,7 @@ namespace Heroes.Logic.Bots
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
             o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks); o.boss.Fires = L(g.boss.Fires); o.boss.Pages = L(g.boss.Pages); o.boss.PageOf = L(g.boss.PageOf);
-            o.vault = C(g.vault); if (o.vault != null) { o.vault.Area = L(g.vault.Area); o.vault.Rnd = new Rng(g.vault.Rnd.State); }
+            o.vault = C(g.vault); if (o.vault != null) { o.vault.Area = L(g.vault.Area); o.vault.Glass = L(g.vault.Glass); o.vault.Rnd = new Rng(g.vault.Rnd.State); }
             o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
@@ -86,6 +86,8 @@ namespace Heroes.Logic.Bots
         public VaultOpt Vault;
         /// <summary>How much opening the vault counts, 0 to play as if no vault were there.</summary>
         public double VaultCare = 1;
+        /// <summary>What an hourglass is worth beside a lock (1). 0: never aimed for.</summary>
+        public double GlassCare = 0.4;
         /// <summary>Two swaps as one plan while the first is free (Sola's Double Step and Light Feet): this many of the best first swaps are
         /// each judged by the best swap that can follow. 0, the default: one swap at a time, as every report before 29 Dec was made.</summary>
         public int Pair;
@@ -205,9 +207,9 @@ namespace Heroes.Logic.Bots
         }
 
         // The Sealed Vault: a key, and how near the next one is.
-        static double Keys(Game g)
+        double Keys(Game g)
         {
-            var w = g.vault; return KeyWorth * (w.Got + 0.9 * (1 - w.Area.Count / (double)(VaultSide * VaultSide)));
+            var w = g.vault; return KeyWorth * (w.Got + 0.9 * (1 - w.Area.Count / (double)(VaultSide * VaultSide)) + (w.Extra > 0 ? GlassCare * (w.Turned + 0.8 * (1 - w.Glass.Count / (double)VaultGlass)) : 0));
         }
         const double KeyWorth = 3000;
 

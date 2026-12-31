@@ -26,11 +26,14 @@ Blooming must not turn into a longer fight: clear the blossom in time and it hea
 
 ## 3. Levels without a boss
 
-- **The Sealed Vault** (rules done, screen next). A 3x3 area is marked. Clear all nine squares, in any order, and a lock on the door opens. Then the next
-  area is marked. Each gets 7 moves; run out once and the door shuts for good. Five locks. An ability clears two marked squares, because there is nobody to hurt.
+- **The Sealed Vault** (built, beside fight 3 of chapter 2, and a Lab switch for Free play). A 3x3 area is marked in gold. Clear all nine squares, in any
+  order, and a lock on the door opens. Then the next area is marked. Five locks. An ability clears two gold squares, because there is nobody to hurt.
+  The door has one clock, in moves: 6 at the start, and a lock adds 2.
+- **Extenders** (the owner, 31 Dec: "break all these to extend it"). Three blue squares in a row or column stand outside the gold area. Clear all three and
+  the door waits 3 moves more. Each move is then for the lock or for time. A begun one stays; the next lock brings a new one. The fire line can use them too.
 - **The fire line / the frost line** (next to try). One side of the board burns or freezes, and a column more is lost every few moves. Matches beside
   the edge push it back. Reach a score before the board is gone.
-- **Against the clock.** The same vault in seconds instead of moves. The game is about looking before you swap, so moves come first and the clock is a switch to try.
+- **No clock in seconds.** The owner on 31 Dec: "by timed levels i mean by moves". Every limit is counted in moves.
 
 ### Vault: aim or luck?
 
@@ -46,4 +49,17 @@ Blooming must not turn into a longer fight: clear the blossom in time and it hea
 
 Swaps at random never open it. A won level takes 11 to 17 moves, 14 in the middle. Boss counter's gap was 24. More rows make it easier (three areas: 72% on four rows, 82% on six).
 
-Open: the second star is "no hero at 0 health", which is free here. The vault needs another one.
+### With the hourglass
+
+The rows above had a clock that began anew with every lock. Now all moves add up in one clock (start 6, lock 2, hourglass 3), 300 levels a row:
+
+| How the bot plays | Opens the vault | Hourglasses a game |
+|---|---|---|
+| **Goes for the lock, takes an hourglass when it is cheap** | 79% | 2.5 |
+| Only the locks | 72% | 1.8 |
+| Likes an hourglass as much as a lock | 70% | 2.7 |
+| Ignores the vault | 49% | 1.7 |
+
+So neither side is the whole answer, and the gap to playing blind is still 30. Without hourglasses and with 3 moves a lock it was 69% against 45%.
+
+Stars: win, three hourglasses (71% of wins), 14 moves or fewer (48% of wins), all of it at once in 30%. The second and third star pull against each other.

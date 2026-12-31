@@ -61,6 +61,8 @@ namespace Heroes.Logic
         public bool sixrows, fourrows;
         // friend (31 Dec, The Missing Friend): one hero starts shut in a cage on the board. No gem of its colour falls until the cage is broken. See Rules.CageHero.
         public bool friend;
+        // vault (31 Dec, The Sealed Vault): Free play is a door to open in place of the boss. See Rules.StartVault.
+        public bool vault;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
@@ -120,14 +122,17 @@ namespace Heroes.Logic
         public VaultOpt Vault;
     }
 
-    /// <summary>The Sealed Vault. Keys marked 3x3 areas, one after another: every square of one has to be cleared once, in any order. Each
-    /// area gets Moves moves. Par is what the third star allows (0: Keys times three).</summary>
-    public sealed class VaultOpt { public int Moves = 7, Keys = 5, Par; }
+    /// <summary>The Sealed Vault. Keys marked 3x3 areas, one after another: every square of one has to be cleared once, in any order. The
+    /// door has one clock: Moves at the start, and a lock adds Key moves to it. Each area brings an hourglass, three squares outside it:
+    /// clear all three and the clock gets Extra moves (0: no hourglass). Glasses turned are the second star. Par is what the third star allows (0: Keys times three).</summary>
+    public sealed class VaultOpt { public int Moves = 6, Keys = 5, Key = 2, Extra = 3, Glasses = 3, Par; }
 
     public sealed class VaultState
     {
-        public int Moves, Keys, Got;
+        public int Moves, Keys, Got, Key, Extra, Glasses;
+        public int Turned;        // hourglasses turned so far
         public List<int> Area;    // the squares still to clear
+        public List<int> Glass = new List<int>();   // what is left of the hourglass. Empty: turned
         public int At = -1;       // the top left square of the marked area
         public Rng Rnd;
     }

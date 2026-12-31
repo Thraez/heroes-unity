@@ -42,7 +42,8 @@ namespace Heroes.Logic
             int lvIn = o.Level == 0 ? 1 : o.Level;
             int lv = Math.Max(1, Math.Min(50, lvIn)), rk = Math.Max(0, Math.Min(5, o.Rank));
             double stat = 1 + 0.02 * (lv - 1) + 0.1 * rk, ab = 1 + 0.1 * rk;
-            var fights = Fights(o); bool single = fights.Length == 1;
+            var vo = o.Vault ?? (o.Lab != null && o.Lab.vault ? new VaultOpt { Par = 14 } : null);
+            var fights = Fights(o); if (vo != null) fights = new[] { fights[0] }; bool single = fights.Length == 1;
             var lab = o.Lab != null ? o.Lab.Clone() : new Lab();
             double need = lab.swapcredit ? 0.6 : 1;
             var g = new Game { single = single, fights = fights, seed = o.Seed != 0 ? o.Seed : 1, level = lv, rank = rk, mode = o.Mode == "timed" ? "timed" : "moves", lab = lab, GR = o.Rows > 0 ? Math.Max(RowsLeast, Math.Min(RowsMost, o.Rows)) : lab.sixrows ? 6 : lab.fourrows ? 4 : 5 };
@@ -66,7 +67,7 @@ namespace Heroes.Logic
             g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
             if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
             if (lab.friend) CageHero(g);
-            g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0); if (o.Vault != null) StartVault(g, o.Vault);
+            g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0); if (vo != null) StartVault(g, vo);
             g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
             return g;
         }
@@ -96,10 +97,11 @@ namespace Heroes.Logic
 
         // The Sealed Vault (31 Dec): a door stands where the boss would. Nothing attacks and nothing can be hurt; the boss's clock is the
         // door's. At 0 with a key missing the door shuts and the fight is lost. What delays a boss holds the door open too.
+        public const string VaultName = "The Sealed Vault";
         static void StartVault(Game g, VaultOpt o)
         {
-            var v = g.vault = new VaultState { Moves = Math.Max(1, o.Moves), Keys = Math.Max(1, o.Keys), Rnd = new Rng(g.seed * 37 + 11) }; g.par = o.Par > 0 ? o.Par : 3 * v.Keys;
-            var b = g.boss; b.Kind = "door"; b.Alt = b.Pk = null; b.Frost = b.Marks = null; b.Target = -1; b.Timer = v.Moves;
+            var v = g.vault = new VaultState { Moves = Math.Max(1, o.Moves), Keys = Math.Max(1, o.Keys), Key = Math.Max(0, o.Key), Extra = Math.Max(0, o.Extra), Glasses = o.Glasses, Rnd = new Rng(g.seed * 37 + 11) }; g.par = o.Par > 0 ? o.Par : 3 * v.Keys;
+            var b = g.boss; b.D = b.D.Clone(); b.D.Name = VaultName; b.Kind = "door"; b.Alt = b.Pk = null; b.Frost = b.Marks = null; b.Target = -1; b.Timer = v.Moves;
             MarkArea(g);
         }
         // Never the same place twice in a row.
@@ -107,17 +109,38 @@ namespace Heroes.Logic
         {
             var v = g.vault; int at, rows = g.GR - VaultSide + 1, cols = Gemc - VaultSide + 1; do at = (int)(v.Rnd.Next() * rows) * Gemc + (int)(v.Rnd.Next() * cols); while (at == v.At);
             v.At = at; v.Area = new List<int>(); for (int r = 0; r < VaultSide; r++) for (int c = 0; c < VaultSide; c++) v.Area.Add(at + r * Gemc + c);
-            Ev(g, E("vault").Add("op", "area").Add("at", at));
+            MarkGlass(g); Ev(g, E("vault").Add("op", "area").Add("at", at).Add("glass", v.Glass.ToList()));
+        }
+        // The hourglass (31 Dec, the owner's "extenders"): three squares in a row or a column, none of them in the marked area, so each move
+        // is for the lock or for time. One that is begun stays until it is turned, unless the next area lies over it. A new area brings a new one.
+        static void MarkGlass(Game g)
+        {
+            var v = g.vault; if (v.Extra <= 0 || v.Glass.Count > 0 && !v.Glass.Any(v.Area.Contains)) return; v.Glass = new List<int>(); var all = new List<int[]>();
+            for (int r = 0; r < g.GR; r++) for (int c = 0; c < Gemc; c++) foreach (int d in new[] { 1, Gemc })
+                {
+                    if (d == 1 ? c + VaultGlass > Gemc : r + VaultGlass > g.GR) continue;
+                    var l = Enumerable.Range(0, VaultGlass).Select(i => r * Gemc + c + i * d).ToArray(); if (!l.Any(v.Area.Contains)) all.Add(l);
+                }
+            if (all.Count > 0) v.Glass.AddRange(all[(int)(v.Rnd.Next() * all.Count)]);
         }
         // One link of a chain: what it cleared counts for the marked area. The next area is marked at once, but this link's squares do not count for it.
-        static void VaultClear(Game g, bool[] gone) => VaultHit(g, g.vault.Area.Where(j => gone[j]).ToList(), "gem");
+        static void VaultClear(Game g, bool[] gone)
+        {
+            var v = g.vault; var sand = v.Glass.Where(j => gone[j]).ToList(); var hit = v.Area.Where(j => gone[j]).ToList();
+            if (sand.Count > 0)
+            {
+                v.Glass.RemoveAll(sand.Contains); Ev(g, E("vault").Add("op", "sand").Add("cells", sand).Add("left", v.Glass.Count));
+                if (v.Glass.Count == 0) { v.Turned++; g.boss.Timer += v.Extra; Ev(g, E("vault").Add("op", "extend").Add("by", v.Extra).Add("n", v.Turned)); }
+            }
+            VaultHit(g, hit, "gem");
+        }
         static void VaultHit(Game g, List<int> hit, string why)
         {
             var v = g.vault; if (hit.Count == 0 || g.over) return;
             v.Area.RemoveAll(hit.Contains); Ev(g, E("vault").Add("op", "clear").Add("cells", hit).Add("left", v.Area.Count).Add("why", why));
             if (v.Area.Count > 0) return;
             v.Got++; Ev(g, E("vault").Add("op", "key").Add("n", v.Got)); if (v.Got >= v.Keys) { EndFight(g, true); return; }
-            g.boss.Timer = v.Moves + (g.pendTick > 0 || g.res != null && g.res.Swap ? 1 : 0); MarkArea(g);   // the move that found the key still has to tick
+            g.boss.Timer += v.Key; MarkArea(g);
         }
         // Nobody is there to hurt, so an ability strikes the marked area: some of its squares count as cleared.
         static void VaultCast(Game g)
@@ -848,7 +871,7 @@ namespace Heroes.Logic
         }
         static void EndFight(Game g, bool won)
         {
-            g.stars = won ? 1 + (g.fell ? 0 : 1) + (g.made <= g.par ? 1 : 0) : 0;
+            g.stars = won ? 1 + ((g.vault != null ? g.vault.Turned >= g.vault.Glasses : !g.fell) ? 1 : 0) + (g.made <= g.par ? 1 : 0) : 0;
             g.score = won ? Math.Floor(ScoreBase / Math.Max(1, g.made) * (1 + 0.25 * g.nCon)) : 0;
             g.over = true; g.won = won; g.endT = g.t; g.res = null; g.queue.Clear(); g.offer = null; g.pendingOffers = 0; Ev(g, E("over").Add("won", won));
         }
