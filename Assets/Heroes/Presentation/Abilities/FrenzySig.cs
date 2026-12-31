@@ -30,7 +30,7 @@ namespace Heroes.Presentation.Abilities
         public static void Ribbons(CineShot s, Vector2 from)
         {
             var u = Tuning<FrenzyTuning>.I;
-            Vector2 c = u.Board; float h = u.rimHalf;
+            Vector2 c = u.Board; float h = u.rimHalf, tall = u.RimTall / h;
             // board-relative waypoints (-1..1 of half the board) for each ribbon, then the rim point it enters at
             var ways = new[]
             {
@@ -44,9 +44,9 @@ namespace Heroes.Presentation.Abilities
             {
                 float enter = r / 3f;
                 var pts = new List<Vector2> { from };
-                foreach (var w in ways[r]) pts.Add(c + w * h * 0.95f);
+                foreach (var w in ways[r]) pts.Add(c + new Vector2(w.x, w.y * tall) * h * 0.95f);
                 int steps = 14;
-                for (int i = 0; i <= steps; i++) pts.Add(Perim(c, h, enter + share * i / steps, out _));
+                for (int i = 0; i <= steps; i++) pts.Add(Perim(c, h, tall, enter + share * i / steps, out _));
                 Ribbon(s, new Path(Smooth(pts, 6)), cols[r], r * u.ribbonGap, r * 1.7f);
             }
         }
@@ -170,7 +170,7 @@ namespace Heroes.Presentation.Abilities
         public static void Glints(CineShot s)
         {
             var u = Tuning<FrenzyTuning>.I;
-            var b = KindsBKit.Burst(u.hangGlints); b.box = Vector2.one * u.rimHalf * 1.8f; b.speedMin = b.speedMax = 0; b.shrink = false;
+            var b = KindsBKit.Burst(u.hangGlints); b.box = new Vector2(u.rimHalf, u.RimTall) * 1.8f; b.speedMin = b.speedMax = 0; b.shrink = false;
             var ps = Fx.Emit(FxLayer.Impact, u.Board, s.Ruled(b));
             if (ps == null || s.Calm) return;
             // the fall starts a set time in, so it is a curve over each glint's life, which is the same for all of them
@@ -219,7 +219,7 @@ namespace Heroes.Presentation.Abilities
             {
                 this.fx = fx; game = fx.G; this.slot = slot; this.preview = preview;
                 var u = Tuning<FrenzyTuning>.I; var S = FxStage.I;
-                fakeLeft = u.rimPreviewRush; calm = S.feel != null && S.feel.reducedMotion; headAt = u.Board + new Vector2(0, u.rimHalf);
+                fakeLeft = u.rimPreviewRush; calm = S.feel != null && S.feel.reducedMotion; headAt = u.Board + new Vector2(0, u.RimTall);
                 item = S.Group(FxLayer.BoardFx, Vector2.zero, 1e6f, null, 0, true);
                 Anchor(item.rt);
                 // back to front: dark track, soft glow strip, (optional glow dots), lit line, hour marks, head
@@ -300,7 +300,7 @@ namespace Heroes.Presentation.Abilities
                 Color col = warn ? u.rimWarnColour : u.sunGold;
                 Color trackCol = warn ? u.rimWarnTrack : u.rimTrackColour;
                 float alpha = warn ? 1 : Mathf.Clamp01(0.75f + u.rimPulse * tick + 0.25f * flare);
-                float half = u.rimHalf;
+                float half = u.rimHalf, tall = u.RimTall / half;
                 float thick = warn ? Mathf.Lerp(u.rimWarnWidth.x, u.rimWarnWidth.y, pulse) : u.rimLine * (1 + 0.8f * flare + 0.3f * tick);
                 if (ending)
                 {
@@ -321,12 +321,12 @@ namespace Heroes.Presentation.Abilities
                 for (int i = 0; i < 5; i++)
                 {
                     float u0 = Run0(i), u1 = Run1(i);
-                    var a = Perim(c, half, u0, out var dir);
+                    var a = Perim(c, half, tall, u0, out var dir); float run = P * (dir.y != 0 ? tall : 1);   // px for the whole way round at this side's pace
                     float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
                     var rot = Quaternion.Euler(0, 0, ang);
                     var tr = track[i].rectTransform;
                     tr.anchoredPosition = a - dir * u.rimTrack * 0.5f; tr.localRotation = rot;
-                    tr.sizeDelta = new Vector2((u1 - u0) * P + u.rimTrack, u.rimTrack);
+                    tr.sizeDelta = new Vector2((u1 - u0) * run + u.rimTrack, u.rimTrack);
                     var tc = trackCol; tc.a *= ending ? alpha : Mathf.Clamp01(draw * 2); track[i].color = tc;
                     float len = Mathf.Clamp(litF, u0, u1) - u0;
                     // the glow follows the lit part; in the warning it runs round the whole edge, pulsing with the line
@@ -334,23 +334,23 @@ namespace Heroes.Presentation.Abilities
                     float ga = warn ? Mathf.Max(len > 0 ? glowA : 0, u.rimGlowAlpha * (0.5f + 0.5f * pulse)) : glowA;
                     var gr = glow[i].rectTransform;
                     gr.anchoredPosition = a - dir * gw * 0.5f; gr.localRotation = rot;
-                    gr.sizeDelta = new Vector2(glen > 0 ? glen * P + gw : 0, gw);
+                    gr.sizeDelta = new Vector2(glen > 0 ? glen * run + gw : 0, gw);
                     glow[i].color = Fx.Hdr(col, glen > 0 ? ga : 0);
                     var lr = lit[i].rectTransform;
                     lr.anchoredPosition = a - dir * thick * 0.5f; lr.localRotation = rot;
-                    lr.sizeDelta = new Vector2(len > 0 ? len * P + thick : 0, thick);
+                    lr.sizeDelta = new Vector2(len > 0 ? len * run + thick : 0, thick);
                     lit[i].color = Fx.Hdr(col, len > 0 ? alpha : 0);
                 }
                 for (int i = 0; i < halo.Length; i++)
                 {
                     float uu = (i + 0.5f) / halo.Length;
-                    halo[i].rectTransform.anchoredPosition = Perim(c, half, uu, out _);
+                    halo[i].rectTransform.anchoredPosition = Perim(c, half, tall, uu, out _);
                     halo[i].color = Fx.Hdr(col, uu < litF ? u.rimHaloAlpha * alpha * (1 + flare) : 0);
                 }
                 for (int i = 0; i < ticks.Length; i++)
                 {
                     float uu = (float)i / ticks.Length;
-                    var pos = Perim(c, half, uu, out _);
+                    var pos = Perim(c, half, tall, uu, out _);
                     bool on = uu < litF || ending;
                     if (tickOn[i] && !on && !calm && age > u.rimDrawIn && !ending)
                     {
@@ -365,7 +365,7 @@ namespace Heroes.Presentation.Abilities
                     ticks[i].color = on ? Fx.Hdr(Color.Lerp(u.softGold, col, 0.5f), alpha) : Fx.Hdr(warn ? col : u.amber, warn ? 0.7f : 0.45f);
                 }
                 bool showHead = !calm && !ending && litF > 0 && draw >= 1;
-                var hp = headAt = Perim(c, half, litF, out _);
+                var hp = headAt = Perim(c, half, tall, litF, out _);
                 Feed(showHead && age - movedAt < 0.1f);
                 head.rectTransform.anchoredPosition = headGlow.rectTransform.anchoredPosition = hp;
                 head.rectTransform.localRotation = Quaternion.Euler(0, 0, -age * 90);
@@ -382,7 +382,7 @@ namespace Heroes.Presentation.Abilities
                 // board; each corner throws a fan of gold rays and a few glints, and her card gets a gold frame
                 if (!calm) Fx.Ring(FxLayer.BoardFx, c, Fx.Hdr(u.sunGold, u.endRingAlpha), u.endRingFrom, u.endRingTo, 0.45f, u.endRingBright, true);
                 Fx.Glow(FxLayer.BoardFx, c, Fx.Hdr(u.amber, 0.35f), u.endGlowSize, 0.35f, 1f, 0, 0.1f);
-                float h = u.rimHalf;
+                var h = new Vector2(u.rimHalf, u.RimTall);
                 if (!calm) foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
                 {
                     var gl = Fx.Glints(u.softGold, u.sunGold); gl.count = 6; gl.intensity = 1.8f;
@@ -543,20 +543,21 @@ namespace Heroes.Presentation.Abilities
         static float Run0(int i) => i == 0 ? 0 : (1 + 2 * (i - 1)) / 8f;
         static float Run1(int i) => i == 4 ? 1 : (1 + 2 * i) / 8f;
 
-        /// <summary>A point on the rim square at fraction <paramref name="t"/> clockwise from twelve, and the way round there.</summary>
-        static Vector2 Perim(Vector2 c, float h, float t, out Vector2 dir)
+        /// <summary>A point on the rim at fraction <paramref name="t"/> clockwise from twelve, and the way round there. Each side is as long in time as on a square; <paramref name="tall"/> stretches it up and down for a board of another height.</summary>
+        static Vector2 Perim(Vector2 c, float h, float tall, float t, out Vector2 dir) { var p = Perim(h, t, out dir); return c + new Vector2(p.x, p.y * tall); }
+        static Vector2 Perim(float h, float t, out Vector2 dir)
         {
             t -= Mathf.Floor(t);
             float d = t * 8 * h;
-            if (d < h) { dir = Vector2.right; return c + new Vector2(d, h); }
+            if (d < h) { dir = Vector2.right; return new Vector2(d, h); }
             d -= h;
-            if (d < 2 * h) { dir = Vector2.down; return c + new Vector2(h, h - d); }
+            if (d < 2 * h) { dir = Vector2.down; return new Vector2(h, h - d); }
             d -= 2 * h;
-            if (d < 2 * h) { dir = Vector2.left; return c + new Vector2(h - d, -h); }
+            if (d < 2 * h) { dir = Vector2.left; return new Vector2(h - d, -h); }
             d -= 2 * h;
-            if (d < 2 * h) { dir = Vector2.up; return c + new Vector2(-h, -h + d); }
+            if (d < 2 * h) { dir = Vector2.up; return new Vector2(-h, -h + d); }
             d -= 2 * h;
-            dir = Vector2.right; return c + new Vector2(-h + d, h);
+            dir = Vector2.right; return new Vector2(-h + d, h);
         }
 
         static List<Vector2> Smooth(List<Vector2> pts, int per)

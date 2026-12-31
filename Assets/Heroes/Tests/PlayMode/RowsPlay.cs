@@ -42,6 +42,30 @@ namespace Heroes.Tests.PlayMode
             yield return FxCapture.Load(7, 0, Lab, new[] { 1, 1, 1, 1, 1 }); Assert.AreEqual(5, FightLayout.Rows); FxCapture.Shot("rows-5-after");
         }
 
+        // hunt 9: the rims of Frenzy and Forge follow the height of the board, the bar under six rows keeps clear of them, and no page of the last fight tears on the new board
+        [UnityTest]
+        public IEnumerator WhatLiesRoundTheBoardFollowsItsHeight()
+        {
+            foreach (int rows in new[] { 6, 4 })
+            {
+                yield return FxCapture.Load(7, 4, Lab + "names,swapplaces," + (rows == 6 ? "sixrows" : "fourrows"), new[] { 1, 1, 1, 1, 1 }); yield return Settle(); var fx = Object.FindFirstObjectByType<HeroesFx>(); string shot = "around-" + rows;
+                var bar = GameObject.Find("RushBar"); Assert.IsNotNull(bar, "the note about places shows"); Assert.LessOrEqual(((RectTransform)bar.transform).anchoredPosition.y + ((RectTransform)bar.transform).sizeDelta.y, FightLayout.BoardTop - FightLayout.BoardHeight + 0.01f);
+                Heroes.Presentation.Abilities.FrenzySig.StartRim(fx, 3, true); yield return FxCapture.Frames(40); FxCapture.Shot(shot + "-frenzy"); yield return FxCapture.Frames(200);
+                Heroes.Presentation.Abilities.ForgeSig.StartRim(fx, 3, true); yield return FxCapture.Frames(40); FxCapture.Shot(shot + "-forge");
+                var b = G.boss; b.N = b.NN = 2; b.Kind = "strike"; b.Alt = null; b.Frost = null; b.Timer = 1; b.Target = 1; G.pendTick = 1; yield return FxCapture.Frames(130); yield return Settle(); Assert.IsTrue(Rules.PagesOut(G));
+                FxCapture.Game.StartGame(); for (int i = 0; i < 20; i++) { yield return null; Assert.IsFalse(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Any(t => t.name == "flip-page-tear"), "an old page tore"); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheRingBehindTheCounterGrowsWithTheChain()
+        {
+            yield return FxCapture.Load(1, 0, Lab, new[] { 1, 1, 1, 1, 1 }); yield return Settle(); var n = Object.FindFirstObjectByType<HeroesFx>().Numbers; int Loops() => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "flip-count-loop");
+            G.res = new Res { T = 99, Chain = 1 };   // a chain that waits, so the counter does not end by itself
+            for (int i = 1; i <= 9; i++) { n.Chain(i); yield return FxCapture.Frames(7); if (i >= 3) FxCapture.Shot("ring-" + i); yield return FxCapture.Frames(15); Assert.AreEqual(i >= 5 ? 1 : 0, Loops(), "link " + i); }
+            FxCapture.Shot("ring-loop"); G.res = null; yield return FxCapture.Frames(90); Assert.AreEqual(0, Loops(), "it ends with the chain");
+        }
+
         [UnityTest]
         public IEnumerator TheSpecialLevelsStandBesideThePath()
         {

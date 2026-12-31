@@ -23,6 +23,7 @@ namespace Heroes.Presentation.Abilities
             "flip-tumble-shard", "flip-tumble-leaf",          // the prism's flying gem shards, and the leaves a grove hit throws
             "flip-gather",                                    // snaps in on a boss's big attack (BossStage.Attack)
             "flip-daze",                                      // the stars round a dazed boss's head (BossStage.Life)
+            "flip-count-small", "flip-count-mid", "flip-count-big", "flip-count-loop",   // behind the chain counter (DamageNumbers.CountRing)
             "flip-shield-break",                              // a hero's shield running out: any team can make shields (HeroesFx.Hurt)
             "flip-counter-break",                             // the mega break over the boss (BossSheets.MegaBreak): every fight has megas
             "flip-heal-rise",                                 // ribbons over a healed hero (HeroesFx.HealRise): the heal boost and board heals reach any team
@@ -65,8 +66,8 @@ namespace Heroes.Presentation.Abilities
         /// <summary>Lab 'fuselink': the three fusions (FusionFx).</summary>
         static readonly string[] fusions = { "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave" };
 
-        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive). <paramref name="fuse"/>: Lab 'fuselink' is on. <paramref name="wall"/>: Lab 'icewall' is on and this is its boss. <paramref name="lure"/>: the same for Lab 'lure', <paramref name="curtain"/> for Lab 'curtain'.</summary>
-        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false, bool fuse = false, bool wall = false, bool lure = false, bool curtain = false)
+        /// <summary>The sheets a fight of these ability kinds against this boss needs. <paramref name="standUp"/>: a fallen or wounded hero can stand up again, with wings of light (FeatureFx.Revive). <paramref name="fuse"/>: Lab 'fuselink' is on. <paramref name="wall"/>: Lab 'icewall' is on and this is its boss. <paramref name="lure"/>: the same for Lab 'lure', <paramref name="curtain"/> for Lab 'curtain'. <paramref name="friend"/>: Lab 'friend', the hero in the cage.</summary>
+        public static HashSet<string> For(IEnumerable<string> kinds, int bossElement, bool standUp = false, bool fuse = false, bool wall = false, bool lure = false, bool curtain = false, bool friend = false)
         {
             var need = new HashSet<string>(always); if (fuse) need.UnionWith(fusions); var u = HeroHits.Looks;
             foreach (var kind in kinds)
@@ -74,7 +75,7 @@ namespace Heroes.Presentation.Abilities
                 need.UnionWith(u.Sheets(kind));
                 if (cast.TryGetValue(kind, out var parts)) need.UnionWith(parts);
             }
-            if (standUp) need.Add("flip-rise");
+            if (standUp || friend) need.Add("flip-rise"); if (friend) { need.Add("flip-cage-hit"); need.Add("flip-cage-break"); }
             if (bosses.TryGetValue(bossElement, out var own)) need.UnionWith(own); if (wall) need.Add(IceWall.Sheet); if (lure) { need.Add(LureFx.Sheet); need.Add("flip-pool-splash"); } if (curtain) { need.Add(DarkCurtain.Sheet); need.Add("flip-shadow-burst"); need.Add("flip-rescue-light"); need.Add("flip-tumble-cloth"); }
             return need;
         }
@@ -99,7 +100,7 @@ namespace Heroes.Presentation.Abilities
             {
                 key = now;
                 if (now == "") Keep(new string[0]);
-                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, StandUp(g), FuseOn(g), Rules.WallOn(g.lab, g.boss.D), Rules.LureOn(g.lab, g.boss.D), Rules.CurtainOn(g.lab, g.boss.D))); }
+                else { var kinds = new List<string>(); foreach (var h in g.team) kinds.Add(h.Sp.Kind); Keep(For(kinds, g.boss.D.El, StandUp(g), FuseOn(g), Rules.WallOn(g.lab, g.boss.D), Rules.LureOn(g.lab, g.boss.D), Rules.CurtainOn(g.lab, g.boss.D), g.lab != null && g.lab.friend)); }
             }
             else if (tries > 0 && Time.unscaledTime >= next) { tries = Sweep() ? 0 : tries - 1; next = Time.unscaledTime + 1; }
         }

@@ -219,7 +219,8 @@ namespace Heroes.Presentation
             var s = new Stop { size = z, rt = UiKit.Rect(path, "Stop" + i) }; Middle(s.rt, new Vector2(0.5f, 1), at, new Vector2(z, z));
             if (open && !won) { s.glow = UiKit.Img(s.rt, "Glow", c.glow); s.glow.sprite = FxTex.Get(FxShape.Glow); s.glow.type = Image.Type.Simple; Middle(s.glow.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (z + 2 * c.glowReach)); }
             s.face = UiParts.Portrait(s.rt, z, () => app.PickChapterFight(i)); s.face.rt.name = "Face" + i; Middle(s.face.rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(z, z));
-            s.face.SetBoss(Data.Bosses[f.bosses[0].boss]); s.face.SetGreyed(!open); if (open) s.face.ring.color = k.gold;
+            var badge = string.IsNullOrEmpty(f.place) ? null : UiArt.Get("ui-badge-" + f.place); var def = Data.Bosses[f.bosses[0].boss]; if (badge != null) s.face.Set(badge, f.name, def.El); else s.face.SetBoss(def);
+            s.face.SetGreyed(!open); if (badge != null) { s.face.ring.enabled = false; s.face.gem.gameObject.SetActive(false); } else if (open) s.face.ring.color = k.gold;
             if (i == picked) { float off = c.ring.y; s.ring = UiKit.Img(s.rt, "Picked", k.gold, UiParts.Ring(z * 0.5f + off, c.ring.x)); UiKit.Stretch(s.ring.rectTransform, -off, -off, -off, -off); }
             for (int d = 1; d <= c.specialDots && !forks; d++)   // a short side trail towards the path
             {

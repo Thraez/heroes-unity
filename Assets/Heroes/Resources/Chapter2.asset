@@ -61,6 +61,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: daze
     name: Seeing Stars
     news: Fill the daze meter and the boss stops to reel, open to harder hits.
@@ -108,6 +109,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: chill
     name: First Frost
     news: The Warden's chill freezes gems between its attacks.
@@ -152,6 +154,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: teamup
     name: All Together
     news: Heroes who attack on the same move hit harder together.
@@ -196,6 +199,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: bosspieces
     name: Hot Coals
     news: Bosses put their own pieces on the board. Match beside them.
@@ -242,6 +246,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: halfheal
     name: Slow to Heal
     news: Heals do half here. Stop the big hits instead of healing them.
@@ -288,6 +293,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: twocolours
     name: Fire and Stone
     news: Two bosses in a row. What hurts one may do little to the other.
@@ -342,6 +348,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: sooner
     name: No Time to Lose
     news: The Warden acts one move sooner, every time.
@@ -388,6 +395,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: three
     name: Three in a Row
     news: Nothing new. Three bosses, one after another.
@@ -451,6 +459,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: four
     name: The Whole Court
     news: All four bosses, one after another. Bring your best five.
@@ -524,6 +533,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -572,4 +582,5 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 6
+    place: flood
   specialAfter: 6

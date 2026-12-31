@@ -38,6 +38,22 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
+        public void ItsPlaceIsPaintedAndItBringsNobodyByItself()
+        {
+            foreach (int at in j.Specials)
+            {
+                var f = j.Step(at); Assert.IsEmpty(f.joins, f.id); Assert.IsNotNull(UiArt.Get("ui-place-" + f.place), f.id); Assert.IsNotNull(UiArt.Get("ui-badge-" + f.place), f.id);
+            }
+        }
+
+        [Test]
+        public void AChosenOrderOfBossesWorksOnASpecialLevelToo()
+        {
+            var f = j.Step(Friend); f.wayOrder = true; f.bosses = new[] { new ChapterBoss { boss = 2 }, new ChapterBoss { boss = 3 } };
+            var o = j.InWayOrder(Friend, i => 0); Assert.AreEqual(2, o.bosses.Length); Assert.AreEqual(f.place, o.place);
+        }
+
+        [Test]
         public void ItsBoardHasItsOwnHeight()
         {
             foreach (var (at, rows) in new[] { (Pass, 4), (Flood, 6), (Friend, 5) })

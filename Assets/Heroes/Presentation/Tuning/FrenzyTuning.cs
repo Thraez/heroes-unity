@@ -60,6 +60,8 @@ namespace Heroes.Presentation
         [Tooltip("Clock ring radius, canvas pixels (the board is 1000 wide, so 500 keeps it on the board).")] public float clockRadius = 500;
         /// <summary>The board centre this frame: boardCentre.x, and y from the board's top edge.</summary>
         public Vector2 Board => new Vector2(boardCentre.x, FightLayout.BoardMid.y);
+        /// <summary>Half the height of the rim: rimHalf on the usual five rows.</summary>
+        public float RimTall => rimHalf + (FightLayout.BoardHeight - 1000) * 0.5f;
         public int beads = 24;
         public float beadSize = 30;
         public float majorBeadSize = 96;

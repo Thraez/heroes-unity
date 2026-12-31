@@ -165,6 +165,7 @@ namespace Heroes.Presentation
         public Color cageIron = H(0x4a3a66);
         public Color cageLight = H(0x9a86c4);
         public Color cageDark = H(0x1c1430);
+        [Tooltip("Width of the painted burst of the cage, of a hit on it, and how far the burst sits above the middle of the square.")] public Vector3 cageBurst = new Vector3(270, 300, 0);
         [Tooltip("Size of the painted cage against its square, and the number on its lock: centre x and y, size and font.")] public float cageArt = 1.1f;
         [Tooltip("How far up the face stands, to look out over the lock.")] public float cageFace = 12;
         public Vector4 cageCount = new Vector4(88, 14, 38, 28);

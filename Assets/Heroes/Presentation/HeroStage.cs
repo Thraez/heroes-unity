@@ -27,7 +27,7 @@ namespace Heroes.Presentation
         public static int Cells => Rows * Data.Gemc;
         public const int MostCells = Data.RowsMost * Data.Gemc;
         /// <summary>Px from one row to the next. More than five rows sit closer, so the board still ends above the foot of the screen; the columns keep their 200.</summary>
-        public static float RowStep => Rows <= 5 ? 200 : Mathf.Floor(1060f / Rows);
+        public static float RowStep => Rows <= 5 ? 200 : Mathf.Floor(1018f / Rows);   // 1018: the clock and the short notes keep their bar under the board
         /// <summary>Size of a gem and its square beside that of the usual board.</summary>
         public static float CellScale => RowStep / 200;
         public static float BoardHeight => Rows * RowStep;
@@ -60,7 +60,7 @@ namespace Heroes.Presentation
         sealed class HeroView
         {
             // body rect (what HeroRect returns) and the figure inside it
-            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette, prop, propStar; public bool hasProp; public float propK;
+            public RectTransform root, clip, pose, front; public Image bg, figure, flash, glow, shieldGlow, silhouette, prop, propStar, chains; public bool hasProp; public float propK;
             public Sprite art; public bool artFigure; public float figWidth, figHeight;
             // the painted poses (Poses/HeroesGame.Poses.cs); player and look are null for a hero without them
             public PosePlayer player; public HeroPoseLook look; public HeroPose? shown; public Vector2 hipAt; public float poseU; public bool behind, shownCast;
@@ -277,6 +277,7 @@ namespace Heroes.Presentation
             v.silhouette = Img(pose, "ReadySilhouette", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.silhouette.material = Heroes.VFX.FxMat.Silhouette(1f, false); v.silhouette.enabled = false; v.silhouette.raycastTarget = false;
             v.figure = Img(pose, "Figure", 0, 0, 10, 10, Color.white); v.figure.preserveAspect = false;
             v.flash = Img(pose, "Flash", 0, 0, 10, 10, new Color(1, 1, 1, 0)); v.flash.material = Heroes.VFX.FxMat.Silhouette(1f, true);
+            v.chains = Img(clip, "Chains", (k.clipWidth - k.chains.x) * 0.5f, k.chains.z, k.chains.x, k.chains.y, Color.white, UiArt.Get("ui-chains")); v.chains.raycastTarget = false; v.chains.gameObject.SetActive(false);   // Lab 'friend': over the hero in the cage
             // the prop glow (kiln, conch, acorn, sun bangle, shuttle): one soft light on the point marked on the figure
             v.prop = Img(pose, "PropGlow", 0, 0, k.propGlowSize, k.propGlowSize, new Color(1, 1, 1, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Glow)); v.prop.material = Heroes.VFX.FxMat.Add(1.2f);
             v.propStar = Img(v.prop.transform, "Star", 0, 0, k.propGlowSize, k.propGlowSize, new Color(1, 1, 1, 0), Heroes.VFX.FxTex.Get(Heroes.VFX.FxShape.Star)); v.propStar.material = Heroes.VFX.FxMat.Add(1.2f);
@@ -730,6 +731,7 @@ namespace Heroes.Presentation
             // a hit no longer tints the figure (a 0.4 multiply toward red for 0.2 to 0.3 s read as a salmon cut-out): the
             // director's capped colour flash and the rim behind the figure say hit (HeroesFx.FigureFlash, polish round 5)
             v.figure.color = fc;
+            bool locked = g.friend == i && v.chains.sprite != null; if (v.chains.gameObject.activeSelf != locked) v.chains.gameObject.SetActive(locked);
             v.flash.color = Director.FigureFlash(i);
 
             // health: number big, max small; a drop flashes the fill and reddens the number's edge

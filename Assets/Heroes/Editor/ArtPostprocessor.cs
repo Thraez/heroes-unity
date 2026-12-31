@@ -131,7 +131,7 @@ namespace Heroes.Editor
             if (path.StartsWith(ArtRoot) || path.StartsWith(PoseRoot))   // paintings: faces, cut edges and the fine threads of a hero's backdrop break up at 8x8, the bosses' dimmed backdrops do not
                 return path.StartsWith(ArtRoot + "Bosses/") && name.EndsWith("-bg") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
             if (path.StartsWith(VfxRoot)) return name.StartsWith("flip-") && Heroes.VFX.FxArt.PhoneBlock(name) == 4 ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_5x5;
-            if (name.StartsWith("ui-map-") || name == "ui-menu-bg") return TextureImporterFormat.ASTC_8x8;   // paintings that fill the screen
+            if (name.StartsWith("ui-map-") || name.StartsWith("ui-place-") || name == "ui-menu-bg") return TextureImporterFormat.ASTC_8x8;   // paintings that fill the screen
             return TextureImporterFormat.ASTC_4x4;   // frames, buttons and icons: hard edges, and small
         }
 
@@ -201,7 +201,7 @@ namespace Heroes.Editor
         static bool IsOpaque(string path)
         {
             if (path.StartsWith(VfxRoot)) return false;   // every effect texture is cut out (tide-splash is not a splash screen)
-            string name = Path.GetFileNameWithoutExtension(path);
+            string name = Path.GetFileNameWithoutExtension(path); if (name.StartsWith("ui-place-")) return true;
             foreach (var o in Opaque) if (name.EndsWith("-" + o)) return true;
             return false;
         }

@@ -63,7 +63,7 @@ namespace Heroes.VFX
             "flip-chain-1", "flip-chain-2", "flip-chain-3", "flip-ring", "flip-smoke", "flip-tumble-shard", "flip-tumble-rock", "flip-gather",
             "flip-shield-break", "flip-daze", "flip-counter-break", "flip-heal-rise", "flip-orb",
             "flip-rise",
-            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light",
+            "flip-fuse-cross", "flip-fuse-rain", "flip-fuse-wave", "flip-rescue-light", "flip-count-small", "flip-count-mid", "flip-count-big", "flip-count-loop",
         };
 
         // Moving pictures made by Tools/flipbooks (flips.py holds the same numbers; its scripts print the peak frame).
@@ -141,6 +141,9 @@ namespace Heroes.VFX
             { "flip-folio-claw", new FlipSheet(6, 4, 24, 30, false, 5) }, { "flip-folio-gust", new FlipSheet(6, 4, 24, 30, true, 0) }, { "flip-folio-gather", new FlipSheet(6, 4, 24, 30, false, 14) }, { "flip-folio-burst", new FlipSheet(6, 4, 24, 30, false, 8) },
             { "flip-folio-scrap", new FlipSheet(6, 4, 24, 30, true, 0) }, { "flip-page-fold", new FlipSheet(6, 4, 24, 30, false, 14) }, { "flip-page-tear", new FlipSheet(6, 4, 24, 30, false, 10) },
             // menus (Job L, docs/chatgpt-jobs-5.md), played by MenuFlip: chips fly off a landing star, light rises behind a hero who joins
+            // jobs 7 (docs/chatgpt-jobs-7.md, Tools/flipbooks/pack_vfx7.py): the rings behind the chain counter, small, middle, big and the one that turns while the chain runs; a hit on the hero's cage, and the cage that bursts
+            { "flip-count-small", new FlipSheet(4, 3, 12, 30, false, 3) }, { "flip-count-mid", new FlipSheet(5, 4, 20, 30, false, 8) }, { "flip-count-big", new FlipSheet(5, 4, 20, 30, false, 6) }, { "flip-count-loop", new FlipSheet(4, 3, 12, 15, true, 0) },
+            { "flip-cage-hit", new FlipSheet(4, 4, 16, 30, false, 5) }, { "flip-cage-break", new FlipSheet(5, 4, 20, 30, false, 5) },
             { "flip-star-land", new FlipSheet(6, 4, 24, 30, false, 3) }, { "flip-hero-join", new FlipSheet(6, 4, 24, 30, false, 12, true) },
         };
 

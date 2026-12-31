@@ -170,6 +170,8 @@ namespace Heroes.Presentation
         [Tooltip("Seconds the tilt and grey take to come in and go.")] public float dazeEase = 0.35f;
         [Tooltip("Grey laid over a painted figure while dazed, so it loses colour.")] public Color dazeGrey = new Color(0.52f, 0.52f, 0.56f, 1f);
         [Range(0, 1)] public float dazeGreyAlpha = 0.42f;
+        [Tooltip("The painting of a special level behind the boss: its tint, and which part shows (0 the top of the picture, 1 its foot).")] public Color placeTint = new Color(0.72f, 0.72f, 0.75f);
+        [Range(0, 1)] public float placeTop = 0.12f;
         [Tooltip("Shows the old -break.png crack poses. Off: the daze replaces them (the files stay).")] public bool showBreakArt = false;
     }
 }

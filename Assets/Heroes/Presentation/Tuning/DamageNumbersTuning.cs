@@ -143,6 +143,10 @@ namespace Heroes.Presentation
         [Tooltip("Size of the total after the slam at two links, and more per link after.")] public Vector2 comboEndSize = new Vector2(92, 9);
         [Tooltip("The burst on the boss: its size at two links, and more per link after.")] public Vector2 comboBurst = new Vector2(260, 50);
 
+        [Header("Rings behind the chain counter (flip-count-small, -mid, -big, -loop)")]
+        [Tooltip("Width in play px of the small ring, the middle one, the big one and the one that turns on.")] public Vector4 countRing = new Vector4(330, 380, 430, 320);
+        [Tooltip("Chain link from which each comes: small, middle, big, and the turning one.")] public Vector4 countRingFrom = new Vector4(3, 5, 8, 5);
+        [Tooltip("Brightness of the three, and strength of the turning one.")] public Vector2 countRingLight = new Vector2(1.8f, 0.9f);
         [Header("Chain burst (end of a chain of 5 and up, behind the counter)")]
         [Tooltip("Chain link from which the burst plays.")] public int chainBurstFrom = 5;
         [Tooltip("The painted burst (fx-impact): size, size per link past chainBurstFrom (for four), seconds and brightness.")] public float chainBurstSize = 420;

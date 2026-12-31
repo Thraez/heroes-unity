@@ -42,7 +42,7 @@ namespace Heroes.Presentation
             groups.Clear(); pendingBorn.Clear(); pops.Clear(); lastFall = null; TideEnd(); bobCell = -1;
             ClearHint(); idleT = 0; ResetAim(); ResetReach(); ResetMove();
             ResetBlastLooks();
-            nextBlastOrigin = -1; newlyPrimed = null;
+            nextBlastOrigin = -1; newlyPrimed = null; ResetPages();
             ClearNextLight();
             link.Clear(); tag.Clear(); leaving.Clear(); linkAt = tagAt = -9; tagRank = 0;
         }
@@ -1007,7 +1007,8 @@ namespace Heroes.Presentation
         void Cage(Vector2 at, bool open, int slot)
         {
             var tk = Tuning<BoardFxTuning>.I; var k = Tuning<HeroesGameHudTuning>.I; var gold = new Color(1f, 0.82f, 0.45f);
-            var b = Fx.Shards(k.cageIron, k.cageLight).Count(open ? 22 : 8); b.additive = false; b.intensity = 1f; b.radius = 50; b.angle = 90; b.arc = open ? 360 : 230; b.gravity = 1700; b.spin = 420;
+            bool art = Fx.Flip(FxLayer.BoardFx, open ? "flip-cage-break" : "flip-cage-hit", at + (open ? k.cageBurst.z * Vector2.up : Vector2.zero), (open ? k.cageBurst.x : k.cageBurst.y) * FightLayout.CellScale) != null;   // the painted one; a few drawn splinters still fly further
+            var b = Fx.Shards(k.cageIron, k.cageLight).Count(open ? art ? 12 : 22 : art ? 4 : 8); b.additive = false; b.intensity = 1f; b.radius = 50; b.angle = 90; b.arc = open ? 360 : 230; b.gravity = 1700; b.spin = 420;
             b.sizeMin = 10; b.sizeMax = open ? 34 : 20; b.speedMin = open ? 300 : 160; b.speedMax = open ? 900 : 480; b.lifeMin = 0.4f; b.lifeMax = open ? 0.9f : 0.6f; b.shrink = false; Fx.Emit(FxLayer.BoardFx, at, b);
             Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(gold, Color.white).Count(open ? 16 : 5)); Fx.Glow(FxLayer.BoardFx, at, gold, open ? 420 : 220, open ? 0.5f : 0.22f, open ? 1.2f : 0.7f);
             S.Shake(open ? 3 : 1); S.HitStop(open ? 2 : 1); if (!open || slot < 0 || slot >= 5) return;

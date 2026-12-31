@@ -43,6 +43,8 @@ namespace Heroes.Presentation
         /// <summary>The intent box (the tutorial's next-attack part).</summary>
         /// <summary>Leaves the trait box out of this fight (a chapter fight that has not come to it).</summary>
         public bool HideTrait { get; set; }
+        /// <summary>The place of a special level (ChapterFight.place): BossView hangs its painting behind the boss. Null or empty: the boss's own.</summary>
+        public string Place { get; set; }
         /// <summary>A line lying over the fight, or null: a boss box it would cut across is hidden whole while it is there.</summary>
         public RectTransform BoxCover { get; set; }
 

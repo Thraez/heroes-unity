@@ -287,6 +287,7 @@ namespace Heroes.Presentation
         {
             if (DailyOn != null) { OpenDaily(); return; }   // its team is given
             if (!InChapterFight) { OpenPlainTeamPick(); return; }
+            if (!Progress.Open(chapterAt)) { OpenChapter(); return; }   // the journey was reset during the fight: it is closed now
             if (chapterFight.freeTeam) { Progress.PickSide(chapterAt, chapterSide); OpenChapterTeam(chapterAt, chapterEasy); } else OpenChapter();
         }
         void OpenPlainTeamPick() { LeaveChapterPick(); PlayLog.Note("team"); HoldFight(true); ShowOnly(teamPick); }
@@ -294,7 +295,7 @@ namespace Heroes.Presentation
         public bool RunPreview(System.Func<IFightHost, bool> play)
         {
             if (PlayerVersion.On || Host == null || play == null) return false;
-            if (!MidFight) { Host.HideTrait = false; Host.StartStandIn(); }
+            if (!MidFight) { Host.HideTrait = false; Host.Place = null; Host.StartStandIn(); }
             Resume();
             return play(Host);
         }
@@ -498,7 +499,7 @@ namespace Heroes.Presentation
         /// <summary>Start a fight from ready-made options (the launcher). Settings, team and bests the player stored are left alone.</summary>
         void LaunchOptions(GameOptions o, FightKind kind, bool save = true)
         {
-            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false;
+            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false; Host.Place = kind == FightKind.Journey ? chapterFight.place : null;
             daily = null; resultsPending = false; saveResults = save; launcher = save ? null : o;
             if (!save) PlayLog.NextKind = "launcher"; else if (PlayLog.NextKind == null) PlayLog.NextKind = "launcher";
             Begin(o, kind); ListenTo(Host.Game, save);
@@ -524,7 +525,7 @@ namespace Heroes.Presentation
 
         void Launch(DayInfo day)
         {
-            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false;
+            LeaveChapterPick(); chapterMark = null; Host.HideTrait = false; Host.Place = null;
             daily = day; dailyOutcome = null; resultsPending = false; saveResults = true; launcher = null;
             if (day != null) PlayLog.NextKind = "daily";
             var o = BuildOptions(day);
@@ -670,7 +671,7 @@ namespace Heroes.Presentation
         {
             var k = Tuning<TutorialTuning>.I;
             var o = Store.BuildOptions(k.seed);
-            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false;
+            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false; lab.friend = false; o.Rows = 5;   // the seed is made for this board, with all five heroes in the row
             var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, Data.Heroes[i].Length - 1) : 1;
             o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1); o.Bosses = null;
             o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;

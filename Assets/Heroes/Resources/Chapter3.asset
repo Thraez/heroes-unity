@@ -57,6 +57,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: fork1
     name: Ice or Fire
     news: The path forks. Face one of the two.
@@ -119,6 +120,7 @@ MonoBehaviour:
       contract: 
     wayOrder: 0
     rows: 0
+    place: 
   - id: quiet
     name: The Quiet
     news: The Tyrant silences a hero and empties their bar.
@@ -162,6 +164,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: fork2
     name: Stone or Shadow
     news: The path forks. Face one of the two.
@@ -224,6 +227,7 @@ MonoBehaviour:
       contract: 
     wayOrder: 0
     rows: 0
+    place: 
   - id: frostflame
     name: Frost and Flame
     news: Two bosses in a row, and each brings its own trouble.
@@ -276,6 +280,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: fork3
     name: Flame or Dark
     news: The path forks. Face one of the two.
@@ -338,6 +343,7 @@ MonoBehaviour:
       contract: sooner
     wayOrder: 0
     rows: 0
+    place: 
   - id: veil
     name: Behind the Veil
     news: The Tyrant's veil stops one colour from falling.
@@ -382,6 +388,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: fork4
     name: Root or Frost
     news: The path forks. Face one of the two.
@@ -444,6 +451,7 @@ MonoBehaviour:
       contract: 
     wayOrder: 0
     rows: 0
+    place: 
   - id: stonesilence
     name: Stone and Silence
     news: The Colossus, then the Tyrant, and both hit hard.
@@ -496,6 +504,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: ownway
     name: The Way You Came
     news: All four bosses, in the order you chose them at the forks.
@@ -566,6 +575,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 1
     rows: 0
+    place: 
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -614,4 +624,5 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: prison
   specialAfter: 5

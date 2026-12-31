@@ -45,6 +45,8 @@ namespace Heroes.Presentation
         UnityEngine.RectTransform PartRect(FightPart part, int index);
         /// <summary>Leave the boss's trait box out (chapter fights that have not come to it).</summary>
         bool HideTrait { get; set; }
+        /// <summary>The place of the next fight (ChapterFight.place), or null for the boss's own. Set it before the fight starts.</summary>
+        string Place { get; set; }
         /// <summary>A line shown over the fight: the boss boxes it would cut across are hidden while it is there. Null: none.</summary>
         void CoverBoxes(UnityEngine.RectTransform line);
         /// <summary>Limit what the player may do. swap(a, b) and fire(slot) return false to refuse it quietly. Null lets everything through.</summary>

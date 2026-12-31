@@ -152,6 +152,7 @@ namespace Heroes.Presentation
         [Tooltip("Seconds from the match to the lean (the match orbs fly first and land at 0.33 s, so the lean starts as they arrive).")] public float leanDelay = 0.3f;
 
         [Header("Boss clock and notes bar (a slim row under the board; the Rush box is on the boss plate)")]
+        [Tooltip("The chains over the hero in the cage (Lab friend): width, height, and how far their foot is above the ledge.")] public Vector3 chains = new Vector3(230, 307, 22);
         [Tooltip("x, y, width, height. Under the board, as wide as the board: its top (62) stays under the board frame, which ends at 64.")] public Vector4 rushRect = new Vector4(40, 6, 1000, 56);
         public Color rushBack = H(0x1a1508, 0.95f);
         public Color rushRim = H(0xd9a93e);

@@ -49,12 +49,14 @@ namespace Heroes.Presentation
         [Min(1), Tooltip("The moves the third star allows.")] public int starMoves = 20;
         [Tooltip("Leaves out the box left of the boss that tells its trait, so an early fight shows one new thing at a time. The next-attack box stays.")] public bool hideTrait;
         [Tooltip("Marked hard on the path before you enter.")] public bool hard;
-        [Tooltip("Slugs of the heroes this fight can bring. Of those the player does not have yet, one left joins and several left are a choice of one.")] public string[] joins = new string[0];
+        [Tooltip("Slugs of the heroes this fight can bring. Of those the player does not have yet, one left joins and several left are a choice of one. Not on a special level: it brings heroes with its stars only.")] public string[] joins = new string[0];
         [Tooltip("The two ways of a fork. Empty: a plain fight. A fork's own list of bosses is not used.")] public List<ForkSide> sides = new List<ForkSide>();
 
         [Tooltip("The bosses above come in the order the player chose them at the forks of this chapter; those never chosen come last.")] public bool wayOrder;
 
         [Range(0, 7), Tooltip("Rows of gems on the board, 4 to 7. 0: five, as always (docs/board-sizes.md).")] public int rows;
+
+        [Tooltip("The place of a special level: pass, flood or prison. Its painting stands behind the boss (UI/ui-place-...) and its badge on the path (UI/ui-badge-...). Empty: the boss's own.")] public string place = "";
 
         public bool IsFork => sides != null && sides.Count > 1;
         /// <summary>One way of a fork as a plain fight: the step's stars and switches, this side's boss. It is saved under the side's own key.</summary>
@@ -62,7 +64,7 @@ namespace Heroes.Presentation
         {
             var s = sides[n];
             return new ChapterFight { id = s.id, name = name, news = s.ask, teach = teach, point = point, bosses = new[] { s.boss }, freeTeam = freeTeam, team = team, on = on, held = held, contract = s.contract,
-                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard, rows = rows };
+                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard, rows = rows, place = place };
         }
         /// <summary>Whether a rules switch is on in this fight, for the whole fight or as a boss's own rule.</summary>
         public bool Has(string key) => Array.IndexOf(on, key) >= 0 || Array.Exists(bosses, b => b.rule == key);
@@ -230,11 +232,11 @@ namespace Heroes.Presentation
         /// </summary>
         public static ChapterFight CodeSpecial(int number)
         {
-            ChapterFight Make(List<ChapterFight> path, string id, string name, int rows, int stars, string news, ChapterBoss boss) =>
-                new ChapterFight { id = id, name = name, rows = rows, starMoves = stars, news = news, teach = "", point = "", bosses = new[] { boss }, freeTeam = true, on = path[5].on, held = path[5].held };
-            if (number == 0) return Make(CodeFights(), "narrowpass", "The Narrow Pass", 4, 14, "Only four rows of gems. Every swap counts, so look before you move.", new ChapterBoss { boss = 0, hp = 3400, dmg = 6, pattern = new[] { "strike", "sweep" } });
-            if (number == 1) return Make(SecondFights(), "flood", "The Flood", 6, 11, "Six rows of gems and a boss who hits very hard. Win fast with long chains.", new ChapterBoss { boss = 1, hp = 7000, dmg = 14, pattern = new[] { "strike", "sweep", "strike", "sweep" } });
-            var cage = Make(ThirdFights(), "friend", "The Missing Friend", 0, 26, "One of your five is locked in a cage on the board. Set them free and they attack at once.", new ChapterBoss { boss = 2, hp = 12000, dmg = 7, pattern = new[] { "strike", "silence", "sweep", "strike" }, rule = Asks[2].rule });
+            ChapterFight Make(List<ChapterFight> path, string id, string name, string place, int rows, int stars, string news, ChapterBoss boss) =>
+                new ChapterFight { id = id, name = name, place = place, rows = rows, starMoves = stars, news = news, teach = "", point = "", bosses = new[] { boss }, freeTeam = true, on = path[5].on, held = path[5].held };
+            if (number == 0) return Make(CodeFights(), "narrowpass", "The Narrow Pass", "pass", 4, 14, "Only four rows of gems. Every swap counts, so look before you move.", new ChapterBoss { boss = 0, hp = 3400, dmg = 6, pattern = new[] { "strike", "sweep" } });
+            if (number == 1) return Make(SecondFights(), "flood", "The Flood", "flood", 6, 11, "Six rows of gems and a boss who hits very hard. Win fast with long chains.", new ChapterBoss { boss = 1, hp = 7000, dmg = 14, pattern = new[] { "strike", "sweep", "strike", "sweep" } });
+            var cage = Make(ThirdFights(), "friend", "The Missing Friend", "prison", 0, 26, "One of your five is locked in a cage on the board. Set them free and they attack at once.", new ChapterBoss { boss = 2, hp = 12000, dmg = 7, pattern = new[] { "strike", "silence", "sweep", "strike" }, rule = Asks[2].rule });
             cage.on = cage.on.Append("friend").ToArray(); cage.point = "cage"; cage.teach = "Match beside the cage. " + Data.CageHits + " hits open it."; return cage;
         }
 

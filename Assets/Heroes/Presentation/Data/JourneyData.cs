@@ -75,9 +75,10 @@ namespace Heroes.Presentation
         public ChapterFight InWayOrder(int step, Func<int, int> way)
         {
             var f = Step(step); if (!f.wayOrder) return f; var fights = Fights; var met = new List<int>();
-            for (int i = FirstOf(ChapterOf(step)); i < step; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
+            int until = IsSpecial(step) ? Opener(step) + 1 : step;   // a special level knows the forks up to the fight that opens it
+            for (int i = FirstOf(ChapterOf(step)); i < until; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
             return new ChapterFight { id = f.id, name = f.name, news = f.news, teach = f.teach, point = f.point, bosses = f.bosses.OrderBy(b => met.Contains(b.boss) ? met.IndexOf(b.boss) : met.Count).ToArray(), wayOrder = true,
-                freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard, rows = f.rows };
+                freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard, rows = f.rows, place = f.place };
         }
 
         /// <summary>Every fight that can be started, with its step: both ways of a fork are fights of their own. For the tests and the bots.</summary>

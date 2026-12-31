@@ -64,7 +64,7 @@ namespace Heroes.Presentation
         {
             total = null; totalText = totalNote = null;
             totalSum = 0; totalHits = totalSteps = 0; totalRun = Run; totalLast = -9; totalPop = 0; heroAlt = 0; chainItem = null; chainN = 0;
-            HidePersistentChain(); potOpen = false; slamN = 0;
+            HidePersistentChain(); EndCountRings(0); potOpen = false; slamN = 0;
             Warm();
         }
 
@@ -572,6 +572,7 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             chainN = n;
             float peak = 1 + k.chainStepPunch * Mathf.Clamp(n - 1, 1, 6);
+            CountRing(n, k);
             if (ComboOn) { potOpen = true; PersistentChain(n, k, Mathf.Min(peak, k.comboMaxBump)); }
             else if (OneCounter) PersistentChain(n, k, peak);
             else { HidePersistentChain(); ChainText(n, k, 1f, k.chainLife, peak); }
@@ -691,6 +692,7 @@ namespace Heroes.Presentation
             var k = Tuning<DamageNumbersTuning>.I;
             if (n >= 4) fx.Boss.Flinch();   // the last link of a long chain
             if (S == null) return;
+            EndCountRings(0.3f);
             if (ComboOn) { StartSlam(n, k); return; }
             if (n < k.chainStampFrom)
             {
@@ -730,6 +732,27 @@ namespace Heroes.Presentation
                 else { float u = a - rise; s = 1 + (peak - 1) * Mathf.Exp(-settle.x * u) * Mathf.Cos(2 * Mathf.PI * settle.y * u); }
                 x.rt.localScale = x.rt.localScale * s;
             };
+        }
+
+        FxItem countRing, countLoop;
+        /// <summary>
+        /// Light behind the chain counter that shows how long the chain is by its shape: a thin ring from 3 links, a ring of flame from 5
+        /// and a crown that bursts open from 8, one at a time, in the counter's colour. From 5 links a quiet ring of embers turns there until the chain ends.
+        /// </summary>
+        void CountRing(int n, DamageNumbersTuning k)
+        {
+            if (S == null || n < k.countRingFrom.x) return;
+            int lv = Mathf.Clamp(n, 0, k.chainColours.Length - 1), step = n >= k.countRingFrom.z ? 2 : n >= k.countRingFrom.y ? 1 : 0; var col = lv < 3 ? k.chainLowColour : k.chainColours[lv];
+            var at = ChainAt(k.chainSizes[Mathf.Clamp(n, 0, k.chainSizes.Length - 1)] * (ComboOn ? k.comboMulSize : 1), k);
+            if (countRing != null && countRing.Alive) countRing.life = Mathf.Min(countRing.life, countRing.age);
+            countRing = Fx.Flip(FxLayer.Impact, step == 2 ? "flip-count-big" : step == 1 ? "flip-count-mid" : "flip-count-small", at, k.countRing[step], 0, col, step == 0 ? 47 * n : 0, k.countRingLight.x);
+            if (n < k.countRingFrom.w || countLoop != null && countLoop.Alive) return;
+            countLoop = Fx.Flip(FxLayer.Impact, "flip-count-loop", at, k.countRing.w, 60, new Color(col.r, col.g, col.b, k.countRingLight.y));
+        }
+        void EndCountRings(float fade)
+        {
+            if (countLoop != null && countLoop.Alive) countLoop.life = Mathf.Min(countLoop.life, countLoop.age + fade);
+            countLoop = null; if (fade <= 0) countRing = null;
         }
 
         /// <summary>The end of a chain of 5 and up: one painted burst behind the counter and a few sparks, on the Impact layer under the numbers.</summary>

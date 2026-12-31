@@ -48,6 +48,7 @@ namespace Heroes.Presentation
             }
         }
 
+        public string Place { get => game != null ? game.Place : null; set { if (game != null) game.Place = value; } }
         bool hideTrait;
         public bool HideTrait { get => hideTrait; set { hideTrait = value; if (game != null) game.HideTrait = value; } }
         public void CoverBoxes(RectTransform line) { if (game != null) game.BoxCover = line; }

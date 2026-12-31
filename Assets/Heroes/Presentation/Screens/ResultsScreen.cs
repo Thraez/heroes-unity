@@ -256,7 +256,7 @@ namespace Heroes.Presentation
         {
             bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
             bool next = on && o.Won && (o.NextOpen || o.Last || o.Special);
-            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || app.Journey.Step(o.Index).freeTeam); easier.SetActive(on && o.OfferEasier); bool swap = on && !o.Won && app.OtherBoss >= 0; other.SetActive(swap); if (swap) other.SetLabel("Face the " + Data.Bosses[app.OtherBoss].Name.Replace("The ", "") + " instead"); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || app.Journey.Step(o.Index).freeTeam && app.Progress.Open(o.Index)); easier.SetActive(on && o.OfferEasier); bool swap = on && !o.Won && app.OtherBoss >= 0; other.SetActive(swap); if (swap) other.SetLabel("Face the " + Data.Bosses[app.OtherBoss].Name.Replace("The ", "") + " instead"); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             // the pages of new heroes come before the way on (HeroesApp.AfterNews), so the button names the first of them
             var unmet = on ? app.Progress.Unmet : null;
             primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last || o.Special ? "See the journey" : o.NextOpen && fights[o.Index + 1].IsFork ? "Choose a boss" : "Next fight");

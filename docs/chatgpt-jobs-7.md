@@ -1,5 +1,7 @@
 # ChatGPT, one job with everything that is open
 
+Done, 31 Dec: everything is in the game (`Tools/flipbooks/pack_vfx7.py` makes the copies) except `map-4.png`, which waits for chapter 4. All 11 findings of bug hunt 9 are fixed.
+
 Written 31 Dec 2026. Send this one line in a new Work mode chat:
 
 > Read `C:/Users/pvpro/Documents/heroes-unity/docs/chatgpt-jobs-7.md` and do all of it, part 1 to part 5. Work through it without stopping to ask.

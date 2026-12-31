@@ -257,7 +257,7 @@ namespace Heroes.Presentation.Abilities
                 }
                 float runT = Mathf.Max(0.01f, u.rimRunTime), flashT = Mathf.Max(0.01f, u.rimFlashTime);
                 float head = 0.5f * Mathf.Clamp01(run / runT);
-                float h = u.rimHalf; var c = u.Board; int n = Mathf.Max(4, u.rimSamples);
+                float h = u.rimHalf; var hv = new Vector2(h, u.RimTall); var c = u.Board; int n = Mathf.Max(4, u.rimSamples);
                 float bar = u.rimBar, coreW = u.rimCore, gw = u.rimGlowWidth, gOut = u.rimGlowOut, coreA = u.rimCoreAlpha;
                 // the glow breathes between rimBreathLow and 1 of its alpha
                 float glowA = u.rimGlowAlpha * Mathf.Lerp(u.rimBreathLow, 1f, 0.5f + 0.5f * Mathf.Sin(age * u.rimBreathHz * 2 * Mathf.PI));
@@ -266,7 +266,7 @@ namespace Heroes.Presentation.Abilities
                 float bExt = bar * 0.5f + bOut;
                 for (int e = 0; e < 4; e++)
                 {
-                    Vector2 A = c + EdgeA[e] * h, B = c + EdgeB[e] * h, nrm = EdgeN[e], dir = (B - A).normalized;
+                    Vector2 A = c + EdgeA[e] * hv, B = c + EdgeB[e] * hv, nrm = EdgeN[e], dir = (B - A).normalized;
                     float ext = bar * 0.5f;
                     for (int i = 0; i < n; i++)
                     {
@@ -274,7 +274,7 @@ namespace Heroes.Presentation.Abilities
                         // the bar runs past each corner by half its width, so the corners close
                         var pos = Vector2.Lerp(A - dir * ext, B + dir * ext, k);
                         var bPos = Vector2.Lerp(A - dir * bExt, B + dir * bExt, k) + nrm * bOut;
-                        float kc = Mathf.Clamp01(Vector2.Dot(pos - A, dir) / (2 * h));
+                        float kc = Mathf.Clamp01(Vector2.Dot(pos - A, dir) / (B - A).magnitude);
                         float uu = Mathf.Repeat((e == 0 ? 7 : 1 + 2 * (e - 1)) / 8f + kc / 4f, 1f);
                         float sd = Mathf.Abs(uu - 0.5f);   // 0 at the strike, 0.5 at the top middle
                         float heat; float lit;
@@ -361,7 +361,7 @@ namespace Heroes.Presentation.Abilities
             void End(ForgeTuning u)
             {
                 ending = true; endAge = 0;
-                var c = u.Board; float h = u.rimHalf;
+                var c = u.Board; float h = u.rimHalf, v = u.RimTall;
                 // the quench: steam puffs rise off every edge while the bar goes dark, and the corners spit a last few sparks
                 int n = Mathf.Max(1, u.steamPerSide);
                 for (int e = 0; e < 4; e++)
@@ -371,15 +371,15 @@ namespace Heroes.Presentation.Abilities
                         // stay off the card names and the side ones off the screen edge
                         float k = (i + 0.5f + Fx.Rand(-0.25f, 0.25f)) / n * 2 - 1, vis = Fx.Rand(u.steamVisible.x, u.steamVisible.y);
                         float inset = e == 2 ? vis * 0.5f : e == 0 ? vis * 0.3f : vis * 0.4f;
-                        var pos = e == 0 ? c + new Vector2(k * h, h - inset) : e == 1 ? c + new Vector2(h - inset, k * h)
-                                : e == 2 ? c + new Vector2(k * h, -h + inset) : c + new Vector2(-h + inset, k * h);
+                        var pos = e == 0 ? c + new Vector2(k * h, v - inset) : e == 1 ? c + new Vector2(h - inset, k * v)
+                                : e == 2 ? c + new Vector2(k * h, -v + inset) : c + new Vector2(-h + inset, k * v);
                         Steam(u, pos, vis, Fx.Rand(0, 0.08f));
                     }
                 foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(-1, 1) })
                 {
                     var sp = Sparks(u, u.heatOrange, u.heatRed); sp.count = 8; sp.speedMin = 300; sp.speedMax = 700; sp.sizeMin = 8; sp.sizeMax = 16;
                     sp.angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; sp.arc = 70; sp.lifeMin = 0.3f; sp.lifeMax = 0.5f;
-                    Fx.Emit(FxLayer.BoardFx, c + d * h, sp);
+                    Fx.Emit(FxLayer.BoardFx, c + d * new Vector2(h, v), sp);
                 }
                 if (!preview && KindsBKit.Standing(game, slot)) KindsBKit.CardFrame(slot, u.heatOrange, 0.4f, u.frameBright, 6);
             }

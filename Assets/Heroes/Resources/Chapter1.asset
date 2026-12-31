@@ -51,6 +51,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: blasts
     name: Loose Sparks
     news: Line up four gems to make a blast.
@@ -86,6 +87,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: prisms
     name: Glass and Veil
     news: Line up five gems to make a prism.
@@ -120,6 +122,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: fusion
     name: Better Together
     news: Swap two special gems together to fuse them.
@@ -156,6 +159,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: pieces
     name: Faces in the Fire
     news: Your heroes join the board. Match a face to use its power.
@@ -197,6 +201,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: casts
     name: Your Five
     news: Pick your team. Matches charge each hero's big attack.
@@ -235,6 +240,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: counter
     name: Brace
     news: The boss charges one huge attack. The board shows how to stop it.
@@ -273,6 +279,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: roots
     name: Deep Roots
     news: The Colossus grows roots. Clear them all to stop its huge attack.
@@ -313,6 +320,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: icewall
     name: The Long Winter
     news: The Warden raises a wall of ice. Swap gems across it to break it.
@@ -353,6 +361,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   - id: last
     name: Stone and Snow
     news: Nothing new. Two bosses in a row, and all you have learned.
@@ -401,6 +410,7 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 0
+    place: 
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -442,4 +452,5 @@ MonoBehaviour:
     sides: []
     wayOrder: 0
     rows: 4
+    place: pass
   specialAfter: 6

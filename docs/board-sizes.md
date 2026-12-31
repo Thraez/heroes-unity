@@ -61,10 +61,10 @@ let the boss ask more.
 |---|---|---|---|
 | 4 | 200 px, as now | 100% | the board ends higher, an empty strip under it |
 | 5 | 200 px | 100% | |
-| 6 | 176 px | 88% | uses the strip under the board, columns stay under their heroes |
+| 6 | 169 px | 84% | uses the strip under the board, columns stay under their heroes |
 | 7 | 151 px | 75% | gems too small next to wide gaps |
 
-On a phone 68 mm wide, 176 px is about 11 mm, still comfortable for a thumb.
+On a phone 68 mm wide, 169 px is about 10.6 mm, still comfortable for a thumb.
 
 Six or more columns would break the link between a hero and a column (the ice column, the lure, the curtains, the embers, the
 Living Wall) and would shrink the gems to 83%. That is a different game. Not now.

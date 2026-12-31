@@ -54,12 +54,21 @@ namespace Heroes.Presentation
             var b = new GameObject("Body", typeof(RectTransform));
             body = (RectTransform)b.transform; body.SetParent(root, false); body.sizeDelta = Vector2.one * size;
             body.pivot = new Vector2(0.5f, 0f); body.anchoredPosition = new Vector2(0, -size / 2);   // pose about the feet
-            Build();
+            Build(); HangPlace();
             if (Targets == null) Targets = new[] { body };
             AmbientMotes();
         }
 
         protected abstract void Build();
+
+        /// <summary>A special level has a place of its own: its painting takes the frame of the boss's backdrop, a little lower in the picture, where its sides are.</summary>
+        void HangPlace()
+        {
+            string place = fx != null && fx.game != null ? fx.game.Place : null; var sp = string.IsNullOrEmpty(place) ? null : UiArt.Get("ui-place-" + place); var t = root.Find("Backdrop"); var im = t != null ? t.GetComponent<RawImage>() : null;
+            if (sp == null || im == null) return; var k = Tuning<BossPlateTuning>.I; var tex = sp.texture; var tr = sp.textureRect; var size = ((RectTransform)t).sizeDelta;
+            float h = Mathf.Min(1, size.y / (size.x * tr.height / tr.width)), y = (1 - h) * (1 - k.placeTop); im.texture = tex; im.color = k.placeTint;
+            im.uvRect = new Rect(tr.x / tex.width, (tr.y + y * tr.height) / tex.height, tr.width / tex.width, h * tr.height / tex.height);
+        }
 
         static Texture2D bgShadeTex;
         /// <summary>Lays the mockup's shade over a full-width backdrop (docs/mockups mockup.css, colour 080a14): alpha 0.85 to 0
