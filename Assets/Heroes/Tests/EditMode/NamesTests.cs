@@ -92,9 +92,9 @@ namespace Heroes.Tests.EditMode
         }
 
         [Test]
-        public void ThePageFollowsItsHeroWhenTwoTradePlaces()
+        public void ThePageFollowsItsHeroWhenTwoTradePlaces([Values(true, false)] bool pieces)
         {
-            var g = Charging(All + ",swapplaces", Bird, 4); int page = g.boss.Pages[0], want = Rules.PageWants(g, page), s = g.boss.PageOf[0], o = s < 4 ? s + 1 : s - 1; g.spUsed = false;
+            var g = Charging(All + ",swapplaces", Bird, 4); if (!pieces) { g.hpc = null; g.lab.heropieces = false; } int page = g.boss.Pages[0], want = Rules.PageWants(g, page), s = g.boss.PageOf[0], o = s < 4 ? s + 1 : s - 1; g.spUsed = false;
             Assert.IsTrue(Rules.SwapPlaces(g, s, o)); Assert.AreEqual(o, g.boss.PageOf[0]); Assert.AreEqual(want, Rules.PageWants(g, page));
         }
 

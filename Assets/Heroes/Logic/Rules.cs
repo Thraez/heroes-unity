@@ -1633,6 +1633,7 @@ namespace Heroes.Logic
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
             // what the last ability gave follows the heroes too, or Reread would repeat a shield on whoever stands there now
             if (g.last != null) { double v = g.last.Sh[a]; g.last.Sh[a] = g.last.Sh[b]; g.last.Sh[b] = v; if (g.last.Slot == a) g.last.Slot = b; else if (g.last.Slot == b) g.last.Slot = a; }
+            if (g.boss != null && g.boss.PageOf != null) for (int i = 0; i < g.boss.PageOf.Count; i++) { int s = g.boss.PageOf[i]; g.boss.PageOf[i] = s == a ? b : s == b ? a : s; }   // The Last Folio: whose page it is, with or without hero pieces
             if (g.hpc != null) SwapHeroSlots(g, a, b);
             // the move is told before a payoff at its end, so a hit is credited to the slot the hero stands in now and a
             // lethal payoff still moves the figures
