@@ -115,13 +115,14 @@ namespace Heroes.Tests.PlayMode
         {
             yield return Ready();
             var low = new Vector2(540, 500);
+            yield return FxCapture.Frames(30); var empty = FxCapture.Board(); yield return null; float still = FxCapture.Apart(empty, FxCapture.Board()); Debug.Log("[Flip] nothing on it: " + still); Assert.Less(still, 0.0015f, "the picture moves by itself");
             foreach (string name in FxArt.Flips)
             {
                 var sheet = FxArt.Flip(name);   // held on its strongest frame, so a short one is not judged on its last wisps
                 var it = Fx.Flip(FxLayer.Impact, name, low, 900, 2f, tick: (_, g, p) => g.Show((sheet.peak + 0.01f) / g.Rate)); Assert.IsNotNull(it, name + " did not load");
                 yield return FxCapture.Frames(30);
                 var with = FxCapture.Board(); it.go.SetActive(false); yield return null;
-                Assert.Greater(FxCapture.Apart(with, FxCapture.Board()), 0.01f, name + " is not on the screen");
+                Assert.Greater(FxCapture.Apart(with, FxCapture.Board()), name == "flip-count-small" || name == "flip-count-loop" ? 0.003f : 0.01f, name + " is not on the screen");   // one thin line, and a few embers
                 Object.Destroy(it.go); yield return null;
             }
             float t0 = Time.time;

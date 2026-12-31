@@ -55,6 +55,7 @@ namespace Heroes.Tests.PlayMode
                 var b = G.boss; b.N = b.NN = 2; b.Kind = "strike"; b.Alt = null; b.Frost = null; b.Timer = 1; b.Target = 1; G.pendTick = 1; yield return FxCapture.Frames(130); yield return Settle(); Assert.IsTrue(Rules.PagesOut(G));
                 FxCapture.Game.StartGame(); for (int i = 0; i < 20; i++) { yield return null; Assert.IsFalse(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Any(t => t.name == "flip-page-tear"), "an old page tore"); }
             }
+            yield return FxCapture.Load(7, 0, Lab, new[] { 1, 1, 1, 1, 1 }); Assert.AreEqual(5, FightLayout.Rows);   // the next test finds the usual board
         }
 
         [UnityTest]
