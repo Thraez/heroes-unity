@@ -844,6 +844,7 @@ namespace Heroes.Presentation
                     }
                 case "freed":   // Lab 'friend': the hero is out of the cage and rises in the row
                     { int s = e.Int("slot"); HeroesAudio.Play(SoundId.Revive, 1, 1, HeroesAudio.PanFor(s / 4f)); FeatureFx.Revive(this, s, e.Int("c")); break; }
+                case "vault": Bosses.SealedVault.Play(this, e); break;
                 case "piece":
                     {
                         // a placement arrives before its bossatk, whose beat lands 0.2 s later (BossStage.Attack "piece")

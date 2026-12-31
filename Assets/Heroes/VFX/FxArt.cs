@@ -143,6 +143,7 @@ namespace Heroes.VFX
             // menus (Job L, docs/chatgpt-jobs-5.md), played by MenuFlip: chips fly off a landing star, light rises behind a hero who joins
             // jobs 7 (docs/chatgpt-jobs-7.md, Tools/flipbooks/pack_vfx7.py): the rings behind the chain counter, small, middle, big and the one that turns while the chain runs; a hit on the hero's cage, and the cage that bursts
             { "flip-count-small", new FlipSheet(4, 3, 12, 30, false, 3) }, { "flip-count-mid", new FlipSheet(5, 4, 20, 30, false, 8) }, { "flip-count-big", new FlipSheet(5, 4, 20, 30, false, 6) }, { "flip-count-loop", new FlipSheet(4, 3, 12, 15, true, 0) },
+            { "flip-vault-lock", new FlipSheet(4, 4, 16, 30, false, 5) }, { "flip-vault-burst", new FlipSheet(5, 4, 20, 30, false, 8) }, { "flip-vault-glow", new FlipSheet(4, 3, 12, 12, true, 0) },   // jobs 8 (Tools/flipbooks/pack_vfx8.py): a lock of the vault opens, the door opens, the light in the open door
             { "flip-cage-hit", new FlipSheet(4, 4, 16, 30, false, 5) }, { "flip-cage-break", new FlipSheet(5, 4, 20, 30, false, 5) },
             { "flip-star-land", new FlipSheet(6, 4, 24, 30, false, 3) }, { "flip-hero-join", new FlipSheet(6, 4, 24, 30, false, 12, true) },
         };

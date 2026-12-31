@@ -52,6 +52,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: blasts
     name: Loose Sparks
     news: Line up four gems to make a blast.
@@ -88,6 +95,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: prisms
     name: Glass and Veil
     news: Line up five gems to make a prism.
@@ -123,6 +137,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: fusion
     name: Better Together
     news: Swap two special gems together to fuse them.
@@ -160,6 +181,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: pieces
     name: Faces in the Fire
     news: Your heroes join the board. Match a face to use its power.
@@ -202,6 +230,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: casts
     name: Your Five
     news: Pick your team. Matches charge each hero's big attack.
@@ -241,6 +276,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: counter
     name: Brace
     news: The boss charges one huge attack. The board shows how to stop it.
@@ -280,6 +322,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: roots
     name: Deep Roots
     news: The Colossus grows roots. Clear them all to stop its huge attack.
@@ -321,6 +370,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: icewall
     name: The Long Winter
     news: The Warden raises a wall of ice. Swap gems across it to break it.
@@ -362,6 +418,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: last
     name: Stone and Snow
     news: Nothing new. Two bosses in a row, and all you have learned.
@@ -411,6 +474,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -453,4 +523,49 @@ MonoBehaviour:
     wayOrder: 0
     rows: 4
     place: pass
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   specialAfter: 6
+  special2:
+    id: 
+    name: 
+    news: 
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 3000
+      dmg: 3
+      pattern:
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 0
+    team: 0000000000000000000000000000000000000000
+    on: []
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 0
+    place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
+  special2After: 3

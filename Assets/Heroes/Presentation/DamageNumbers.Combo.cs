@@ -12,7 +12,7 @@ namespace Heroes.Presentation
     public sealed partial class DamageNumbers
     {
         Game G => fx.G;
-        bool ComboOn => G != null && G.lab != null && G.lab.combo;
+        bool ComboOn => (G != null && G.lab != null && G.lab.combo) && G.vault == null;
         bool potOpen; double comboTotal, comboMul = 1; int comboLinks;
         int slamN; float slamT; Vector2 slamFrom;
 

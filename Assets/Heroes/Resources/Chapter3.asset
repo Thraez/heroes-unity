@@ -58,6 +58,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: fork1
     name: Ice or Fire
     news: The path forks. Face one of the two.
@@ -121,6 +128,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: quiet
     name: The Quiet
     news: The Tyrant silences a hero and empties their bar.
@@ -165,6 +179,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: fork2
     name: Stone or Shadow
     news: The path forks. Face one of the two.
@@ -228,6 +249,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: frostflame
     name: Frost and Flame
     news: Two bosses in a row, and each brings its own trouble.
@@ -281,6 +309,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: fork3
     name: Flame or Dark
     news: The path forks. Face one of the two.
@@ -344,6 +379,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: veil
     name: Behind the Veil
     news: The Tyrant's veil stops one colour from falling.
@@ -389,6 +431,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: fork4
     name: Root or Frost
     news: The path forks. Face one of the two.
@@ -452,6 +501,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: stonesilence
     name: Stone and Silence
     news: The Colossus, then the Tyrant, and both hit hard.
@@ -505,6 +561,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: ownway
     name: The Way You Came
     news: All four bosses, in the order you chose them at the forks.
@@ -576,6 +639,13 @@ MonoBehaviour:
     wayOrder: 1
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -625,4 +695,49 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: prison
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   specialAfter: 5
+  special2:
+    id: 
+    name: 
+    news: 
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 3000
+      dmg: 3
+      pattern:
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 0
+    team: 0000000000000000000000000000000000000000
+    on: []
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 0
+    place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
+  special2After: 3

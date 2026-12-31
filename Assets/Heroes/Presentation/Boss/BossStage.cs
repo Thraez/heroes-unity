@@ -201,6 +201,7 @@ namespace Heroes.Presentation
             Dead = true;
             View?.StopLife(); Loud(LadderTuning.On?.kill);
             defeatUntil = HeroesFx.Now + (View?.Die() ?? 0);
+            if (G.vault != null) return;   // the door opens: nobody died
             if (View != null && !BossView.EndingsEnabled) BossSheets.Death(View, fx.BossCentre);   // the Lab endings play their own sheet
             StateIcon("boss-down");
             HeroesAudio.Play(SoundId.BossDeath); Haptics.Hit(6);

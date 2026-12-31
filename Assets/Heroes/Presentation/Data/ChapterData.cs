@@ -58,16 +58,31 @@ namespace Heroes.Presentation
 
         [Tooltip("The place of a special level: pass, flood or prison. Its painting stands behind the boss (UI/ui-place-...) and its badge on the path (UI/ui-badge-...). Empty: the boss's own.")] public string place = "";
 
+        [Tooltip("A level without a boss: The Sealed Vault. No locks: a fight.")] public ChapterVault vault = new ChapterVault();
+        public bool IsVault => vault != null && vault.locks > 0;
+
         public bool IsFork => sides != null && sides.Count > 1;
         /// <summary>One way of a fork as a plain fight: the step's stars and switches, this side's boss. It is saved under the side's own key.</summary>
         public ChapterFight Side(int n)
         {
             var s = sides[n];
             return new ChapterFight { id = s.id, name = name, news = s.ask, teach = teach, point = point, bosses = new[] { s.boss }, freeTeam = freeTeam, team = team, on = on, held = held, contract = s.contract,
-                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard, rows = rows, place = place };
+                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard, rows = rows, place = place, vault = vault };
         }
         /// <summary>Whether a rules switch is on in this fight, for the whole fight or as a boss's own rule.</summary>
         public bool Has(string key) => Array.IndexOf(on, key) >= 0 || Array.Exists(bosses, b => b.rule == key);
+    }
+
+    /// <summary>The numbers of a vault level (Rules.StartVault).</summary>
+    [Serializable]
+    public sealed class ChapterVault
+    {
+        [Range(0, 5), Tooltip("Locks to open. 0: a fight, no vault.")] public int locks;
+        [Min(1), Tooltip("Moves before the door shuts, at the start.")] public int moves = 6;
+        [Min(0), Tooltip("Moves an open lock adds.")] public int perLock = 2;
+        [Min(0), Tooltip("Moves an hourglass adds. 0: no hourglass.")] public int perGlass = 3;
+        [Min(1), Tooltip("Hourglasses to turn for the second star.")] public int glasses = 3;
+        [Min(0), Tooltip("Moves the Easier button adds at the start.")] public int easier = 3;
     }
 
     /// <summary>
@@ -85,7 +100,12 @@ namespace Heroes.Presentation
 
         [Tooltip("The special level beside the path: a fight with a board of its own. The way on never needs it, and its three stars count like any others. An empty id: none.")] public ChapterFight special = new ChapterFight();
         [Min(1), Tooltip("The fight of this chapter (1 the first) that opens the special level when it is won. It stands beside that fight.")] public int specialAfter = 6;
-        public bool HasSpecial => special != null && !string.IsNullOrEmpty(special.id);
+        [Tooltip("A second special level beside the same path. An empty id: none.")] public ChapterFight special2 = new ChapterFight();
+        [Min(1), Tooltip("The fight of this chapter that opens the second special level.")] public int special2After = 3;
+        /// <summary>The special levels a chapter can have.</summary>
+        public const int MostSpecials = 2;
+        public ChapterFight SpecialAt(int k) { var f = k == 0 ? special : k == 1 ? special2 : null; return f != null && !string.IsNullOrEmpty(f.id) ? f : null; }
+        public int AfterAt(int k) => k == 1 ? special2After : specialAfter;
 
         static ChapterData cached;
         /// <summary>The asset, or the code defaults while there is none.</summary>
@@ -124,6 +144,7 @@ namespace Heroes.Presentation
                 Contracts = string.IsNullOrEmpty(f.contract) ? new string[0] : new[] { f.contract },
                 Boss = bosses.Length == 1 ? bosses[0].boss : (int?)null, Bosses = bosses.Length == 1 ? null : bosses.Select(b => b.boss).ToArray(), InOrder = f.wayOrder,
                 // the whole third star sits on the first boss: the rules add the parts up
+                Vault = !f.IsVault ? null : new VaultOpt { Keys = f.vault.locks, Moves = f.vault.moves + (easier ? f.vault.easier : 0), Key = f.vault.perLock, Extra = f.vault.perGlass, Glasses = f.vault.glasses, Par = f.starMoves },
                 Tweaks = bosses.Select((b, i) => new BossTweak { Hp = Math.Round(b.hp * cut), Dmg = b.dmg, Par = i == 0 ? f.starMoves : 0, Pat = b.pattern }).ToArray(),
             };
         }
@@ -138,7 +159,7 @@ namespace Heroes.Presentation
         {
             title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : number == 1 ? SecondFights() : ThirdFights();
             subtitle = number == 0 ? "Ten fights. Each one shows you something new." : number == 1 ? "Ten harder fights. The bosses have new tricks." : "The path forks. Choose who you face.";
-            special = CodeSpecial(number); specialAfter = number == 2 ? 5 : 6;
+            special = CodeSpecial(number); specialAfter = number == 2 ? 5 : 6; special2 = number == 1 ? CodeVault() : new ChapterFight(); special2After = 3;
         }
 
         /// <summary>
@@ -238,6 +259,14 @@ namespace Heroes.Presentation
             if (number == 1) return Make(SecondFights(), "flood", "The Flood", "flood", 6, 11, "Six rows of gems and a boss who hits very hard. Win fast with long chains.", new ChapterBoss { boss = 1, hp = 7000, dmg = 14, pattern = new[] { "strike", "sweep", "strike", "sweep" } });
             var cage = Make(ThirdFights(), "friend", "The Missing Friend", "prison", 0, 26, "One of your five is locked in a cage on the board. Set them free and they attack at once.", new ChapterBoss { boss = 2, hp = 12000, dmg = 7, pattern = new[] { "strike", "silence", "sweep", "strike" }, rule = Asks[2].rule });
             cage.on = cage.on.Append("friend").ToArray(); cage.point = "cage"; cage.teach = "Match beside the cage. " + Data.CageHits + " hits open it."; return cage;
+        }
+
+        /// <summary>The Sealed Vault (docs/bosses-and-levels.md): no boss. It asks for squares, not damage, so its switches are those of the path without what only a boss does.</summary>
+        public static ChapterFight CodeVault()
+        {
+            var path = SecondFights()[2];
+            return new ChapterFight { id = "vault", name = Rules.VaultName, place = "vault", starMoves = 14, freeTeam = true, on = path.on, held = path.held, bosses = new[] { new ChapterBoss { boss = 0, hp = 1000, dmg = 1 } }, vault = new ChapterVault { locks = 5 },
+                news = "No boss, just a door with five locks. Open them before it shuts.", point = "vault", teach = "Clear the nine gold squares to open a lock. The three blue ones give more moves." };
         }
 
         /// <summary>

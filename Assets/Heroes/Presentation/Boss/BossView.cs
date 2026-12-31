@@ -65,7 +65,12 @@ namespace Heroes.Presentation
         void HangPlace()
         {
             string place = fx != null && fx.game != null ? fx.game.Place : null; var sp = string.IsNullOrEmpty(place) ? null : UiArt.Get("ui-place-" + place); var t = root.Find("Backdrop"); var im = t != null ? t.GetComponent<RawImage>() : null;
-            if (sp == null || im == null) return; var k = Tuning<BossPlateTuning>.I; var tex = sp.texture; var tr = sp.textureRect; var size = ((RectTransform)t).sizeDelta;
+            if (sp != null && im != null) HangPicture(im, sp);
+        }
+        /// <summary>Shows a place's painting in a backdrop, cropped to its frame.</summary>
+        protected static void HangPicture(RawImage im, Sprite sp)
+        {
+            var k = Tuning<BossPlateTuning>.I; var tex = sp.texture; var tr = sp.textureRect; var size = im.rectTransform.sizeDelta;
             float h = Mathf.Min(1, size.y / (size.x * tr.height / tr.width)), y = (1 - h) * (1 - k.placeTop); im.texture = tex; im.color = k.placeTint;
             im.uvRect = new Rect(tr.x / tex.width, (tr.y + y * tr.height) / tex.height, tr.width / tex.width, h * tr.height / tex.height);
         }
@@ -147,6 +152,9 @@ namespace Heroes.Presentation
             return im;
         }
 
+        /// <summary>It is alive: it breathes and shifts its weight. A door does neither.</summary>
+        protected virtual bool Breathes => true;
+
         /// <summary>Breathe, weight shifts, lean toward the target and the daze tilt, added on top of the pose.</summary>
         BossPose Life(float dt)
         {
@@ -204,7 +212,7 @@ namespace Heroes.Presentation
             time += dt; if (flash > 0) flash = Mathf.Max(0, flash - dt * 8);
             if (flashLeft > 0) { flashLeft = Mathf.Max(0, flashLeft - dt); flash = Mathf.Max(flash, Mathf.Min(1, flashLeft * 4)); }
             var pose = StepPose(dt); StepCracks(dt);
-            var p = Idle(time) * KeyShare + Life(dt) + pose;
+            var p = Idle(time) * KeyShare + (Breathes ? Life(dt) : BossPose.Zero) + pose;
             for (int i = keys.Count - 1; i >= 0; i--)
             {
                 var k = keys[i]; float t = time - k.start;

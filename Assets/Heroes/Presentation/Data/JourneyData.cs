@@ -58,15 +58,19 @@ namespace Heroes.Presentation
 
         public List<ChapterFight> Fights { get { var l = new List<ChapterFight>(); foreach (var c in chapters) l.AddRange(c.fights); return l; } }
         public int Count { get { int n = 0; foreach (var c in chapters) n += c.fights.Count; return n; } }
-        // ---- the special levels: beside the path, so they are not in that list. Chapter n's (0 the first) has the place SpecialFrom + n.
-        public const int SpecialFrom = 1000;
-        public bool IsSpecial(int fight) => fight >= SpecialFrom && fight - SpecialFrom < chapters.Count && chapters[fight - SpecialFrom].HasSpecial;
+        // ---- the special levels: beside the path, so they are not in that list. Chapter n's (0 the first) have the places SpecialFrom + n and SpecialFrom + SpecialStep + n.
+        public const int SpecialFrom = 1000, SpecialStep = 100;
+        static int Which(int special) => (special - SpecialFrom) / SpecialStep;
+        static int Home(int special) => (special - SpecialFrom) % SpecialStep;
+        public bool IsSpecial(int fight) => fight >= SpecialFrom && Home(fight) < chapters.Count && chapters[Home(fight)].SpecialAt(Which(fight)) != null;
+        /// <summary>The places of one chapter's special levels.</summary>
+        public IEnumerable<int> SpecialsOf(int chapter) { for (int k = 0; k < ChapterData.MostSpecials; k++) if (IsSpecial(SpecialFrom + k * SpecialStep + chapter)) yield return SpecialFrom + k * SpecialStep + chapter; }
         /// <summary>The places of all special levels.</summary>
-        public IEnumerable<int> Specials => Enumerable.Range(SpecialFrom, chapters.Count).Where(IsSpecial);
+        public IEnumerable<int> Specials => Enumerable.Range(0, chapters.Count).SelectMany(SpecialsOf);
         /// <summary>The fight on the path that opens a special level when it is won.</summary>
-        public int Opener(int special) { var c = chapters[special - SpecialFrom]; return FirstOf(special - SpecialFrom) + Mathf.Max(1, Math.Min(c.specialAfter, c.fights.Count)) - 1; }
+        public int Opener(int special) { var c = chapters[Home(special)]; return FirstOf(Home(special)) + Mathf.Max(1, Math.Min(c.AfterAt(Which(special)), c.fights.Count)) - 1; }
         /// <summary>The fight at a place, on the path or a special level. Null when there is none.</summary>
-        public ChapterFight Step(int fight) { if (IsSpecial(fight)) return chapters[fight - SpecialFrom].special; var f = Fights; return fight >= 0 && fight < f.Count ? f[fight] : null; }
+        public ChapterFight Step(int fight) { if (IsSpecial(fight)) return chapters[Home(fight)].SpecialAt(Which(fight)); var f = Fights; return fight >= 0 && fight < f.Count ? f[fight] : null; }
 
         /// <summary>
         /// A wayOrder fight as it is played: its bosses in the order the player first chose them at the forks before it, then those never
@@ -78,7 +82,7 @@ namespace Heroes.Presentation
             int until = IsSpecial(step) ? Opener(step) + 1 : step;   // a special level knows the forks up to the fight that opens it
             for (int i = FirstOf(ChapterOf(step)); i < until; i++) if (fights[i].IsFork && way(i) >= 0) { int b = fights[i].sides[way(i)].boss.boss; if (!met.Contains(b)) met.Add(b); }
             return new ChapterFight { id = f.id, name = f.name, news = f.news, teach = f.teach, point = f.point, bosses = f.bosses.OrderBy(b => met.Contains(b.boss) ? met.IndexOf(b.boss) : met.Count).ToArray(), wayOrder = true,
-                freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard, rows = f.rows, place = f.place };
+                freeTeam = f.freeTeam, team = f.team, on = f.on, held = f.held, contract = f.contract, firstSeed = f.firstSeed, seedFrom = f.seedFrom, seedTo = f.seedTo, starMoves = f.starMoves, hideTrait = f.hideTrait, hard = f.hard, rows = f.rows, place = f.place, vault = f.vault };
         }
 
         /// <summary>Every fight that can be started, with its step: both ways of a fork are fights of their own. For the tests and the bots.</summary>
@@ -95,7 +99,7 @@ namespace Heroes.Presentation
         /// <summary>The place in the whole journey of a chapter's first fight.</summary>
         public int FirstOf(int chapter) { int n = 0; for (int i = 0; i < chapter && i < chapters.Count; i++) n += chapters[i].fights.Count; return n; }
         /// <summary>Which chapter (0 is the first) a fight belongs to.</summary>
-        public int ChapterOf(int fight) { if (IsSpecial(fight)) return fight - SpecialFrom; int c = 0; while (c < chapters.Count - 1 && fight >= FirstOf(c + 1)) c++; return c; }
+        public int ChapterOf(int fight) { if (IsSpecial(fight)) return Home(fight); int c = 0; while (c < chapters.Count - 1 && fight >= FirstOf(c + 1)) c++; return c; }
         /// <summary>The chapter a fight belongs to: its rules for Easier, and how its fights are built.</summary>
         public ChapterData Chapter(int fight) => chapters[ChapterOf(fight)];
         /// <summary>A fight's number inside its chapter, 1 for the first. A special level has none.</summary>

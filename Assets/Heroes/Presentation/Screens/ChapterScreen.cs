@@ -148,7 +148,7 @@ namespace Heroes.Presentation
                     Dots(At(i, n, a), At(i + 1, n, b), done, Size(from + i, next), Size(from + i + 1, next), passed ? c.forkPassed : 1);
                 }
             for (int i = 0; i < n; i++) if (data.fights[i].IsFork) MakeFork(data.fights[i], from + i, Spot(i, n), next); else stops.Add(MakeStop(P.Fight(from + i), from + i, Spot(i, n), next));
-            if (data.HasSpecial) MakeSpecial(data.special, JourneyData.SpecialFrom + chapter, n);
+            foreach (int at in J.SpecialsOf(chapter)) MakeSpecial(J.Step(at), at, n);
         }
 
         float Size(int i, int next) => i == next && !P.Finished ? C.faceNext : C.face;
@@ -297,27 +297,29 @@ namespace Heroes.Presentation
         {
             var c = C; var k = K; var f = J.Step(picked).IsFork ? J.Step(picked) : P.Fight(picked); bool special = J.IsSpecial(picked); var rec = P.Of(picked); bool open = P.Open(picked), fork = f.IsFork;
             cardFaces.gameObject.SetActive(!fork); news.gameObject.SetActive(!fork); sides.gameObject.SetActive(fork); if (fork) FillSides(f, open); else SideButtons.Clear();
-            UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
+            UiKit.Clear(cardFaces); if (f.IsVault) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.Set(UiArt.Get("ui-badge-" + f.place), f.name, 3); p.ring.enabled = false; p.gem.gameObject.SetActive(false); p.SetGreyed(!open); }
+            else foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
             name.text = (special ? "" : J.Number(picked) + ". ") + f.name;
             UiKit.Clear(pills); if (f.hard) HardPill(pills); if (special) UiParts.Pill(pills, "Special", k.gold);
             // a long row of bosses is named by its pictures: their names would not fit beside them
-            if (f.bosses.Length > 2) UiParts.Pill(pills, f.bosses.Length + " bosses", k.ink2);
+            if (f.IsVault) UiParts.Pill(pills, f.vault.locks + " locks, no boss", k.ink2);
+            else if (f.bosses.Length > 2) UiParts.Pill(pills, f.bosses.Length + " bosses", k.ink2);
             else if (!fork) foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
             pills.gameObject.SetActive(!fork); if (!fork && f.freeTeam && f.bosses.Length <= 2) UiParts.Pill(pills, "Your team", k.ink2);
             var con = System.Array.Find(Data.Contracts, x => x.Key == f.contract);
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
-            rules.text = (fork ? "Stars for either: win, no hero at 0 health, " : "Stars: win, no hero at 0 health, ") + f.starMoves + " moves or fewer.";
+            rules.text = (f.IsVault ? "Stars: win, turn " + f.vault.glasses + " hourglasses, " : fork ? "Stars for either: win, no hero falls, " : "Stars: win, no hero falls, ") + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won && !fork); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
             bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[special ? J.Opener(picked) : picked - 1].name + " to open this fight.";
             bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);
             foreach (var h in who) Face(joinFaces, h, c.joinCardFace, true);
             joinLine.text = here ? Names(who, "") + " joined you here." : WhoLine(b0);
             bool choose = open && P.NeedsSide(picked); fight.Interactable = open && !choose; fight.SetLabel(!open ? "Locked" : choose ? "Choose a boss" : f.freeTeam ? "Pick your team" : rec.Won ? "Fight again" : "Fight");
-            bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
+            bool offer = open && P.OfferEasier(picked); easier.SetActive(offer); easier.SetLabel(EasierLabel(data, f)); easierNote.gameObject.SetActive(offer); easierNote.text = EasierNote;
         }
 
         /// <summary>"Easier: boss health -15%".</summary>
-        public static string EasierLabel(ChapterData d) => "Easier: boss health -" + Mathf.RoundToInt(d.easierHealth * 100) + "%";
+        public static string EasierLabel(ChapterData d, ChapterFight f = null) => f != null && f.IsVault ? "Easier: " + f.vault.easier + " more moves" : "Easier: boss health -" + Mathf.RoundToInt(d.easierHealth * 100) + "%";
         public const string EasierNote = "A win on easier counts one star.";
 
         void Tick(float dt)

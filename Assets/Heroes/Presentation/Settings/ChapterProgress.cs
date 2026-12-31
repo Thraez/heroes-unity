@@ -101,9 +101,9 @@ namespace Heroes.Presentation
         public bool Started => records.Count > 0;
         /// <summary>Stars over the whole journey.</summary>
         public int Stars { get { int n = 0, m = Journey.Count; for (int i = 0; i < m; i++) n += Of(i).Stars; foreach (int i in Journey.Specials) n += Of(i).Stars; return n; } }
-        public int StarsOf(int chapter) { int n = 0, from = Journey.FirstOf(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; return n + Of(JourneyData.SpecialFrom + chapter).Stars; }
+        public int StarsOf(int chapter) { int n = 0, from = Journey.FirstOf(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; foreach (int i in Journey.SpecialsOf(chapter)) n += Of(i).Stars; return n; }
         /// <summary>The stars a chapter has to give, its special level included.</summary>
-        public int StarsIn(int chapter) => 3 * (Journey.chapters[chapter].fights.Count + (Journey.chapters[chapter].HasSpecial ? 1 : 0));
+        public int StarsIn(int chapter) => 3 * (Journey.chapters[chapter].fights.Count + System.Linq.Enumerable.Count(Journey.SpecialsOf(chapter)));
         /// <summary>The Easier button shows after ChapterData.easierAfter losses in a row on the same fight, until it is won.</summary>
         public bool OfferEasier(int i) => Of(i).Losses >= Mathf.Max(1, Journey.Chapter(i).easierAfter);
         /// <summary>A boss counts as beaten once a fight with it is won. Free play offers those.</summary>

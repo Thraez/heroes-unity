@@ -16,7 +16,7 @@ namespace Heroes.Presentation
     /// </summary>
     public sealed class ResultsScreen : MenuScreen
     {
-        TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, feats, best, launcher;
+        TextMeshProUGUI verdict, header, summary, score, contractNote, parRule, thirdRule, feats, best, launcher;
         UiPill dayPill, bossPill; UiButton copy, primary, easier, other, again, team, toChapter; TextMeshProUGUI nextLine, easierNote; RectTransform way, stripCheck; ChapterOutcome chapter; string copyText; DailyOutcome day; Image bossArt;
         RectTransform stage, scoreRow, ruleRow, damageList, featStrip; CanvasGroup scoreNotes; UiPill scoreBest;
         readonly Image[] ruleIcons = new Image[3];
@@ -65,7 +65,7 @@ namespace Heroes.Presentation
             contractNote = UiParts.Text(notes, "", k.bodyFont, k.ink2, oneLine: true);
 
             ruleRow = UiParts.RowBox(Card, "StarRules", 30, TextAnchor.MiddleCenter);
-            Rule(0, "Win"); parRule = Rule(1, ""); Rule(2, "No hero at 0 health");
+            Rule(0, "Win"); parRule = Rule(1, ""); thirdRule = Rule(2, "No hero fell");
 
             header = UiParts.Fitted(Card, "", k.resHeadFont, k.white, true, TextAlignmentOptions.Center);
             summary = UiParts.Fitted(Card, "", k.bodyFont, k.ink2, false, TextAlignmentOptions.Center);
@@ -206,7 +206,8 @@ namespace Heroes.Presentation
             bossPill.SetText(g.single ? "vs " + g.boss.D.Name : "Boss run");
 
             var art = HeroArtLibrary.BossArt(g.boss.D.Name);
-            bossArt.sprite = art == null ? null : g.won ? art.broken : art.figure;
+            var place = g.vault == null ? null : UiArt.Get(g.won ? "vault-door-open" : "vault-door");
+            bossArt.sprite = place != null ? place : art == null ? null : g.won ? art.broken : art.figure;
             bool pictured = bossArt.sprite != null; bossArt.gameObject.SetActive(pictured);
             // stars, score and the star rules belong to a win
             float stars = Tuning<UiKitTuning>.I.starSize, height = !g.won ? k.resArtHeight : pictured ? k.resArtHeight + stars - k.resStarOverlap : stars;
@@ -215,13 +216,13 @@ namespace Heroes.Presentation
             string note = FightText.ContractNote(g);
             scoreBest.SetActive(u.NewScore); if (scoreLaurel != null) scoreLaurel.gameObject.SetActive(u.NewScore); contractNote.text = note; contractNote.gameObject.SetActive(note.Length > 0);
             scoreNotes.gameObject.SetActive(u.NewScore || note.Length > 0);
-            Met(0, g.won); Met(1, g.made <= g.par); Met(2, !g.fell); parRule.text = g.par + " moves or fewer";
+            Met(0, g.won); Met(1, g.made <= g.par); Met(2, g.vault != null ? g.vault.Turned >= g.vault.Glasses : !g.fell); thirdRule.text = g.vault != null ? g.vault.Glasses + " hourglasses" : "No hero fell"; parRule.text = g.par + " moves or fewer";
 
             header.text = FightText.Header(g); summary.text = FightText.Summary(g);
-            bossLeft.rt.gameObject.SetActive(!g.won); bossLeft.Set(g.boss.Hp / g.boss.Max);
-            FillDamage(g);
+            bossLeft.rt.gameObject.SetActive(!g.won && g.vault == null); bossLeft.Set(g.boss.Hp / g.boss.Max);
+            FillDamage(g); damageHead.rt.gameObject.SetActive(g.vault == null); damageList.gameObject.SetActive(g.vault == null);   // there is nobody to hurt in a vault
             moves.Set(MenuText.Count(g.made), u.NewMoves || day != null && day.Saved && day.Won && day.Before.Won && day.Moves < day.Before.Moves ? "new best" : null);
-            hit.Set(MenuText.Count(g.bestHit), u.NewHit ? "new best" : null);
+            if (g.vault != null) { hit.label.text = "Hourglasses"; hit.Set(MenuText.Count(g.vault.Turned)); } else { hit.label.text = "Biggest hit"; } if (g.vault == null) hit.Set(MenuText.Count(g.bestHit), u.NewHit ? "new best" : null);
             chainTarget = g.maxChain; chainRecord = u.NewChain;
             var bc = HeroesPalette.Boss(g.boss.D.Name); emberA = bc != null ? bc.accent : k.gold; emberB = bc != null ? bc.second : k.gold;
             FillFeats(g);
@@ -268,7 +269,7 @@ namespace Heroes.Presentation
             else if (o.Won && g.lab.nocasts) summary.text = Rules.Living(g).Count + " of 5 heroes standing.";   // no word of abilities before they are there
             // the score is the normal game's: here the stars say it, so the row is gone and the page stays short
             scoreRow.gameObject.SetActive(false); featStrip.gameObject.SetActive(false);
-            easier.SetLabel(ChapterScreen.EasierLabel(d));
+            easier.SetLabel(ChapterScreen.EasierLabel(d, f));
             string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
             bool news = came.Length > 0;    // a hero comes: the next fight's lesson is left to the path and the coach, so two lines are enough
             nextLine.text = !o.Won ? f.news
@@ -283,8 +284,7 @@ namespace Heroes.Presentation
                 FillStrip(o.Index); string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += (news ? "" : "\n") + UiKit.Tint(who, k.gold);
             }
             // the win that opens the special level beside the path says so, until that level is won
-            int beside = JourneyData.SpecialFrom + app.Journey.ChapterOf(o.Index);
-            if (o.Won && o.Saved && !news && app.Journey.IsSpecial(beside) && app.Journey.Opener(beside) == o.Index && !app.Progress.Of(beside).Won) nextLine.text += "\n" + UiKit.Tint(app.Journey.Step(beside).name + " is open too, a special level.", k.gold);
+            foreach (int beside in app.Journey.SpecialsOf(app.Journey.ChapterOf(o.Index))) if (o.Won && o.Saved && !news && app.Journey.Opener(beside) == o.Index && !app.Progress.Of(beside).Won) nextLine.text += "\n" + UiKit.Tint(app.Journey.Step(beside).name + " is open too, a special level.", k.gold);
             if (news) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
         }
 

@@ -225,6 +225,9 @@ namespace Heroes.Presentation
                 case "boost":
                     foreach (var x in Data.Boosts) if (x.Key == e.Str("k")) s = x.Name + "!";
                     t = 0.9f; break;
+                case "vault":
+                    if (e.Str("op") == "shut") { s = "Out of moves: the vault is shut for good"; t = 2f; }
+                    break;
                 case "shuffle": s = "No plays left: gems reshuffled"; t = 0.9f; break;
                 case "rushend": s = "Rush over"; t = 0.8f; break;
                 case "unban": s = Data.Cols[Mathf.Clamp(e.Int("c"), 0, 4)].Name + " gems fall again"; t = 0.9f; break;
@@ -700,6 +703,7 @@ namespace Heroes.Presentation
             string who;
             switch (b.Kind)
             {
+                case "door": who = "The door shuts"; break;
                 case "sweep": who = "Sweep on the whole team"; break;
                 case "frost": who = "Frost on the board"; break;
                 case "strike": who = "Strike on " + nm; break;

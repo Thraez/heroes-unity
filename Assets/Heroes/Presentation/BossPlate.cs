@@ -22,7 +22,7 @@ namespace Heroes.Presentation
         RectTransform plElPill, plRunPill; Image plElFill, plElLine, plElGem, plRunFill, plRunLine; readonly Image[] plDia = new Image[Data.Bosses.Length], plDiaRim = new Image[Data.Bosses.Length];
         TextMeshProUGUI plElText, plElSmall, plRunText;
         // name and numbers
-        TextMeshProUGUI plName, plHp, plHpMax;
+        TextMeshProUGUI plName, plHp, plHpMax; Said<(int, int)> saidLocks; bool plBarGold; static readonly string[] small = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }; static string SmallNumber(int n) => n >= 0 && n < small.Length ? small[n] : n.ToString();
         // bar
         RectTransform plBar; Vector2 plBarRest; Bar plFill, plGhost; Image plFlash, plGhostImg;
         // daze meter
@@ -304,17 +304,21 @@ namespace Heroes.Presentation
             int hpMax = Mathf.RoundToInt((float)max), hpNow = Mathf.CeilToInt((float)System.Math.Max(0, sh.bossHp));
             if (saidMax.New(hpMax)) saidMax.text = " / " + hpMax.ToString("N0", CultureInfo.InvariantCulture);
             if (saidHp.New(hpNow)) saidHp.text = hpNow.ToString("N0", CultureInfo.InvariantCulture);
-            plHpMax.text = saidMax.text; plHp.text = saidHp.text;
+            plHpMax.text = saidMax.text; plHp.text = saidHp.text; var door = g.vault;
+            plElPill.gameObject.SetActive(door == null); plRunPill.gameObject.SetActive(door == null);   // a door has no element, and nobody stands behind it
+            if (door != null) { if (saidLocks.New((door.Got, door.Keys))) saidLocks.text = " / " + door.Keys + " locks"; plHp.text = SmallNumber(door.Got); plHpMax.text = saidLocks.text; }
             float mw = plHpMax.GetPreferredValues(plHpMax.text).x;
             plHpMax.rectTransform.anchoredPosition = new Vector2(k.hpRight - 260, k.namePos.y);
             plHp.rectTransform.anchoredPosition = new Vector2(k.hpRight - mw - 260, k.namePos.y);
 
             // bar and its feel
-            plFill.Set(sh.bossHp / max); plGhost.Set(sh.bossGhost / max);
-            PlateBarFeel(same, sh.bossHp, max);
+            if (door != null) { float full = (door.Got + (door.Got >= door.Keys ? 0 : 1 - door.Area.Count / (float)(Data.VaultSide * Data.VaultSide))) / door.Keys; plFill.Set(full); plGhost.Set(0); }   // the bar fills towards the last lock
+            else { plFill.Set(sh.bossHp / max); plGhost.Set(sh.bossGhost / max); }
+            if (plBarGold != (door != null)) { plBarGold = door != null; plFill.fill.GetComponent<Image>().sprite = plBarGold ? PlGrad("bargold", new[] { new Color(0.62f, 0.36f, 0.08f), new Color(0.95f, 0.66f, 0.2f), new Color(1f, 0.88f, 0.5f) }, true) : PlGrad("bar", new[] { k.barBottom, k.barMid, k.barTop }, true); }
+            PlateBarFeel(same, door != null ? max : sh.bossHp, max);
 
             // daze meter (the Break meter switch), full and striped while dazed
-            bool brk = lab.@break, dazed = g.vuln > 0;   // Boss counter dazes too, with no meter
+            bool brk = lab.@break && door == null, dazed = g.vuln > 0;   // Boss counter dazes too, with no meter
             plDaze.gameObject.SetActive(brk); plDazeLabel.gameObject.SetActive(brk);
             var icon = plRoot.Find("DazeIcon"); if (icon != null) icon.gameObject.SetActive(brk);
             if (brk)
@@ -339,7 +343,8 @@ namespace Heroes.Presentation
             void Add(string text, int c, bool ban = false, string icon = null) => plTags.Add(new StatusTag { text = text, c = Mathf.Clamp(c, 0, 4), ban = ban, icon = icon });
             // how near a charging mega is to breaking (its name and wait are in the attack box)
             int marks = Rules.MarksLeft(g); bool roots = Rules.RootsOn(g.lab, b.D);
-            if (Rules.SpreadOn(g.lab, b.D)) { if (b.Kind == "mega" || Rules.EmberCount(g) > 0) Add((b.D.Mega.Name ?? "Mega") + ": " + (int)JsMath.Round(Rules.EmberShare(g) * 100) + "%", 0, false, "mega"); }   // Lab 'spread': the live share
+            if (door != null) { int n = door.Area.Count; if (n > 0) Add("Clear " + n + (n == 1 ? " gold square" : " gold squares"), 3, false, "lock"); if (door.Glass.Count > 0) Add("Blue: +" + door.Extra + " moves", 1); }
+            else if (Rules.SpreadOn(g.lab, b.D)) { if (b.Kind == "mega" || Rules.EmberCount(g) > 0) Add((b.D.Mega.Name ?? "Mega") + ": " + (int)JsMath.Round(Rules.EmberShare(g) * 100) + "%", 0, false, "mega"); }   // Lab 'spread': the live share
             else if (marks > 0) Add("Clear " + marks + (roots ? marks == 1 ? " root" : " roots" : marks == 1 ? " marked square" : " marked squares"), 0, false, "mega");
             else if (Rules.SwarmOut(g)) { int away = Rules.Steps(b.Swarm, b.Well); Add("Swarm: " + away + (away == 1 ? " step" : " steps") + " from the water", 1, false, "mega"); }   // Lab 'lure'
             else if (Rules.CurtainsUp(g)) { int inside = Rules.HeroesBehind(g); Add(inside + (inside == 1 ? " hero" : " heroes") + " in the dark", 4, false, "mega"); }   // Lab 'curtain'
@@ -348,7 +353,8 @@ namespace Heroes.Presentation
             else if (b.Kind == "mega" && !b.Broken && b.MegaNeed > 0) Add("Break it: " + Mathf.Clamp(Mathf.FloorToInt((float)(b.Mdmg / b.MegaNeed * 100)), 0, 100) + "%", 0, false, "mega");
             // its anger: a warning for the last five calm moves, then how much harder it hits for it
             int calm = Data.RageAfter + 1 - Rules.BossMoves(g);
-            if (calm <= 0) Add("Angry: hits +" + Mathf.RoundToInt((Mathf.Pow((float)Data.RageGrow, 1 - calm) - 1) * 100) + "%", 0, false, "strike");
+            if (door != null) { }
+            else if (calm <= 0) Add("Angry: hits +" + Mathf.RoundToInt((Mathf.Pow((float)Data.RageGrow, 1 - calm) - 1) * 100) + "%", 0, false, "strike");
             else if (calm <= 5) Add("Angry in " + calm + (calm == 1 ? " move" : " moves"), 0, false, "strike");
             if (g.hex > 0) Add("Marked " + g.hex + (g.hex > 1 ? " moves" : " move"), 4);
             if (g.burns.Count > 0) Add(Abilities.Ramps.BurnTag(g), 0);
@@ -479,7 +485,7 @@ namespace Heroes.Presentation
                 bool paused = plRushStill > 0.1f;
                 plRushPause.gameObject.SetActive(paused);
                 plRushText.text = "Free swaps";   // the boss is frozen for the whole Rush (Rules sets frozen with it)
-                string next = b.Kind == "mega" ? (b.Broken ? "Fizzle" : D.Mega.Name ?? "Mega") : b.Kind == "piece" ? BossStage.KindTitle(b.Pk ?? "piece") : BossStage.KindTitle(b.Kind);
+                string next = b.Kind == "door" ? "" : b.Kind == "mega" ? (b.Broken ? "Fizzle" : D.Mega.Name ?? "Mega") : b.Kind == "piece" ? BossStage.KindTitle(b.Pk ?? "piece") : BossStage.KindTitle(b.Kind);
                 plRushThen.text = string.IsNullOrEmpty(next) ? "" : "Then: " + next;
                 return;
             }
@@ -491,14 +497,14 @@ namespace Heroes.Presentation
             plIntentLine.color = line;
             var fillCol = dazed ? k.dazedFill : k.intentFill;
             plIntentFill.color = PanelArt ? ArtTint(fillCol) : fillCol;
-            string key = dazed ? "spiral" : b.Kind == "mega" ? "mega" : b.Kind == "piece" ? (b.Pk ?? "spike") : b.Kind;
+            string key = dazed ? "spiral" : b.Kind == "mega" ? "mega" : b.Kind == "piece" ? (b.Pk ?? "spike") : b.Kind == "door" ? "lock" : b.Kind;
             var art = UiArt.Get(dazed ? "ui-spiral" : iconNames[key == "spiral" ? "strike" : key]);
             plIntentIcon.sprite = art != null ? art : PlIcon(dazed ? "spiral" : IntentIconKey(key));
             plIntentIcon.color = art != null && !dazed ? k.intentTag : Color.white;
             // during an attack's flight the title names the attack in flight (the line already says "Sweep!"), not the next plan
             string fly = dazed ? null : BossStage.InFlightKind;
             if (fly != null) { mega = fly == "mega"; key = fly == "piece" ? (b.Pk ?? "spike") : fly == "fizzle" ? "mega" : fly; art = UiArt.Get("icon-" + key); plIntentIcon.sprite = art != null ? art : PlIcon(IntentIconKey(key)); plIntentIcon.color = art != null ? k.intentTag : Color.white; }
-            plIntentTag.text = dazed ? "Dazed" : fly != null ? BossStage.KindTitle(fly) : b.Kind == "mega" ? (D.Mega.Name ?? "Mega") : b.Kind == "piece" ? "Board piece" : KindName(b.Kind);
+            plIntentTag.text = dazed ? "Dazed" : fly != null ? BossStage.KindTitle(fly) : b.Kind == "mega" ? (D.Mega.Name ?? "Mega") : b.Kind == "piece" ? "Board piece" : b.Kind == "door" ? "Time left" : KindName(b.Kind);
             plIntentTag.color = dazed ? k.dazedTagText : mega ? k.intentMegaTag : k.intentTag;
             // pips: one per move of the wait, lit for the moves left (moves mode only, not while dazed or in a rush)
             bool pips = !dazed && g.mode != "timed" && b.Timer > 0;
@@ -607,7 +613,7 @@ namespace Heroes.Presentation
         /// </summary>
         KeyValuePair<string, string> PlateTrait(BossDef D, out string key)
         {
-            var b = g.boss;
+            var b = g.boss; if (g.vault != null) { key = "lock"; return Pair("Vault", "All gold cleared: a lock opens. All blue cleared: " + g.vault.Extra + " more moves"); }
             if ((g.lab.pieces || g.friend >= 0) && g.piece != null)
             {
                 int best = -1;

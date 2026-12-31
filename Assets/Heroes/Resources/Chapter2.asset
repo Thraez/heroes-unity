@@ -62,6 +62,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: daze
     name: Seeing Stars
     news: Fill the daze meter and the boss stops to reel, open to harder hits.
@@ -110,6 +117,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: chill
     name: First Frost
     news: The Warden's chill freezes gems between its attacks.
@@ -155,6 +169,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: teamup
     name: All Together
     news: Heroes who attack on the same move hit harder together.
@@ -200,6 +221,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: bosspieces
     name: Hot Coals
     news: Bosses put their own pieces on the board. Match beside them.
@@ -247,6 +275,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: halfheal
     name: Slow to Heal
     news: Heals do half here. Stop the big hits instead of healing them.
@@ -294,6 +329,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: twocolours
     name: Fire and Stone
     news: Two bosses in a row. What hurts one may do little to the other.
@@ -349,6 +391,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: sooner
     name: No Time to Lose
     news: The Warden acts one move sooner, every time.
@@ -396,6 +445,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: three
     name: Three in a Row
     news: Nothing new. Three bosses, one after another.
@@ -460,6 +516,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   - id: four
     name: The Whole Court
     news: All four bosses, one after another. Bring your best five.
@@ -534,6 +597,13 @@ MonoBehaviour:
     wayOrder: 0
     rows: 0
     place: 
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   easierAfter: 2
   easierHealth: 0.15
   special:
@@ -583,4 +653,63 @@ MonoBehaviour:
     wayOrder: 0
     rows: 6
     place: flood
+    vault:
+      locks: 0
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
   specialAfter: 6
+  special2:
+    id: vault
+    name: The Sealed Vault
+    news: No boss, just a door with five locks. Open them before it shuts.
+    teach: Clear the nine gold squares to open a lock. The three blue ones give more
+      moves.
+    point: vault
+    bosses:
+    - boss: 0
+      hp: 1000
+      dmg: 1
+      pattern:
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - wounded
+    - quickchain
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 14
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 0
+    place: vault
+    vault:
+      locks: 5
+      moves: 6
+      perLock: 2
+      perGlass: 3
+      glasses: 3
+      easier: 3
+  special2After: 3

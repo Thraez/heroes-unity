@@ -306,7 +306,7 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 **Direction since 31 Dec** (owner: "focusing on making the core loop satisfying and good is more important"): the core loop
 first, then special levels and board heights (`docs/board-sizes.md`), and the fourth chapter after that. To try in Free
-play now: Lab switches `sixrows` and `fourrows`, and `names` for the Last Folio. Two special levels use another height since 31 Dec: The Narrow Pass (chapter 1, four rows) and The Flood (chapter 2,
+play now: Lab switches `sixrows` and `fourrows`, and `names` for the Last Folio. The Sealed Vault (Lab `vault`, chapter 2) has a door and no boss: `docs/bosses-and-levels.md`. Two special levels use another height since 31 Dec: The Narrow Pass (chapter 1, four rows) and The Flood (chapter 2,
 six rows), beside the path (`docs/journey.md`). The Missing Friend (chapter 3, Lab `friend`) starts with one hero in a cage on the board. ChatGPT's open work is `docs/chatgpt-jobs-7.md`.
 
 Older list. The owner plays, in this order, and says what stays:

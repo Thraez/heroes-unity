@@ -6,6 +6,9 @@ Written 31 Dec 2026. Send this one line in a new Work mode chat:
 
 When it is done, tell Claude "check jobs 8".
 
+State: all done. The vault pictures and three of its four sheets are in the game (`Tools/flipbooks/pack_vfx8.py`; `lock-charge` is too thin to see and stays out).
+The bell crab waits for its rule. Next round: `docs/chatgpt-jobs-9.md`.
+
 ---
 
 # Rules

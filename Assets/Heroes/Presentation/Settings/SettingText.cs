@@ -53,6 +53,7 @@ namespace Heroes.Presentation
                 "Dark curtains", "@LAB@", "The Veil Tyrant hides your heroes in the dark. Pull them out to stop Void Verdict.") },
             { "names", new Line("The Last Folio", "A fifth boss in Free play: a bird of torn paper. Swap the right gem onto each page to stop its big attack.",
                 "Give back the names", "@LAB@", "A new boss rule, tried on the Veil Tyrant: swap the right gem onto each page to stop his big attack.", "Give back the names") },
+            { "vault", new Line("The Sealed Vault", "Free play: a door instead of a boss. Clear the gold squares to open its five locks before the moves run out. Blue squares give more moves.", null, null) },
             { "friend", new Line("The Missing Friend", "Free play: one hero starts in a cage on the board. Match beside it five times to set them free.", null, null) },
             { "sixrows", new Line("Six rows", "Free play: a board six gems high. More choices and longer chains. The gems are a little smaller.", null, null) },
             { "fourrows", new Line("Four rows", "Free play: a board four gems high. Fewer choices, so every swap counts more.", null, null) },

@@ -108,7 +108,7 @@ second boss and gives a reward the path does not.
    one lets the hero out with full health and a full bar, so they attack after one
    second in which they step out. The bots open it on move 2 to 6 (half of the time by
    move 4) and win as often as without it, 84 to 87% on both teams (200 fights each).
-5. Then decide about the vault.
+5. Then decide about the vault. **Done 31 December,** with the owner's marked areas in place of a lock a column: `docs/bosses-and-levels.md`.
 
 ## How to measure again
 

@@ -671,7 +671,7 @@ namespace Heroes.Presentation
         {
             var k = Tuning<TutorialTuning>.I;
             var o = Store.BuildOptions(k.seed);
-            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false; lab.friend = false; o.Rows = 5;   // the seed is made for this board, with all five heroes in the row
+            var lab = (o.Lab ?? new Lab()).Clone(); lab.freepick = false; lab.friend = false; lab.vault = false; o.Rows = 5;   // the seed is made for this board, with all five heroes in the row
             var picks = new int[5]; for (int i = 0; i < 5; i++) picks[i] = k.team != null && i < k.team.Length ? Mathf.Clamp(k.team[i], 0, Data.Heroes[i].Length - 1) : 1;
             o.Lab = lab; o.Team = TeamPick.Picks(picks); o.Boss = Mathf.Clamp(k.boss, 0, Data.Bosses.Length - 1); o.Bosses = null;
             o.Mode = "moves"; o.Contracts = new string[0]; o.Level = 1; o.Rank = 0;

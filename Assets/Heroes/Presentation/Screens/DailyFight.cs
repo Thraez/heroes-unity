@@ -60,13 +60,16 @@ namespace Heroes.Presentation
 
         public static string Header(Game g)
         {
+            if (g.vault != null) return g.won ? "The vault is open in " + g.made + " moves" : "The vault is shut";
             if (g.single) return g.won ? g.boss.D.Name + " is down in " + g.made + " moves" : "Your team fell to " + g.boss.D.Name;
             return g.won ? (g.fights.Length == 3 ? "All three" : g.fights.Length == 2 ? "Both" : "All four") + " bosses down in " + g.made + " moves" : "Your team fell to boss " + (g.stage + 1) + " of " + g.fights.Length;
         }
 
         public static string Summary(Game g)
         {
+            if (g.won && g.vault != null) return g.vault.Turned + (g.vault.Turned == 1 ? " hourglass" : " hourglasses") + " turned. " + g.boss.Timer + (g.boss.Timer == 1 ? " move" : " moves") + " left.";
             if (g.won) return g.specials + (g.specials == 1 ? " ability" : " abilities") + " fired. " + Rules.Living(g).Count + " of 5 heroes standing. " + MmSs(g.t) + " on the clock.";
+            if (g.vault != null) return g.vault.Got + " of " + g.vault.Keys + " locks were open after " + g.made + " moves.";
             int left = (int)Math.Ceiling(100 * g.boss.Hp / g.boss.Max);
             return g.boss.D.Name + " had " + left + "% left after " + g.made + " moves.";
         }

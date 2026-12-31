@@ -198,6 +198,10 @@ boss in Free play. Numbers again: `dotnet _run/jb/jb.dll 200 s1,s2,s3 commons,be
 | The Narrow Pass | 4 | Colossus | Few choices: which swap is worth it? |
 | The Flood | 6 | Warden, hits very hard | How fast can you end it? |
 | The Missing Friend | 5 | Tyrant, with his curtains | One hero is caged and their colour does not fall. Free them first, or hit the boss? |
+| The Sealed Vault | 5 | none, a door | Every move is for the next lock or for more moves. Which one now? |
+
+A chapter can have two of them since the vault: `special2`, `special2After`, at `SpecialFrom + SpecialStep` plus the chapter. The vault
+opens with fight 3 of chapter 2. Its numbers are `ChapterFight.vault`; its second star is three hourglasses, and Easier gives 3 more moves.
 
 ## Out of scope
 

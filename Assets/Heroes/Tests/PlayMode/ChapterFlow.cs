@@ -44,7 +44,8 @@ namespace Heroes.Tests.PlayMode
             for (int f = 0; f < 20000 && !g.over; f++)
             {
                 yield return null; if (g.over || app.AnyMenuOpen || hg.Busy || BossStage.InFlight != null || !Rules.BoardFree(g) || !Rules.CanSwap(g)) continue;
-                if (g.made >= 2) { if (win) g.boss.Hp = Math.Min(g.boss.Hp, 20); else foreach (var h in g.team) { h.Hp = Math.Min(h.Hp, 1); h.Shield = 0; } }
+                if (g.made >= 2 && g.vault != null) { var v = g.vault; if (!win) g.boss.Timer = 1; else { g.boss.Timer = 5; v.Got = v.Keys - 1; if (v.Area.Count > 2) v.Area.RemoveRange(2, v.Area.Count - 2); } }
+                else if (g.made >= 2) { if (win) g.boss.Hp = Math.Min(g.boss.Hp, 20); else foreach (var h in g.team) { h.Hp = Math.Min(h.Hp, 1); h.Shield = 0; } }
                 Soak.Move(hg, g, rnd);
             }
             Assert.IsTrue(g.over, "the fight did not end"); Assert.AreEqual(win, g.won);
