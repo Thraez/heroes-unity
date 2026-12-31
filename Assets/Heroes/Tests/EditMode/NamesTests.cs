@@ -148,7 +148,8 @@ namespace Heroes.Tests.EditMode
             for (int j = 0; j < 25; j++) { g.gems[j] = (j % 5 + 2 * (j / 5)) % 5; if (g.hpc != null) g.hpc[j] = -1; }   // no two alike within a swap of a line
             Assert.AreEqual(0, Rules.CountPlays(g)); int page = 12, want = g.gems[11]; g.boss.Pages[0] = page; g.boss.PageOf[0] = want; Assert.IsTrue(Rules.GivesPage(g, 11, 12));
             var was = (int[])g.gems.Clone(); var m = typeof(Rules).GetMethod("EnsurePlay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); g.ev.Clear(); m.Invoke(null, new object[] { g });
-            CollectionAssert.AreEqual(was, g.gems); Assert.IsFalse(g.ev.Any(e => e.T == "shuffle")); g.boss.Pages = null; g.boss.PageOf = null; m.Invoke(null, new object[] { g }); Assert.IsTrue(g.ev.Any(e => e.T == "shuffle"));
+            CollectionAssert.AreEqual(was, g.gems); Assert.IsFalse(g.ev.Any(e => e.T == "shuffle"));
+            g.ice[11] = 2; g.ev.Clear(); m.Invoke(null, new object[] { g }); Assert.IsTrue(g.ev.Any(e => e.T == "thaw")); CollectionAssert.AreEqual(was, g.gems, "the melted ice gave the page swap back"); Assert.IsFalse(g.ev.Any(e => e.T == "shuffle")); g.boss.Pages = null; g.boss.PageOf = null; m.Invoke(null, new object[] { g }); Assert.IsTrue(g.ev.Any(e => e.T == "shuffle"));
         }
 
         [Test]

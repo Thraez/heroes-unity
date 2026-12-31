@@ -1568,10 +1568,10 @@ namespace Heroes.Logic
         static void EnsurePlay(Game g)
         {
             if (g.over || CountPlays(g, 1) > 0 || PagePlay(g)) return;
-            if (g.ice.Any(v => v != 0)) { Array.Clear(g.ice, 0, g.ice.Length); Ev(g, E("thaw")); if (CountPlays(g, 1) > 0) return; }
+            if (g.ice.Any(v => v != 0)) { Array.Clear(g.ice, 0, g.ice.Length); Ev(g, E("thaw")); if (CountPlays(g, 1) > 0 || PagePlay(g)) return; }
             if (g.piece != null && g.piece.Any(p => p != null && (p.K == "shell" || p.K == "lock")))
             {
-                g.piece = g.piece.Select(p => p != null && (p.K == "shell" || p.K == "lock") ? null : p).ToArray(); Ev(g, E("piece").Add("op", "free")); if (CountPlays(g, 1) > 0) return;
+                g.piece = g.piece.Select(p => p != null && (p.K == "shell" || p.K == "lock") ? null : p).ToArray(); Ev(g, E("piece").Add("op", "free")); if (CountPlays(g, 1) > 0 || PagePlay(g)) return;
             }
             if (g.ban != null && !Living(g).Any(h => h.C != g.ban.C)) { Ev(g, E("unban").Add("c", g.ban.C)); g.ban = null; }
             int tries = 0;
