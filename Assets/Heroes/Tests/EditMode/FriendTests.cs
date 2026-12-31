@@ -65,6 +65,7 @@ namespace Heroes.Tests
                 var ev = Clear(g, new Pop { Kind = 6, N = 3 });
                 Assert.AreEqual(1, ev.Count(e => e.T == "freed" && e.Int("slot") == slot)); Assert.AreEqual(-1, g.friend); Assert.AreEqual(-1, Rules.CageCell(g)); Assert.IsFalse(h.Bench); Assert.AreEqual(h.Max, h.Hp);
                 if (start) Assert.GreaterOrEqual(Rules.HeroCell(g, slot), 0, "their piece stands where the cage was");
+                Assert.Greater(g.freeT, 0); for (double t = 0; t < Data.FreeBeat - 0.1; t += 1.0 / 60) Rules.Step(g, 1.0 / 60); Assert.IsNull(g.cine, "first they step out"); Assert.IsFalse(Rules.CanSwap(g));
                 Rest(g); Assert.GreaterOrEqual(h.Fires, 1, "the full bar fires"); if (!start && !g.over) Assert.IsTrue(Rules.HeroCell(g, slot) >= 0 || g.hpq.Contains(slot));
                 Assert.IsFalse(Rules.CagedColour(g, h.C)); g.ban = null;   // their own attack may have banned a colour
                 bool falls = false; for (int i = 0; i < 400 && !falls; i++) falls = Rules.GemKind(g) == h.C; Assert.IsTrue(falls, "the colour falls again");

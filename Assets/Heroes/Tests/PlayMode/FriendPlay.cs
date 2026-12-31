@@ -33,7 +33,7 @@ namespace Heroes.Tests.PlayMode
                     for (int i = 0; i < 60 && G.friend >= 0 && (Rules.CageCell(G) < 0 || G.piece[Rules.CageCell(G)].N > Data.CageHits - hit); i++) yield return null;
                     yield return FxCapture.Frames(5); FxCapture.Shot(shot + "-hit" + hit); if (hit == Data.CageHits) break; yield return Settle(); yield return FxCapture.Frames(30); if (Rules.CageCell(G) < 0) break; if (G.piece[Rules.CageCell(G)].N != Data.CageHits - hit) hit = Data.CageHits - G.piece[Rules.CageCell(G)].N; FxCapture.Shot(shot + "-after" + hit);
                 }
-                Assert.AreEqual(-1, G.friend); yield return FxCapture.Frames(25); FxCapture.Shot(shot + "-free"); Assert.IsFalse(who.Bench); yield return FxCapture.Frames(40); FxCapture.Shot(shot + "-free2");
+                Assert.AreEqual(-1, G.friend); for (int f = 0; f < 4; f++) { yield return FxCapture.Frames(10); FxCapture.Shot(shot + "-out" + f); } yield return FxCapture.Frames(25); FxCapture.Shot(shot + "-free"); Assert.IsFalse(who.Bench); yield return FxCapture.Frames(40); FxCapture.Shot(shot + "-free2");
                 for (int i = 0; i < 1200 && who.Fires == 0; i++) yield return null; Assert.GreaterOrEqual(who.Fires, 1, "they attack at once"); yield return Settle(); yield return FxCapture.Frames(90); Assert.IsFalse(Shown("In the cage")); FxCapture.Shot(shot + "-end");
             }
         }

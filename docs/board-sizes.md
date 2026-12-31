@@ -105,7 +105,8 @@ second boss and gives a reward the path does not.
 4. Try The Missing Friend as a Lab switch: a colour that does not fall until its hero is freed. **Done 31 December:** Lab switch `friend`, and the special
    level beside fight 5 of chapter 3. How it came out: one hero, picked by the board, starts shut in a cage in the middle of the board
    and their colour does not fall. A match beside the cage or a blast through it breaks one of five bars, one a chain link. The last
-   one lets the hero out with full health and a full bar, so they attack at once. The bots open it on move 2 to 6 (half of the time by
+   one lets the hero out with full health and a full bar, so they attack after one
+   second in which they step out. The bots open it on move 2 to 6 (half of the time by
    move 4) and win as often as without it, 84 to 87% on both teams (200 fights each).
 5. Then decide about the vault.
 

@@ -466,6 +466,7 @@ namespace Heroes.Logic
         public static double QuickStep = 0.1, QuickFloor = 0.6;
         // Lab 'fuselink': seconds from a fusion to the next link: the gems pull together, a short hush, the burst, then the fall.
         public static double FuseStepT = 1.0;
+        public const double FreeBeat = 1.0;   // Lab 'friend': seconds between the cage breaking and the freed hero's attack
         // The grace after each resolve in a rush adds at most this share of the rush's length in all, so a player who swaps
         // as soon as the gems land still sees the rush end.
         public const double RushGraceShare = 0.5;

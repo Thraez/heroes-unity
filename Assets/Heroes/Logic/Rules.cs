@@ -91,7 +91,7 @@ namespace Heroes.Logic
             var h = g.team[g.friend]; g.piece[j] = null; g.friend = -1; g.freed = g.made; h.Bench = false; h.Hp = h.Max; h.Rev = 0; h.Charge = 0; g.gems[j] = h.C; g.sg[j] = 0; g.ice[j] = 0;
             Ev(g, E("piece").Add("op", "crack").Add("k", "cage").Add("j", j).Add("slot", h.Slot)); Ev(g, E("freed").Add("j", j).Add("slot", h.Slot).Add("c", h.C));
             if (g.hpc != null) { if (g.lab.hpstart) { g.hpc[j] = h.Slot; g.hpLow[h.Slot] = j / Gemc == g.GR - 1; } else g.hpq.Add(h.Slot); }
-            AddCharge(g, h, h.Need);
+            AddCharge(g, h, h.Need); g.freeT = FreeBeat;
         }
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
@@ -1416,6 +1416,7 @@ namespace Heroes.Logic
                 return;
             }
             if (g.over) return;
+            if (g.freeT > 0) { g.freeT -= dt; return; }
             if (g.queue.Count > 0)
             {
                 int sl = g.queue[0]; g.queue.RemoveAt(0); var h = g.team[sl]; h.Queued = false;

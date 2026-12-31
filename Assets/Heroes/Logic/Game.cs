@@ -236,6 +236,7 @@ namespace Heroes.Logic
         public List<int> queue = new List<int>();
         public int GR = 5;
         public int friend = -1, freed = -1;   // Lab 'friend': the slot still in the cage, and the move that let it out (-1: none)
+        public double freeT;                   // the beat after the cage breaks: nothing moves on while the hero steps out
         public int[] gems, sg, ice;
         public bool[] prime;    // specials set off but waiting their turn: one fires per resolve step
         public Piece[] piece;
