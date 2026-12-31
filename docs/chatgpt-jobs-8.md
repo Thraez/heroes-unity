@@ -52,11 +52,18 @@ Then `vfx-8/job.png`: frames 3, 8, 14 and 20 of each on a dark ground, large, an
 
 # Part 3: the bell boss (pictures)
 
-Use **`bell-1.png`**, the hermit creature in the cracked bell, from `C:/Users/pvpro/Documents/heroes-art-raw/bell-boss/`. Look at the five bosses in `C:/Users/pvpro/Documents/heroes-unity/Assets/Heroes/Art/Bosses/`, which it must stand next to. Save in `C:/Users/pvpro/Documents/heroes-art-raw/bell-keeper/`.
+Use **`bell-1.png`**, the hermit creature in the cracked bell, from `C:/Users/pvpro/Documents/heroes-art-raw/bell-boss/`. The light behind the crack comes from the first try, `bell-1-t1.png`: the final picture lost it, and the boss needs it. Look at the five bosses in `C:/Users/pvpro/Documents/heroes-unity/Assets/Heroes/Art/Bosses/`, which it must stand next to. Save in `C:/Users/pvpro/Documents/heroes-art-raw/bell-keeper/`.
 
 **Who it is.** The bell of a drowned harbour rang for every ship that did not come home. When the harbour sank, something old moved into it. It still rings, but now it calls the ships down.
 
 Keep its shape, its colours, the eyes and the feelers. Make it bigger and heavier: the bell is as tall as a tower, with barnacles and small houses of old wood on its shoulders to show how huge it is. Behind the crack swings the clapper, a ball of cold blue-green light. That light is its mood: dim when calm, blazing before the big attack, out when it is beaten. One claw is much larger than the other.
+
+**I chose the crab because it looks like a real creature with a history. The two giants next to it (`bell-2.png`, `bell-3.png`) look like typical AI pictures, and I do not want that here.** So:
+- Not a mirror image. The bell hangs a little crooked, the crack is on one side only, the legs stand on uneven ground at different heights, one feeler is bent or broken short.
+- Damage has a reason and a place: rope and an anchor chain worn into the rim, one old chip on the big claw, barnacles thick at the waterline and none higher up. No ornament spread evenly over everything.
+- No smooth, polished skin and no glowing lines all over the body. The shell is dull, wet and scarred. Only the eyes, the clapper and the tips of the feelers give light.
+- Big calm surfaces next to a few places with much detail. Visible brush strokes, like the five bosses in the game.
+- A clear pose with weight in it: you can see which leg carries it.
 
 Make number 1 first, up to three tries, and go on only when the eyes, the crack and the big claw are right. Every other picture is an edit of it or uses it as the reference.
 
