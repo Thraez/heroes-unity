@@ -57,7 +57,7 @@ namespace Heroes.Presentation
         sealed class CellHud
         {
             public RectTransform over;
-            public GameObject spike, shell, eye, lockG;
+            public GameObject spike, shell, eye, lockG, cage; public GameObject[] bars; public Image cageArt; public TextMeshProUGUI cageN;
             public Image spikeBadge; public TextMeshProUGUI spikeN, shellN, iceN;
         }
 
@@ -218,6 +218,7 @@ namespace Heroes.Presentation
                     }
                     break;
                 case "revive": s = FirstOf(e.Int("slot")) + " is back up"; t = 1.1f; break;
+                case "freed": s = FirstOf(e.Int("slot")) + " is free!"; t = 1.6f; break;
                 case "down": s = FirstOf(e.Int("slot")) + (g.lab.wounded ? " is wounded: half strength" : " is down"); t = g.lab.wounded ? 1.5f : 1.1f;
                     if (Director != null && Director.S != null && Director.DownIn > 0.05f) { string say = s; float len = t; var fight = g; s = null; Director.S.After(Director.DownIn, () => { if (ReferenceEquals(g, fight)) { hudSay = say; hudSayT = len; } }, true); }   // with the blow, not before it
                     break;
@@ -233,7 +234,8 @@ namespace Heroes.Presentation
                     {
                         string op = e.Str("op"), k = e.Str("k");
                         string by = e.Str("by");
-                        if (op == "place" && by == "root")
+                        if (k == "cage") { if (op == "dent") { int left = e.Int("left"); s = left == 1 ? "The cage is about to break" : "The cage cracks: " + left + " more"; t = 1.0f; } }
+                        else if (op == "place" && by == "root")
                         {
                             // a slam places a shell or two in one batch: the first one's line stays (a queued line is this batch's)
                             string who = FirstOf(e.Int("j") % N);
@@ -611,8 +613,33 @@ namespace Heroes.Presentation
             HDot(ch.lockG.transform, "Hole", 127, 30, 8, 8, k.lockHole);
             ch.spike.SetActive(false); ch.shell.SetActive(false); ch.eye.SetActive(false); ch.lockG.SetActive(false);
             PieceBuildCell(j, root, ch.over);   // hero-piece medallion and aura (HeroesGame.Pieces.cs)
+            BuildCage(ch, o, w, k);   // over the medallion: the hero looks out between the bars
             // keep the flash on top of the overlays
             v.flash.rectTransform.SetAsLastSibling();
+        }
+
+        // Lab 'friend': an iron frame with one upright bar for each hit it takes. A broken bar leaves its two ends.
+        static readonly int[] BarOrder = { 2, 4, 0, 3, 1 };   // the middle one goes first, so the face comes clear
+        static void BuildCage(CellHud ch, RectTransform o, float w, HeroesGameHudTuning k)
+        {
+            ch.cage = HNode(o, "Cage", 0, 0, w, w).gameObject; var t = ch.cage.transform; ch.bars = new GameObject[0];
+            var art = UiArt.Get("piece-cage");
+            if (art != null)
+            {
+                float s = w * k.cageArt; ch.cageArt = Img(t, "Art", (w - s) / 2, (w - s) / 2, s, s, Color.white, art); float d = k.cageCount.z;
+                HDot(t, "CountRim", k.cageCount.x, k.cageCount.y, d + 6, d + 6, k.cageLight); HDot(t, "Count", k.cageCount.x, k.cageCount.y, d, d, k.cageDark);
+                ch.cageN = MakeText(t, "N", k.cageCount.x - d / 2, k.cageCount.y - d / 2, d, d, k.cageCount.w, TextAlignmentOptions.Center, Color.white); ch.cageN.fontStyle = FontStyles.Bold; ch.cage.SetActive(false); return;
+            }
+            float f = k.cageBars.x, b = k.cageBars.y; ch.bars = new GameObject[Data.CageHits];   // without the painting
+           
+            void Bar(Transform p, float x, float y, float h) { HBox(p, "Dark", x - 2, y, b + 4, h, k.cageDark); HBox(p, "Iron", x, y, b, h, k.cageIron); HBox(p, "Light", x + 2, y, k.cageBars.z, h, k.cageLight); }
+            for (int i = 0; i < ch.bars.Length; i++)
+            {
+                float x = f + (w - 2 * f) * (i + 0.5f) / ch.bars.Length - b / 2, end = w * k.cageBars.w; Bar(t, x, f, end); Bar(t, x, w - f - end, end);
+                var whole = HNode(t, "Bar" + i, 0, 0, w, w); Bar(whole, x, f, w - 2 * f); ch.bars[i] = whole.gameObject;
+            }
+            new HFrame(t, "Edge", -2, -2, w + 4, w + 4, f + 4, k.cageDark); new HFrame(t, "Frame", 0, 0, w, w, f, k.cageIron); new HFrame(t, "Shine", 3, 3, w - 6, w - 6, k.cageBars.z, k.cageLight);
+            ch.cage.SetActive(false);
         }
 
         // ------------------------------------------------------------------ per frame
@@ -863,6 +890,10 @@ namespace Heroes.Presentation
             ch.spike.SetActive(pk == "spike"); ch.shell.SetActive(pk == "shell"); ch.eye.SetActive(pk == "eye"); ch.lockG.SetActive(pk == "lock");
             if (pk == "spike") { ch.spikeN.text = p.N.ToString(); ch.spikeBadge.color = p.N <= 1 ? ht.spikeBadgeUrgent : ht.spikeBadgeColour; }
             else if (pk == "shell") ch.shellN.text = p.N == 1 ? "x1" : "x2";
+            bool caged = pk == "cage"; if (ch.cage.activeSelf != caged) ch.cage.SetActive(caged);
+            if (caged) { var under = v.gem.color; under.a = 0; v.gem.color = under; }   // the gem it stands on is only there for the rules
+            if (caged && ch.cageN != null) { ch.cageN.text = p.N.ToString(); var art = p.N <= 2 ? UiArt.Get("piece-cage-cracked") : null; if (art == null) art = UiArt.Get("piece-cage"); if (ch.cageArt.sprite != art) ch.cageArt.sprite = art; }
+            if (caged) for (int i = 0; i < ch.bars.Length; i++) { bool stands = System.Array.IndexOf(BarOrder, i) >= ch.bars.Length - p.N; if (ch.bars[i].activeSelf != stands) ch.bars[i].SetActive(stands); }
             PieceCell(j, v);   // hero-piece medallion (HeroesGame.Pieces.cs)
         }
 

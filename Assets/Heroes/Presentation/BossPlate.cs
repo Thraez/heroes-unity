@@ -561,7 +561,7 @@ namespace Heroes.Presentation
 
         static string IntentIconKey(string kind)
         {
-            switch (kind) { case "strike": case "sweep": case "frost": case "slash": case "silence": case "drain": case "mega": case "spike": case "shell": case "eye": case "lock": return kind; default: return "strike"; }
+            switch (kind) { case "strike": case "sweep": case "frost": case "slash": case "silence": case "drain": case "mega": case "spike": case "shell": case "eye": case "lock": return kind; case "cage": return "lock"; default: return "strike"; }
         }
 
         /// <summary>The white flash on the fill when the shown health drops, a shake of the bar and numbers on a big drop.</summary>
@@ -606,7 +606,7 @@ namespace Heroes.Presentation
         KeyValuePair<string, string> PlateTrait(BossDef D, out string key)
         {
             var b = g.boss;
-            if (g.lab.pieces && g.piece != null)
+            if ((g.lab.pieces || g.friend >= 0) && g.piece != null)
             {
                 int best = -1;
                 for (int j = 0; j < g.piece.Length; j++)
@@ -615,7 +615,7 @@ namespace Heroes.Presentation
                     if (best < 0) { best = j; continue; }
                     var q = g.piece[best];
                     bool pSpike = p.K == "spike", qSpike = q.K == "spike";
-                    if ((pSpike && !qSpike) || (pSpike && qSpike && p.N < q.N)) best = j;
+                    if (q.K == "cage" || (pSpike && !qSpike) || (pSpike && qSpike && p.N < q.N)) best = j;
                 }
                 if (best >= 0) { key = g.piece[best].K; return PieceTraitOnce(key, D); }
                 if (b.Kind == "piece" && !string.IsNullOrEmpty(b.Pk)) { key = b.Pk; return PieceTraitOnce(key, D); }
@@ -651,6 +651,8 @@ namespace Heroes.Presentation
                     return Pair("Eye", "While it stays, a charging mega counts down twice as fast. Clear it or match beside it");
                 case "lock":
                     return Pair("Lock", "Its gem can't be swapped. Match that gem where it sits to break the lock");
+                case "cage":
+                    return Pair("Cage", "Holds one of your heroes. Match beside it, or blast it, to crack it");
                 default:
                     return Pair(string.IsNullOrEmpty(kind) ? "Piece" : KindName(kind), "A boss piece. Clear it or match beside it");
             }

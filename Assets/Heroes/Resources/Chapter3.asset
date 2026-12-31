@@ -569,32 +569,49 @@ MonoBehaviour:
   easierAfter: 2
   easierHealth: 0.15
   special:
-    id: 
-    name: 
-    news: 
-    teach: 
-    point: 
+    id: friend
+    name: The Missing Friend
+    news: One of your five is locked in a cage on the board. Set them free and they
+      attack at once.
+    teach: Match beside the cage. 5 hits open it.
+    point: cage
     bosses:
-    - boss: 0
-      hp: 3000
-      dmg: 3
+    - boss: 2
+      hp: 12000
+      dmg: 7
       pattern:
       - strike
+      - silence
       - sweep
-      rule: 
-    freeTeam: 0
+      - strike
+      rule: curtain
+    freeTeam: 1
     team: 0000000000000000000000000000000000000000
-    on: []
+    on:
+    - combo
+    - wounded
+    - quickchain
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - elements
+    - break
+    - teamup
+    - pieces
+    - friend
     held: []
     contract: 
     firstSeed: 0
     seedFrom: 1
     seedTo: 999999999
-    starMoves: 20
+    starMoves: 26
     hideTrait: 0
     hard: 0
     joins: []
     sides: []
     wayOrder: 0
     rows: 0
-  specialAfter: 6
+  specialAfter: 5

@@ -36,7 +36,7 @@ namespace Heroes.Presentation
         [Tooltip("The name on the path and over the results. Keep it to about 16 letters.")] public string name;
         [TextArea(1, 2), Tooltip("The one line on the path that says what is new.")] public string news;
         [TextArea(1, 2), Tooltip("The one line shown in the fight when the new thing first appears. Empty: nothing is shown.")] public string teach;
-        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall, weak, daze, iced, bars, bosspiece, hurt, next, silenced, veil. Empty: nothing.")] public string point;
+        [Tooltip("What that line points at, and when it comes: swap, blast, prism, fuse, piece, cast, marks, wall, weak, daze, iced, bars, bosspiece, cage, hurt, next, silenced, veil. Empty: nothing.")] public string point;
         [Tooltip("The bosses, fought in a row. Keep them in the order of the boss list.")] public ChapterBoss[] bosses = { new ChapterBoss() };
         [Tooltip("The player picks the team. Off: the team below is used.")] public bool freeTeam;
         [Tooltip("Hero pick (0 to 3) per colour when the team is fixed.")] public int[] team = { 0, 0, 0, 0, 0 };
@@ -136,7 +136,7 @@ namespace Heroes.Presentation
         {
             title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : number == 1 ? SecondFights() : ThirdFights();
             subtitle = number == 0 ? "Ten fights. Each one shows you something new." : number == 1 ? "Ten harder fights. The bosses have new tricks." : "The path forks. Choose who you face.";
-            special = CodeSpecial(number); specialAfter = 6;
+            special = CodeSpecial(number); specialAfter = number == 2 ? 5 : 6;
         }
 
         /// <summary>
@@ -234,7 +234,8 @@ namespace Heroes.Presentation
                 new ChapterFight { id = id, name = name, rows = rows, starMoves = stars, news = news, teach = "", point = "", bosses = new[] { boss }, freeTeam = true, on = path[5].on, held = path[5].held };
             if (number == 0) return Make(CodeFights(), "narrowpass", "The Narrow Pass", 4, 14, "Only four rows of gems. Every swap counts, so look before you move.", new ChapterBoss { boss = 0, hp = 3400, dmg = 6, pattern = new[] { "strike", "sweep" } });
             if (number == 1) return Make(SecondFights(), "flood", "The Flood", 6, 11, "Six rows of gems and a boss who hits very hard. Win fast with long chains.", new ChapterBoss { boss = 1, hp = 7000, dmg = 14, pattern = new[] { "strike", "sweep", "strike", "sweep" } });
-            return new ChapterFight();
+            var cage = Make(ThirdFights(), "friend", "The Missing Friend", 0, 26, "One of your five is locked in a cage on the board. Set them free and they attack at once.", new ChapterBoss { boss = 2, hp = 12000, dmg = 7, pattern = new[] { "strike", "silence", "sweep", "strike" }, rule = Asks[2].rule });
+            cage.on = cage.on.Append("friend").ToArray(); cage.point = "cage"; cage.teach = "Match beside the cage. " + Data.CageHits + " hits open it."; return cage;
         }
 
         /// <summary>

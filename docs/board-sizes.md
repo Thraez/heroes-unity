@@ -102,7 +102,11 @@ second boss and gives a reward the path does not.
 2. The owner plays both. If six rows feels better than five, that is a much bigger question than a special level: then the
    normal board is on the table, with every boss number.
 3. Build The Narrow Pass and The Flood. They need no new rules. **Done 31 December:** beside fight 6 of chapters 1 and 2 (`docs/journey.md`).
-4. Try The Missing Friend as a Lab switch: a colour that does not fall until its hero is freed.
+4. Try The Missing Friend as a Lab switch: a colour that does not fall until its hero is freed. **Done 31 December:** Lab switch `friend`, and the special
+   level beside fight 5 of chapter 3. How it came out: one hero, picked by the board, starts shut in a cage in the middle of the board
+   and their colour does not fall. A match beside the cage or a blast through it breaks one of five bars, one a chain link. The last
+   one lets the hero out with full health and a full bar, so they attack at once. The bots open it on move 2 to 6 (half of the time by
+   move 4) and win as often as without it, 84 to 87% on both teams (200 fights each).
 5. Then decide about the vault.
 
 ## How to measure again

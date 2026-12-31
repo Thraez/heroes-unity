@@ -212,23 +212,24 @@ namespace Heroes.Presentation
             return s;
         }
 
-        // The special level: off to the free side of the path beside the fight that opens it, with its name and stars under it.
+        // The special level: off to the free side of the path beside the fight that opens it (on the forking path the words stand on the right), with its name and stars under it.
         void MakeSpecial(ChapterFight f, int i, int n)
         {
-            var c = C; var k = K; bool open = P.Open(i), won = P.Of(i).Won; var near = Spot(J.Opener(i) - J.FirstOf(chapter), n); var at = new Vector2(near.x <= 0 ? c.special.x : -c.special.x, near.y + c.special.y); float z = c.specialFace;
+            var c = C; var k = K; bool open = P.Open(i), won = P.Of(i).Won; var near = Spot(J.Opener(i) - J.FirstOf(chapter), n); var at = forks ? new Vector2(-c.specialFork.x, near.y + c.specialFork.y) : new Vector2(near.x <= 0 ? c.special.x : -c.special.x, near.y + c.special.y); float z = c.specialFace;
             var s = new Stop { size = z, rt = UiKit.Rect(path, "Stop" + i) }; Middle(s.rt, new Vector2(0.5f, 1), at, new Vector2(z, z));
             if (open && !won) { s.glow = UiKit.Img(s.rt, "Glow", c.glow); s.glow.sprite = FxTex.Get(FxShape.Glow); s.glow.type = Image.Type.Simple; Middle(s.glow.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (z + 2 * c.glowReach)); }
             s.face = UiParts.Portrait(s.rt, z, () => app.PickChapterFight(i)); s.face.rt.name = "Face" + i; Middle(s.face.rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(z, z));
             s.face.SetBoss(Data.Bosses[f.bosses[0].boss]); s.face.SetGreyed(!open); if (open) s.face.ring.color = k.gold;
             if (i == picked) { float off = c.ring.y; s.ring = UiKit.Img(s.rt, "Picked", k.gold, UiParts.Ring(z * 0.5f + off, c.ring.x)); UiKit.Stretch(s.ring.rectTransform, -off, -off, -off, -off); }
-            for (int d = 1; d <= c.specialDots; d++)   // a short side trail towards the path
+            for (int d = 1; d <= c.specialDots && !forks; d++)   // a short side trail towards the path
             {
                 var im = UiKit.Img(s.rt, "Dot", open ? c.dotDone : c.dotAhead, UiKit.Rounded(c.dot.x * 0.5f)); Middle(im.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((at.x > 0 ? -1 : 1) * (z * 0.5f + 4 + d * c.dot.y), 0), new Vector2(c.dot.x, c.dot.x));
             }
-            var w = UiKit.VBox(s.rt, "Words", 2, 0, TextAnchor.UpperCenter); w.anchorMin = w.anchorMax = new Vector2(0.5f, 0); w.pivot = new Vector2(0.5f, 1); w.sizeDelta = new Vector2(c.words.x * 0.8f, z); w.anchoredPosition = new Vector2(0, -8);
+            var w = UiKit.VBox(s.rt, "Words", 2, 0, forks ? TextAnchor.MiddleLeft : TextAnchor.UpperCenter); w.anchorMin = w.anchorMax = new Vector2(0.5f, 0); w.pivot = new Vector2(0.5f, 1); w.sizeDelta = new Vector2(c.words.x * 0.8f, z); w.anchoredPosition = new Vector2(0, -8);
+            if (forks) { w.anchorMin = w.anchorMax = new Vector2(1, 0.5f); w.pivot = new Vector2(0, 0.5f); w.anchoredPosition = new Vector2(22, 0); }
             var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
-            UiKit.Le(UiParts.Text(w, f.name, k.bodyFont, open && !won ? k.gold : open ? k.white : k.ink2, true, TextAlignmentOptions.Center, true).gameObject, flexW: 1);
-            if (open) UiParts.Stars(UiParts.RowBox(w, "Row", 12, TextAnchor.MiddleCenter), P.Of(i).Stars, c.star * 0.8f);
+            UiKit.Le(UiParts.Text(w, f.name, k.bodyFont, open && !won ? k.gold : open ? k.white : k.ink2, true, forks ? TextAlignmentOptions.Left : TextAlignmentOptions.Center, true).gameObject, flexW: 1);
+            if (open) UiParts.Stars(UiParts.RowBox(w, "Row", 12, forks ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter), P.Of(i).Stars, c.star * 0.8f);
             stops.Add(s);
         }
 

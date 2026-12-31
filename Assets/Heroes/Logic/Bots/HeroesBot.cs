@@ -57,10 +57,11 @@ namespace Heroes.Logic.Bots
             if (!g.lab.wants) return 1;
             return Rules.HeroesOf(g, x.K).Any(h => h.Hp > 0 && ((h.Want == "big" && x.Cells.Count >= 4) || (h.Want == "column" && x.Cells.Any(j => j % Gemc == h.Slot)))) ? 1.25 : 1;
         }
+        const double CageVal = 30;   // Lab 'friend': a match beside the cage
         static readonly double[] SpikeVal = { 0, 60, 35, 18 };
         static double PieceBonus(Game g, List<Group> groups)
         {
-            if (!g.lab.pieces) return 0;
+            if (!g.lab.pieces && g.friend < 0) return 0;
             double bonus = 0; var seen = new HashSet<int>(); int C = Gemc;
             foreach (var x in groups) foreach (int j in x.Cells)
                 {
@@ -69,7 +70,7 @@ namespace Heroes.Logic.Bots
                     foreach (int i in around)
                     {
                         var p = g.piece[i]; if (p == null || seen.Contains(i)) continue; seen.Add(i); bool near = i != j;
-                        bonus += p.K == "spike" || p.K == "ember" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
+                        bonus += p.K == "spike" || p.K == "ember" ? SpikeVal[Math.Min(3, p.N)] : p.K == "eye" ? (g.boss.Kind == "mega" || g.boss.Timer <= 3 ? 24 : 14) : p.K == "cage" ? CageVal : p.K == "shell" ? (near ? 9 : 0) : (near ? 0 : 6);
                     }
                 }
             return bonus;

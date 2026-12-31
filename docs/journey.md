@@ -188,15 +188,16 @@ What the bots measured with Wounded heroes on and the harder hits, 30 December, 
 
 ## Special levels, added 31 December
 
-One fight beside the path of chapter 1 and one of chapter 2, with a board of another height (`docs/board-sizes.md`). It opens with fight 6 of its
-chapter, the way on never needs it, and its three stars count towards the heroes that stars open (the star steps stay). Data:
+One fight beside the path of each chapter, with a twist of its own (`docs/board-sizes.md`). It opens with fight 6 of chapters 1 and 2 and fight 5 of
+chapter 3, the way on never needs it, and its three stars count towards the heroes that stars open (the star steps stay). Data:
 `ChapterData.special`, `specialAfter`; its place in the journey is `JourneyData.SpecialFrom` plus the chapter. It never shows as a first win of its
-boss in Free play. Numbers again: `dotnet _run/jb/jb.dll 200 s1,s2 commons,best,any`.
+boss in Free play. Numbers again: `dotnet _run/jb/jb.dll 200 s1,s2,s3 commons,best,any`.
 
 | Level | Rows | Boss | The question |
 |---|---|---|---|
 | The Narrow Pass | 4 | Colossus | Few choices: which swap is worth it? |
 | The Flood | 6 | Warden, hits very hard | How fast can you end it? |
+| The Missing Friend | 5 | Tyrant, with his curtains | One hero is caged and their colour does not fall. Free them first, or hit the boss? |
 
 ## Out of scope
 

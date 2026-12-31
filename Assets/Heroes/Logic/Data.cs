@@ -390,6 +390,7 @@ namespace Heroes.Logic
             new SwitchDef("curtain", "Dark curtains", "Dark curtains: while the Veil Tyrant charges Void Verdict, he hides and two dark curtains fall over two columns with two or three hero pieces behind them. Swap a hero's gem sideways out of the curtain, with or without a match, and that hero is out and gets 25% of a full bar. Matching a hero behind a curtain does not free it: it falls back in from the top. With every hero out the curtains tear and the boss is dazed. Each hero still behind them when Void Verdict lands loses 70% of full health and is silenced. Damage no longer stops Void Verdict, a full Daze meter only holds it back, and the Tyrant places no pieces. Takes the place of Boss counter on this boss. Needs Hero pieces"),
             new SwitchDef("names", "The Last Folio", "The Last Folio: a fifth boss in Free play, a huge bird of torn paper. While it charges Final Page, three torn pages lie on the board, each in the colour of one of your heroes. Swap a gem of that colour onto its page, with or without a match, and the page folds up. With every page gone the attack is stopped and the bird dazed. Each hero whose page is still open is hit hard and silenced."),
             new SwitchDef("sixrows", "Six rows", "Six rows: the board is six gems high, so there is more to choose from and chains run longer. The gems are a little smaller"),
+            new SwitchDef("friend", "The Missing Friend", "The Missing Friend: one hero starts shut in a cage on the board, and no gem of their colour falls. Every match beside the cage or blast through it cracks it, once a link. The fifth crack sets the hero free with a full bar"),
             new SwitchDef("fourrows", "Four rows", "Four rows: the board is four gems high. Fewer choices and shorter chains, so every swap counts more. Six rows wins if both are on"),
             new SwitchDef("rallyless", "Moss: smaller Rally", "Smaller Rally: Moss's Rally fills 20% of every other hero's bar, not 30%"),
             new SwitchDef("twocolour", "Pell: two colours", "Two colours: the gem on the right of Pell's gem counts as Tide and as its own colour, so it can finish a match of each at once. A ring of water marks it and its own gem stays clear. Needs Hero pieces"),
@@ -483,7 +484,7 @@ namespace Heroes.Logic
         public static int ChainTaperFrom = 3;
         public static double ChainTaperStep = 0.7, ChainTaperFloor = 0.25;
         public const double TickS = 1.6;
-        public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2;
+        public const int PieceMax = 3, PieceFuse = 3, ShellHits = 2, EmberFuse = 2, CageHits = 5;
         public static double ShellCharge = 1;
 
         // Heroes whose painted set (figure and poses) is not whole yet. Their rules, words and effects are in, and a test or the Lab can put them in a fight,

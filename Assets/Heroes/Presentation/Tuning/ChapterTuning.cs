@@ -23,6 +23,7 @@ namespace Heroes.Presentation
         [Tooltip("The special level: how far from the middle of the page, and how far under the fight that opens it; the size of its picture; the dots of its side trail.")] public Vector2 special = new Vector2(330, -20);
         public float specialFace = 112;
         public int specialDots = 3;
+        [Tooltip("The same on the forking path: at the edge, level with its fight, with its words between the two.")] public Vector2 specialFork = new Vector2(446, 0);
         [Tooltip("The dots between two fights: their size and the space from one to the next.")] public Vector2 dot = new Vector2(12, 30);
         [Tooltip("Dots of the way already walked, and of the way ahead.")] public Color dotDone = H(0xe9c877);
         public Color dotAhead = H(0x8a7444, 0.55f);

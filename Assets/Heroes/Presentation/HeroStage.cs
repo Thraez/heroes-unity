@@ -842,7 +842,7 @@ namespace Heroes.Presentation
                 v.tap.t.color = k.bubbleReadyText;
             }
             float by = k.headLine - body.y + k.bubbleLift;
-            by = BubbleAt(v.down, down && !(stays && v.hitAge < 1.2f), stays ? "Wounded" : "Down", by, k, v.front.anchoredPosition.x);
+            by = BubbleAt(v.down, down && !(stays && v.hitAge < 1.2f), stays ? "Wounded" : g.friend == i ? "In the cage" : "Down", by, k, v.front.anchoredPosition.x);
             by = BubbleAt(v.bench, h.Bench && !down, "Benched", by, k, v.front.anchoredPosition.x);
             // no "Silenced" bubble while an attack is in flight or a hit shows: the SILENCED tag on the strip says it, and the
             // bubbles stacked over the heads during Void Verdict
@@ -1028,7 +1028,8 @@ namespace Heroes.Presentation
             bool held = g.lab.tapfire && !down && !hush && h.Charge >= h.Need;
             bool ready = !down && !hush && (h.Queued || h.Charge >= h.Need);
             string first = First(h.Name), who;
-            if (down) who = first + (g.lab.wounded ? " is wounded" : " is down");
+            if (g.friend == s) who = first + " is in the cage";
+            else if (down) who = first + (g.lab.wounded ? " is wounded" : " is down");
             else if (h.Bench) who = first + ", benched";
             else if (hush) who = first + ", silenced " + h.Hush + (h.Hush > 1 ? " moves" : " move");
             else if (held) who = first + ", ready";

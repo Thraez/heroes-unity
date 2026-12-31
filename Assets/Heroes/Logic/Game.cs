@@ -59,6 +59,8 @@ namespace Heroes.Logic
         public bool names;
         // sixrows, fourrows (31 Dec): the height of the board (docs/board-sizes.md), to try in Free play. A level says it itself, with GameOptions.Rows.
         public bool sixrows, fourrows;
+        // friend (31 Dec, The Missing Friend): one hero starts shut in a cage on the board. No gem of its colour falls until the cage is broken. See Rules.CageHero.
+        public bool friend;
         // quickchain (22 Dec, round 1 bet 4): from the fourth link the steps of a chain get shorter. Only the pace; every result is the same.
         public bool quickchain;
         // fuselink (round 1 bets 1 and 2): touching specials reach for each other and a fusion is an event. The rules only give the fusion's own link time to play.
@@ -233,6 +235,7 @@ namespace Heroes.Logic
         public int cineN;
         public List<int> queue = new List<int>();
         public int GR = 5;
+        public int friend = -1, freed = -1;   // Lab 'friend': the slot still in the cage, and the move that let it out (-1: none)
         public int[] gems, sg, ice;
         public bool[] prime;    // specials set off but waiting their turn: one fires per resolve step
         public Piece[] piece;

@@ -127,6 +127,8 @@ namespace Heroes.Logic.Bots
             return x * h.Atk * g.atkMul * (g.lab.elements ? ElMul(h.C, g.boss.D.El) : 1);
         }
 
+        const double CageCare = 150;   // Lab 'friend': what one crack of the cage is worth
+
         double Value(Game g)
         {
             if (g.over) return g.won ? 1e6 - 100 * g.made : -1e6 + g.dealt;
@@ -192,7 +194,7 @@ namespace Heroes.Logic.Bots
             // of it), and a spark half of one more. MegaCare 0 prices them at nothing, for the all-out against ignoring test.
             bool spread = Rules.SpreadOn(g.lab, bs.D);
             if (spread) v -= MegaCare * CounterStop * SpreadHit * (Rules.EmberCount(g) + 0.5 * Rules.Sparks(g).Count);
-            if (g.piece != null) foreach (var p in g.piece) if (p != null && !(spread && p.K == "ember")) v -= p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
+            if (g.piece != null) foreach (var p in g.piece) if (p != null && !(spread && p.K == "ember")) v -= p.K == "cage" ? CageCare * p.N : p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);
             return v + Ahead * Offers(g);
         }

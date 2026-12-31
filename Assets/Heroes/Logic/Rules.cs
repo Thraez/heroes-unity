@@ -17,7 +17,7 @@ namespace Heroes.Logic
 
         public static Piece PieceAt(Game g, int j) => g.piece != null ? g.piece[j] : null;
         public static bool HasPiece(Game g, string k) { if (g.piece == null) return false; foreach (var p in g.piece) if (p != null && p.K == k) return true; return false; }
-        public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock"));
+        public static bool FixedCell(Game g, int j) => g.ice[j] != 0 || (g.piece != null && g.piece[j] != null && (g.piece[j].K == "shell" || g.piece[j].K == "lock" || g.piece[j].K == "cage"));
         /// <summary>What the size of a match multiplies its damage and charge by: one more for each gem past three, up to 5 for
         /// seven. On average a chain of three still pays more than any single match (the owner, 17 Dec: chains stay on top).</summary>
         public static int SizeMul(int n) => Math.Max(1, Math.Min(5, n - 2));
@@ -65,9 +65,33 @@ namespace Heroes.Logic
             if (o.Contracts != null) foreach (var k in o.Contracts.Take(ConMax)) if (Contracts.Any(c => c.Key == k)) g.con.Add(k);
             g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
             if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
+            if (lab.friend) CageHero(g);
             g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0);
             g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
             return g;
+        }
+
+        // Lab 'friend' (The Missing Friend): one hero sits the start out in a cage on the board, the way a benched hero does. The
+        // seed says who, never the hero a contract benched, and the draw takes nothing from the fight's own generator. The cage
+        // stands in the middle of the board, holds its square like a shell and falls with its column.
+        static void CageHero(Game g)
+        {
+            var l = g.team.Where(h => !h.Bench).ToList(); if (l.Count < 2) return;
+            var x = l[(int)(new Rng(g.seed * 31 + 7).Next() * l.Count)]; g.friend = x.Slot; x.Hp = 0; x.Bench = true;
+        }
+        /// <summary>The square the cage stands on, or -1.</summary>
+        public static int CageCell(Game g) { if (g.friend >= 0 && g.piece != null) for (int j = 0; j < g.piece.Length; j++) if (g.piece[j] != null && g.piece[j].K == "cage") return j; return -1; }
+        /// <summary>No gem of this colour falls: its hero is still in the cage and nobody else of the team has that colour.</summary>
+        public static bool CagedColour(Game g, int c) => g.friend >= 0 && g.team[g.friend].C == c && !g.team.Any(h => h.C == c && !h.Bench);
+        // One crack a chain link, however many matches and blasts reached it. The last one lets the hero out: full health, its
+        // own colour on that square (its piece, when pieces start on the board) and a full bar, so it attacks as soon as the board rests.
+        static void CageHit(Game g, int j)
+        {
+            var p = g.piece[j]; if (--p.N > 0) { Ev(g, E("piece").Add("op", "dent").Add("k", "cage").Add("j", j).Add("left", p.N).Add("slot", g.friend)); return; }
+            var h = g.team[g.friend]; g.piece[j] = null; g.friend = -1; g.freed = g.made; h.Bench = false; h.Hp = h.Max; h.Rev = 0; h.Charge = 0; g.gems[j] = h.C; g.sg[j] = 0; g.ice[j] = 0;
+            Ev(g, E("piece").Add("op", "crack").Add("k", "cage").Add("j", j).Add("slot", h.Slot)); Ev(g, E("freed").Add("j", j).Add("slot", h.Slot).Add("c", h.C));
+            if (g.hpc != null) { if (g.lab.hpstart) { g.hpc[j] = h.Slot; g.hpLow[h.Slot] = j / Gemc == g.GR - 1; } else g.hpq.Add(h.Slot); }
+            AddCharge(g, h, h.Need);
         }
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
@@ -104,7 +128,7 @@ namespace Heroes.Logic
         {
             foreach (var x in g.team) { if (x.Bench) continue; x.Hp = x.Hp <= 0 ? x.Max * 0.3 : Math.Min(x.Max, x.Hp + x.Max * 0.2); x.Hush = 0; x.Rev = 0; AddCharge(g, x, 0); }
             var kilns = g.ramps.Where(Holds).Select(x => x.H).ToList();
-            g.burns = new List<Burn>(); g.ramps.Clear(); g.pair = false; foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); Array.Clear(g.piece, 0, g.piece.Length);
+            g.burns = new List<Burn>(); g.ramps.Clear(); g.pair = false; foreach (var x in kilns) AddCharge(g, x, 0); g.hex = 0; Array.Clear(g.ice, 0, g.ice.Length); for (int j = 0; j < g.piece.Length; j++) if (g.piece[j] != null && g.piece[j].K != "cage") g.piece[j] = null;
             g.rush = 0; g.rushWait = 0; g.rushGrace = 0; g.frozen = false; g.forge = false;   // a rush does not carry into the next boss
             SunOut(g);   // nor does a Sunspot
             PotOut(g); if (g.res != null) g.res.Raw = 0;
@@ -407,7 +431,7 @@ namespace Heroes.Logic
             return e.Add("chain", g.res.Chain).Add("cast", cast);
         }
         // Boss pieces on the board, for the PieceMax cap. Embers under 'spread' have their own cap.
-        static int BossPieces(Game g) { bool s = SpreadOn(g.lab, g.boss.D); int n = 0; foreach (var p in g.piece) if (p != null && !(s && p.K == "ember")) n++; return n; }
+        static int BossPieces(Game g) { bool s = SpreadOn(g.lab, g.boss.D); int n = 0; foreach (var p in g.piece) if (p != null && p.K != "cage" && !(s && p.K == "ember")) n++; return n; }
         /// <summary>Lab 'counter': the mega being planned marks its patch, lying or standing, away from shells when it can (a
         /// shelled gem needs two matches next to it first). Does nothing with the switch off.</summary>
         public static void MarkCounter(Game g)
@@ -474,7 +498,7 @@ namespace Heroes.Logic
         public static int BossTarget(Game g, bool atHit = false) { var b = g.boss; if (b.Kind == "veil") return FullestBar(g); if (b.D.Rule == "topdmg" && Aimed(b) && b.Kind != "silence" && b.Kind != "slash") { int t = TopDealer(g, atHit); if (t >= 0) return t; } return b.Target; }
         static List<int> IceCells(Game g, List<int> cells, int thaw)
         {
-            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0 && !Warm(g, j)) { g.ice[j] = thaw; set.Add(j); }
+            var set = new List<int>(); foreach (var j in cells) if (g.ice[j] == 0 && !Warm(g, j) && !Caged(g, j)) { g.ice[j] = thaw; set.Add(j); }
             while (set.Count > 0 && CountPlays(g) < MinPlays) { g.ice[set[set.Count - 1]] = 0; set.RemoveAt(set.Count - 1); }
             return cells.Where(j => g.ice[j] != 0).ToList();
         }
@@ -482,7 +506,7 @@ namespace Heroes.Logic
         // n distinct random cells that are not iced now (fewer when the board has fewer).
         static List<int> PickFree(Game g, int n)
         {
-            var free = new List<int>(); for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] == 0) free.Add(j);
+            var free = new List<int>(); for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] == 0 && !Caged(g, j)) free.Add(j);
             var cells = new List<int>(); for (int i = 0; i < n && free.Count > 0; i++) { int at = Pick(g, free.Count); cells.Add(free[at]); free.RemoveAt(at); }
             return cells;
         }
@@ -1230,7 +1254,7 @@ namespace Heroes.Logic
             else if (s.Kind == "convert")
             {
                 int best = -1, n = 0; for (int c = 0; c < 5; c++) { if (c == h.C) continue; int k = CountGems(g, c) - HeroCellsOf(g, c); if (k > n) { n = k; best = c; } }
-                if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = h.C; cells.Add(j); } }
+                if (best >= 0) { info.Add("from", best); var cells = new List<int>(); info.Add("cells", cells); for (int j = 0; j < g.gems.Length; j++) if (g.gems[j] == best && HeroAt(g, j) < 0 && !Caged(g, j)) { g.gems[j] = h.C; cells.Add(j); } }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
             else if (s.Kind == "feed")
@@ -1244,7 +1268,7 @@ namespace Heroes.Logic
                 if (best >= 0)
                 {
                     info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
-                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0 && !Caged(g, j)) { g.gems[j] = to; cells.Add(j); }
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
@@ -1264,7 +1288,7 @@ namespace Heroes.Logic
                 {
                     Hero ally = null; foreach (var x in g.team) if (x != h && x.Hp > 0 && x.C == to) { ally = x; break; }
                     info.Add("from", best).Add("to", to).Add("ally", ally != null ? ally.Slot : -1); var cells = new List<int>(); info.Add("cells", cells);
-                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0) { g.gems[j] = to; cells.Add(j); }
+                    for (int j = 0; j < g.gems.Length && cells.Count < cap; j++) if (g.gems[j] == best && HeroAt(g, j) < 0 && !Caged(g, j)) { g.gems[j] = to; cells.Add(j); }
                 }
                 if (g.res == null) g.res = new Res { T = 0.15, Chain = 0, Swap = false };
             }
@@ -1444,10 +1468,11 @@ namespace Heroes.Logic
         }
 
         // Gem board: kinds 0..4 are the five colours. A banned colour does not fall in.
-        public static int GemKind(Game g) { int k; do k = Pick(g, 5); while (g.ban != null && k == g.ban.C); return k; }
+        public static int GemKind(Game g) { int k; do k = Pick(g, 5); while ((g.ban != null && k == g.ban.C) || CagedColour(g, k)); return k; }
         static void InitGems(Game g)
         {
             int n = Gemc * g.GR; g.gems = new int[n]; g.sg = new int[n]; g.ice = new int[n]; g.piece = new Piece[n]; g.prime = new bool[n];
+            if (g.friend >= 0) g.piece[g.GR / 2 * Gemc + Gemc / 2] = new Piece { K = "cage", N = CageHits };
             if (g.lab.heropieces) StartHeroPieces(g);
             do { for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); } while (FindGroups(g).Count > 0 || !HasMove(g));
             if (g.hpc != null && g.lab.hpstart) { PutHeroPieces(g); for (int tries = 0; tries < 1000 && (FindGroups(g).Count > 0 || !HasMove(g)); tries++) for (int j = 0; j < n; j++) if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); }
@@ -1458,8 +1483,8 @@ namespace Heroes.Logic
         public static List<Group> FindGroups(Game g, int[] gems, Piece[] piece, int[] hpc = null)
         {
             int[] G = gems;
-            bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && p.K == "shell") { anyShell = true; break; }
-            if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && piece[j].K == "shell" ? -10 - j : gems[j]; }
+            bool anyShell = false; if (piece != null) foreach (var p in piece) if (p != null && (p.K == "shell" || p.K == "cage")) { anyShell = true; break; }
+            if (anyShell) { G = new int[gems.Length]; for (int j = 0; j < G.Length; j++) G[j] = piece[j] != null && (piece[j].K == "shell" || piece[j].K == "cage") ? -10 - j : gems[j]; }
             if (g.hpc != null)
             {
                 var own = G; G = TideGlow(g, G, gems, piece, hpc ?? g.hpc);   // Pell's Tide Pool: the cell on her right counts as Tide
@@ -1601,7 +1626,7 @@ namespace Heroes.Logic
         public static bool SwapPlaces(Game g, int a, int b)
         {
             if (!CanSwapPlaces(g, a, b)) return false;
-            var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b;
+            var T = g.team; var h = T[a]; T[a] = T[b]; T[b] = h; T[a].Slot = a; T[b].Slot = b; if (g.friend == a) g.friend = b; else if (g.friend == b) g.friend = a;
             foreach (var m in g.hist.Concat(new[] { g.mv })) { double v = m[a]; m[a] = m[b]; m[b] = v; }
             foreach (var u in g.burns) if (u.Slot == a) u.Slot = b; else if (u.Slot == b) u.Slot = a;
             if (g.sun != null) { if (g.sun.Slot == a) g.sun.Slot = b; else if (g.sun.Slot == b) g.sun.Slot = a; }
@@ -1687,7 +1712,8 @@ namespace Heroes.Logic
             int tries = 0; do { for (int j = 0; j < g.gems.Length; j++) { if (HeroAt(g, j) < 0) g.gems[j] = GemKind(g); else g.sg[j] = 0; } } while (FindGroups(g).Count > 0 && ++tries < 1000);
             Ev(g, E("shuffle"));
         }
-        static bool Shelled(Game g, int i) => g.piece[i] != null && g.piece[i].K == "shell";
+        static bool Shelled(Game g, int i) => g.piece[i] != null && (g.piece[i].K == "shell" || g.piece[i].K == "cage");   // a match cannot use its gem and a blast leaves it
+        static bool Caged(Game g, int i) => g.piece[i] != null && g.piece[i].K == "cage";
 
         // One resolve step. Specials fire one at a time (15 Dec, proposal section 3 option C): of the specials set off this
         // step (matched, caught in the blast, or primed on an earlier step) only the first fires; the rest stay on the board,
@@ -1740,7 +1766,7 @@ namespace Heroes.Logic
             }
             // Clears asked for by abilities (shatter, wash): paid like blast gems (extra). Shells and specials primed on an
             // earlier step stay; a special caught joins the queue like one a blast catches.
-            List<(Pop p, List<int> cells)> popped = null;
+            List<(Pop p, List<int> cells)> popped = null; int cage = CageCell(g); bool knock = false;   // knock: something reached the cage this link
             if (pops)
             {
                 popped = new List<(Pop, List<int>)>();
@@ -1752,6 +1778,7 @@ namespace Heroes.Logic
                     else if (pop.Kind == 1) { for (int i = 0; i < G.Length; i++) if (i / Gemc == pop.At / Gemc || i % Gemc == pop.At % Gemc) cells.Add(i); KilnBlast(g); }
                     else if (pop.Kind == 7) cells.AddRange(pop.Plain ? pop.Cells.Where(i => Breakable(g, i)) : pop.Cells);
                     else { for (int i = 0; i < G.Length; i++) if (G[i] == pop.K) cells.Add(i); }
+                    if (cage >= 0 && (pop.Kind == 6 || pop.Kind == 8 || pop.Kind == 1 || pop.Kind == 7) && cells.Contains(cage)) knock = true;   // a clear by colour finds no gem there
                     var took = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
                     foreach (int i in took) { gone[i] = true; extra.Add(i); if (S[i] != 0 && !queue.Contains(i)) queue.Add(i); }
                     popped.Add((pop, took));
@@ -1771,6 +1798,7 @@ namespace Heroes.Logic
                 else if (kind == 3) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < G.Length; i++) { int ri = i / Gemc, ci = i % Gemc; if (Math.Abs(ri - r) <= 1 || Math.Abs(ci - c) <= 1) cells.Add(i); } }
                 else if (kind == 1) { int r = j / Gemc, c = j % Gemc; for (int i = 0; i < Gemc; i++) cells.Add(r * Gemc + i); for (int i = 0; i < g.GR; i++) cells.Add(i * Gemc + c); }
                 else { for (int i = 0; i < G.Length; i++) if (G[i] == k) cells.Add(i); }
+                if (cage >= 0 && (kind == 1 || kind == 3 || kind == 4) && cells.Contains(cage)) knock = true;
                 // A special primed on an earlier step stays primed when a blast crosses it: it was paid when it was set off.
                 hit = cells.Where(i => !gone[i] && !Shelled(g, i) && !P[i]).ToList();
                 // A prism whose own colour is already gone (Wren's Eclipse just broke all of it) would go off and hit nothing.
@@ -1894,8 +1922,9 @@ namespace Heroes.Logic
                 {
                     var nb = new InsertionSet();
                     foreach (int j in gr.Cells) { int r = j / Gemc, c = j % Gemc; if (r > 0) nb.Add(j - Gemc); if (r < g.GR - 1) nb.Add(j + Gemc); if (c > 0) nb.Add(j - 1); if (c < Gemc - 1) nb.Add(j + 1); }
-                    foreach (int j in nb) if (!gone[j]) PieceHit(g, j, cast);
+                    foreach (int j in nb) if (j == cage) knock = true; else if (!gone[j]) PieceHit(g, j, cast);
                 }
+                if (cage >= 0) { gone[cage] = false; if (knock) CageHit(g, cage); }
                 for (int j = 0; j < G.Length; j++) if (gone[j] && g.piece[j] != null)
                     {
                         var p = g.piece[j]; g.piece[j] = null; if (p.K == "spike") g.Pst("defused"); else if (p.K == "ember") g.Pst("doused"); else if (p.K == "eye") g.Pst("eyes"); else if (p.K == "lock") g.Pst("locks");

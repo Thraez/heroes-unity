@@ -167,7 +167,7 @@ namespace Heroes.Presentation
         void PieceCell(int j, CellView v)
         {
             var pv = pieceViews[j]; if (pv == null) return;
-            int s = g.hpc != null ? g.hpc[j] : -1;
+            int s = g.hpc != null ? g.hpc[j] : -1; bool caged = g.friend >= 0 && g.piece != null && g.piece[j] != null && g.piece[j].K == "cage"; if (caged) s = g.friend;   // Lab 'friend': the hero behind the bars
             bool on = s >= 0 && s < g.team.Length && v.gem.gameObject.activeSelf;
             if (pv.root.gameObject.activeSelf != on) pv.root.gameObject.SetActive(on);
             if (!on) return;
@@ -175,15 +175,16 @@ namespace Heroes.Presentation
             var pp = Rules.PowerOf(h);
             bool off = h.Hp <= 0 || (pp != null && !Rules.HeroPieceOn(g, s));
             float pq = piecePulse[s] / Mathf.Max(0.01f, k.pulseTime), pulse = pq < 1 ? Mathf.Sin(Mathf.PI * pq) : 0;
-            PaintMedallion(pv, h, k.face, off, v.gem.color.a, pulse); float shut = Director != null ? Director.Curtain.Dark(s) : 0; if (shut > 0) { var dc = Color.Lerp(pv.bust.color, Tuning<DarkCurtainTuning>.I.silhouette, shut); dc.a = pv.bust.color.a; pv.bust.color = dc; }   // Lab 'curtain': a shape in the dark, on the gem's own colour
+            if (caged) off = false; PaintMedallion(pv, h, k.face, off, caged ? 1 : v.gem.color.a, pulse); float shut = Director != null ? Director.Curtain.Dark(s) : 0; if (shut > 0) { var dc = Color.Lerp(pv.bust.color, Tuning<DarkCurtainTuning>.I.silhouette, shut); dc.a = pv.bust.color.a; pv.bust.color = dc; }   // Lab 'curtain': a shape in the dark, on the gem's own colour
             // Reduced motion: the pulse only flashes the rim, and a piece that comes back appears in its cell
             float sc = ReducedMotion ? 1f : 1f + pulse * (pieceStrong[s] ? k.pulseScale.y : k.pulseScale.x);
             Vector2 pos = Vector2.zero;
             float dq = pieceDrop[j] / Mathf.Max(0.01f, k.dropTime);
             if (dq < 1 && !ReducedMotion) { pos.y = k.dropHeight * (1 - Ease.OutCubic(dq)); sc *= Mathf.LerpUnclamped(0.6f, 1f, Ease.OutBack(dq)); }
+            if (caged) pos.y += Tuning<HeroesGameHudTuning>.I.cageFace;
             pv.root.anchoredPosition = pos; pv.root.localScale = new Vector3(sc, sc, 1);
             // Light Feet: a ring while Sola's free step is ready. Cover: while Orrin will still take an attack
-            bool ready = pp != null && !off && (pp.Key == "lightfeet" ? Rules.FreeStepReady(g) : pp.Key == "cover" && !h.CoverUsed);
+            bool ready = pp != null && !off && !caged && (pp.Key == "lightfeet" ? Rules.FreeStepReady(g) : pp.Key == "cover" && !h.CoverUsed);
             if (pv.ready.gameObject.activeSelf != ready) pv.ready.gameObject.SetActive(ready);
             if (ready) { var rc = Color.Lerp(cols[Mathf.Clamp(h.C, 0, 4)], Color.white, 0.4f); rc.a = Mathf.Lerp(0.45f, 1f, PieceBreath(4f)); pv.ready.color = rc; }
         }

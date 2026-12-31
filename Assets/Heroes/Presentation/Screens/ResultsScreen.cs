@@ -322,7 +322,7 @@ namespace Heroes.Presentation
                 Cell(UiParts.Fitted(row, FightText.FirstName(h.Name), k.dmgNameFont, k.white, true, TextAlignmentOptions.Left), k.dmgNameWidth);
                 UiParts.Bar(row, UiParts.Element(h.C), d.Top > 0 ? d.Of(h) / d.Top : 0);
                 Cell(UiParts.Fitted(row, MenuText.Count(d.Of(h)), k.dmgValueFont, k.white, true, TextAlignmentOptions.Right), k.dmgValueWidth);
-                Cell(UiParts.Text(row, led ? "Top hitter" : h.Bench ? "Benched" : down ? Rules.IsWounded(g, h) ? "Wounded" : "Fell" : "", k.smallFont, led ? k.gold : k.ink3, align: TextAlignmentOptions.Left, oneLine: true), k.dmgTagWidth);
+                Cell(UiParts.Text(row, led ? "Top hitter" : g.friend == h.Slot ? "In the cage" : h.Bench ? "Benched" : down ? Rules.IsWounded(g, h) ? "Wounded" : "Fell" : "", k.smallFont, led ? k.gold : k.ink3, align: TextAlignmentOptions.Left, oneLine: true), k.dmgTagWidth);
             }
         }
 

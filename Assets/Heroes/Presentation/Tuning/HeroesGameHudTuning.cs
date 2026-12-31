@@ -161,6 +161,14 @@ namespace Heroes.Presentation
         public Color shellFrame = H(0x8a6238);
         public float shellInnerThick = 4;
         public Color shellInner = H(0x2e2016);
+        [Header("The cage of The Missing Friend: one bar for each hit it still takes")]
+        public Color cageIron = H(0x4a3a66);
+        public Color cageLight = H(0x9a86c4);
+        public Color cageDark = H(0x1c1430);
+        [Tooltip("Size of the painted cage against its square, and the number on its lock: centre x and y, size and font.")] public float cageArt = 1.1f;
+        [Tooltip("How far up the face stands, to look out over the lock.")] public float cageFace = 12;
+        public Vector4 cageCount = new Vector4(88, 14, 38, 28);
+        [Tooltip("Thickness of the frame, width of a bar, width of the light on it, and what is left of a broken bar at each end (a share). Only without the painted cage.")] public Vector4 cageBars = new Vector4(15, 11, 3, 0.13f);
         public float rivetSize = 12;
         public Color rivetColour = H(0x5a4a28);
         public float shellFont = 46;

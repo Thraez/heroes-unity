@@ -570,6 +570,7 @@ namespace Heroes.Presentation
                 case "iced":
                     for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0) return Part(FightPart.Cell, j);
                     return null;
+                case "cage": { int j = Rules.CageCell(g); return j >= 0 ? Part(FightPart.Cell, j) : null; }
                 case "bosspiece":   // the line says "match beside it": true for these three, and one match is enough for the first two
                     foreach (var kind in new[] { "ember", "spike", "shell" }) for (int j = 0; j < g.piece.Length; j++) if (g.piece[j] != null && g.piece[j].K == kind) return Part(FightPart.Cell, j);
                     return null;

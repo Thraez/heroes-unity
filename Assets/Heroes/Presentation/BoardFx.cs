@@ -782,6 +782,7 @@ namespace Heroes.Presentation
                 case "spike": return tk.spikeColour;
                 case "ember": return tk.emberColour;
                 case "shell": return tk.shellColour;
+                case "cage": return Tuning<HeroesGameHudTuning>.I.cageLight;
                 case "lock": return tk.lockColour;
                 case "eye": return tk.eyeColour;
                 default: return Color.white;
@@ -844,6 +845,7 @@ namespace Heroes.Presentation
             var at = HeroesFx.Cell(j);
             var accent = fx.Boss.View != null ? fx.Boss.View.pal.accent : Color.white;
             var col = k == "" ? accent : PieceColour(k);
+            if (k == "cage") { Cage(at, op == "crack", e.Int("slot")); return; }
             switch (op)
             {
                 case "place":
@@ -999,6 +1001,18 @@ namespace Heroes.Presentation
             var b = Fx.Shards(tk.barkChip, tk.barkChip).Count(n); b.additive = false; b.intensity = 1f; b.radius = 40; b.angle = 90; b.arc = 230; b.gravity = 1700; b.spin = 320;
             b.sizeMin = tk.barkChipSize.x; b.sizeMax = tk.barkChipSize.y; b.speedMin = tk.barkChipSpeed.x * power; b.speedMax = tk.barkChipSpeed.y * power; b.lifeMin = 0.4f; b.lifeMax = 0.65f; b.shrink = false;
             Fx.Emit(FxLayer.BoardFx, at, b.Art("colossus-debris", 1f, tk.barkArtScale));
+        }
+
+        /// <summary>Lab 'friend': a hit knocks splinters off the iron. The last one bursts it, and light runs from the square to the hero's place in the row.</summary>
+        void Cage(Vector2 at, bool open, int slot)
+        {
+            var tk = Tuning<BoardFxTuning>.I; var k = Tuning<HeroesGameHudTuning>.I; var gold = new Color(1f, 0.82f, 0.45f);
+            var b = Fx.Shards(k.cageIron, k.cageLight).Count(open ? 22 : 8); b.additive = false; b.intensity = 1f; b.radius = 50; b.angle = 90; b.arc = open ? 360 : 230; b.gravity = 1700; b.spin = 420;
+            b.sizeMin = 10; b.sizeMax = open ? 34 : 20; b.speedMin = open ? 300 : 160; b.speedMax = open ? 900 : 480; b.lifeMin = 0.4f; b.lifeMax = open ? 0.9f : 0.6f; b.shrink = false; Fx.Emit(FxLayer.BoardFx, at, b);
+            Fx.Emit(FxLayer.BoardFx, at, Fx.Glints(gold, Color.white).Count(open ? 16 : 5)); Fx.Glow(FxLayer.BoardFx, at, gold, open ? 420 : 220, open ? 0.5f : 0.22f, open ? 1.2f : 0.7f);
+            S.Shake(open ? 3 : 1); S.HitStop(open ? 2 : 1); if (!open || slot < 0 || slot >= 5) return;
+            Fx.Ring(FxLayer.BoardFx, at, gold, 90, 460, 0.45f, 1.2f); int c = fx.G != null && slot < fx.G.team.Length ? fx.G.team[slot].C : slot;
+            for (int m = 0; m < 5; m++) BoardLook.Mote(S, FxLayer.Travel, at, HeroesFx.Card(slot) + tk.crackMoteTo, c, HeroesPalette.Glow(c), tk.crackMoteLife, tk.crackMoteWidth * 1.3f, m * tk.crackMoteGap * 0.6f);
         }
 
         /// <summary>A small puff of brown dust at the foot of a cell.</summary>
