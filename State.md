@@ -306,7 +306,8 @@ What is done, what is open, what is next. Update it when a stage lands. Detail p
 
 **Direction since 31 Dec** (owner: "focusing on making the core loop satisfying and good is more important"): the core loop
 first, then special levels and board heights (`docs/board-sizes.md`), and the fourth chapter after that. To try in Free
-play now: Lab switches `sixrows` and `fourrows`, and `names` for the Last Folio. No level uses another height yet.
+play now: Lab switches `sixrows` and `fourrows`, and `names` for the Last Folio. Two special levels use another height since 31 Dec: The Narrow Pass (chapter 1, four rows) and The Flood (chapter 2,
+six rows), beside the path (`docs/journey.md`). ChatGPT's open work is `docs/chatgpt-jobs-7.md`.
 
 Older list. The owner plays, in this order, and says what stays:
 1. A normal fight with nothing changed in the Lab: stall past move 35 once to see the angry boss, and watch the new

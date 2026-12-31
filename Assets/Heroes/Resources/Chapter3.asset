@@ -56,6 +56,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: fork1
     name: Ice or Fire
     news: The path forks. Face one of the two.
@@ -117,6 +118,7 @@ MonoBehaviour:
       twist: Hits the whole team
       contract: 
     wayOrder: 0
+    rows: 0
   - id: quiet
     name: The Quiet
     news: The Tyrant silences a hero and empties their bar.
@@ -159,6 +161,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: fork2
     name: Stone or Shadow
     news: The path forks. Face one of the two.
@@ -220,6 +223,7 @@ MonoBehaviour:
       twist: Drains every bar
       contract: 
     wayOrder: 0
+    rows: 0
   - id: frostflame
     name: Frost and Flame
     news: Two bosses in a row, and each brings its own trouble.
@@ -271,6 +275,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: fork3
     name: Flame or Dark
     news: The path forks. Face one of the two.
@@ -332,6 +337,7 @@ MonoBehaviour:
       twist: Acts a move sooner
       contract: sooner
     wayOrder: 0
+    rows: 0
   - id: veil
     name: Behind the Veil
     news: The Tyrant's veil stops one colour from falling.
@@ -375,6 +381,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: fork4
     name: Root or Frost
     news: The path forks. Face one of the two.
@@ -436,6 +443,7 @@ MonoBehaviour:
       twist: Freezes whole columns
       contract: 
     wayOrder: 0
+    rows: 0
   - id: stonesilence
     name: Stone and Silence
     news: The Colossus, then the Tyrant, and both hit hard.
@@ -487,6 +495,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: ownway
     name: The Way You Came
     news: All four bosses, in the order you chose them at the forks.
@@ -556,5 +565,36 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 1
+    rows: 0
   easierAfter: 2
   easierHealth: 0.15
+  special:
+    id: 
+    name: 
+    news: 
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 3000
+      dmg: 3
+      pattern:
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 0
+    team: 0000000000000000000000000000000000000000
+    on: []
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 20
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 0
+  specialAfter: 6

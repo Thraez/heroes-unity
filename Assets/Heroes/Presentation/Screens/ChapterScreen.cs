@@ -75,7 +75,7 @@ namespace Heroes.Presentation
         }
 
         /// <summary>Picks a fight before the page opens; below 0 the next one to win.</summary>
-        public void Pick(int i) { picked = Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, J.Count - 1)); chapter = J.ChapterOf(picked); if (Visible) Rebuild(); }
+        public void Pick(int i) { picked = J.IsSpecial(i) ? i : Mathf.Clamp(i < 0 ? P.Next : i, 0, Mathf.Max(0, J.Count - 1)); chapter = J.ChapterOf(picked); if (Visible) Rebuild(); }
 
         /// <summary>The chapter on the page, 0 the first.</summary>
         public int Chapter => chapter;
@@ -105,7 +105,7 @@ namespace Heroes.Presentation
         public void Rebuild()
         {
             var data = J.chapters[chapter]; if (data.fights.Count == 0) return;
-            UiParts.Repaint(Root, "ui-map-" + (chapter + 1)); head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + 3 * data.fights.Count);
+            UiParts.Repaint(Root, "ui-map-" + (chapter + 1)); head.Set(data.title, data.subtitle); total.SetText(P.StarsOf(chapter) + " of " + P.StarsIn(chapter));
             for (int i = 0; i < tabs.options.Length; i++) tabs.options[i].label.text = "Chapter " + (i + 1) + (P.ChapterOpen(i) ? "" : " (locked)");
             tabs.Set(chapter.ToString()); ShowStarLine();
             FillCard(data);                                                     // first: the card's height decides the path's
@@ -148,6 +148,7 @@ namespace Heroes.Presentation
                     Dots(At(i, n, a), At(i + 1, n, b), done, Size(from + i, next), Size(from + i + 1, next), passed ? c.forkPassed : 1);
                 }
             for (int i = 0; i < n; i++) if (data.fights[i].IsFork) MakeFork(data.fights[i], from + i, Spot(i, n), next); else stops.Add(MakeStop(P.Fight(from + i), from + i, Spot(i, n), next));
+            if (data.HasSpecial) MakeSpecial(data.special, JourneyData.SpecialFrom + chapter, n);
         }
 
         float Size(int i, int next) => i == next && !P.Finished ? C.faceNext : C.face;
@@ -211,6 +212,26 @@ namespace Heroes.Presentation
             return s;
         }
 
+        // The special level: off to the free side of the path beside the fight that opens it, with its name and stars under it.
+        void MakeSpecial(ChapterFight f, int i, int n)
+        {
+            var c = C; var k = K; bool open = P.Open(i), won = P.Of(i).Won; var near = Spot(J.Opener(i) - J.FirstOf(chapter), n); var at = new Vector2(near.x <= 0 ? c.special.x : -c.special.x, near.y + c.special.y); float z = c.specialFace;
+            var s = new Stop { size = z, rt = UiKit.Rect(path, "Stop" + i) }; Middle(s.rt, new Vector2(0.5f, 1), at, new Vector2(z, z));
+            if (open && !won) { s.glow = UiKit.Img(s.rt, "Glow", c.glow); s.glow.sprite = FxTex.Get(FxShape.Glow); s.glow.type = Image.Type.Simple; Middle(s.glow.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (z + 2 * c.glowReach)); }
+            s.face = UiParts.Portrait(s.rt, z, () => app.PickChapterFight(i)); s.face.rt.name = "Face" + i; Middle(s.face.rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(z, z));
+            s.face.SetBoss(Data.Bosses[f.bosses[0].boss]); s.face.SetGreyed(!open); if (open) s.face.ring.color = k.gold;
+            if (i == picked) { float off = c.ring.y; s.ring = UiKit.Img(s.rt, "Picked", k.gold, UiParts.Ring(z * 0.5f + off, c.ring.x)); UiKit.Stretch(s.ring.rectTransform, -off, -off, -off, -off); }
+            for (int d = 1; d <= c.specialDots; d++)   // a short side trail towards the path
+            {
+                var im = UiKit.Img(s.rt, "Dot", open ? c.dotDone : c.dotAhead, UiKit.Rounded(c.dot.x * 0.5f)); Middle(im.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((at.x > 0 ? -1 : 1) * (z * 0.5f + 4 + d * c.dot.y), 0), new Vector2(c.dot.x, c.dot.x));
+            }
+            var w = UiKit.VBox(s.rt, "Words", 2, 0, TextAnchor.UpperCenter); w.anchorMin = w.anchorMax = new Vector2(0.5f, 0); w.pivot = new Vector2(0.5f, 1); w.sizeDelta = new Vector2(c.words.x * 0.8f, z); w.anchoredPosition = new Vector2(0, -8);
+            var group = w.gameObject.AddComponent<CanvasGroup>(); group.alpha = open ? 1 : c.lockedInk; group.blocksRaycasts = false;
+            UiKit.Le(UiParts.Text(w, f.name, k.bodyFont, open && !won ? k.gold : open ? k.white : k.ink2, true, TextAlignmentOptions.Center, true).gameObject, flexW: 1);
+            if (open) UiParts.Stars(UiParts.RowBox(w, "Row", 12, TextAnchor.MiddleCenter), P.Of(i).Stars, c.star * 0.8f);
+            stops.Add(s);
+        }
+
         // A fork: its two bosses left and right, the trail through both, and between them the name, the number and the stars.
         void MakeFork(ChapterFight f, int i, Vector2 at, int next)
         {
@@ -272,11 +293,11 @@ namespace Heroes.Presentation
 
         void FillCard(ChapterData data)
         {
-            var c = C; var k = K; var f = J.Fights[picked].IsFork ? J.Fights[picked] : P.Fight(picked); var rec = P.Of(picked); bool open = P.Open(picked), fork = f.IsFork;
+            var c = C; var k = K; var f = J.Step(picked).IsFork ? J.Step(picked) : P.Fight(picked); bool special = J.IsSpecial(picked); var rec = P.Of(picked); bool open = P.Open(picked), fork = f.IsFork;
             cardFaces.gameObject.SetActive(!fork); news.gameObject.SetActive(!fork); sides.gameObject.SetActive(fork); if (fork) FillSides(f, open); else SideButtons.Clear();
             UiKit.Clear(cardFaces); foreach (var b in f.bosses) { var p = UiParts.Portrait(cardFaces, c.cardFace); p.SetBoss(Data.Bosses[b.boss]); p.SetGreyed(!open); }
-            name.text = J.Number(picked) + ". " + f.name;
-            UiKit.Clear(pills); if (f.hard) HardPill(pills);
+            name.text = (special ? "" : J.Number(picked) + ". ") + f.name;
+            UiKit.Clear(pills); if (f.hard) HardPill(pills); if (special) UiParts.Pill(pills, "Special", k.gold);
             // a long row of bosses is named by its pictures: their names would not fit beside them
             if (f.bosses.Length > 2) UiParts.Pill(pills, f.bosses.Length + " bosses", k.ink2);
             else if (!fork) foreach (var b in f.bosses) { string foe = Data.Bosses[b.boss].Name.Replace("The ", ""); UiParts.Pill(pills, f.bosses.Length > 1 ? foe.Split(' ')[foe.Split(' ').Length - 1] : foe, k.ink2); }
@@ -285,7 +306,7 @@ namespace Heroes.Presentation
             news.text = f.news + (con != null ? " Contract: " + con.Name + "." : "");
             rules.text = (fork ? "Stars for either: win, no hero at 0 health, " : "Stars: win, no hero at 0 health, ") + f.starMoves + " moves or fewer.";
             best.gameObject.SetActive(rec.Won && !fork); best.text = rec.Easier ? "Won on easier. Win it without for more stars." : "Best: " + rec.Moves + (rec.Moves == 1 ? " move." : " moves.");
-            bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[picked - 1].name + " to open this fight.";
+            bool shut = !P.ChapterOpen(chapter); locked.gameObject.SetActive(!open); if (!open) locked.text = shut ? "Win chapter " + chapter + " to open chapter " + (chapter + 1) + "." : "Win " + J.Fights[special ? J.Opener(picked) : picked - 1].name + " to open this fight.";
             bool here = P.Owned.Brought.TryGetValue(picked, out var came); var b0 = P.Brings(picked); var who = here ? new[] { came } : b0.Heroes; joins.gameObject.SetActive(who.Length > 0); UiKit.Clear(joinFaces);
             foreach (var h in who) Face(joinFaces, h, c.joinCardFace, true);
             joinLine.text = here ? Names(who, "") + " joined you here." : WhoLine(b0);

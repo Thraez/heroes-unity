@@ -593,7 +593,7 @@ namespace Heroes.Presentation
         {
             if (Progress.CanStart(i)) return true;
             if (Progress.Owned.PendingFight < 0 && Progress.Open(i)) OpenChapter(i);   // a fork: the player says whom they face first
-            else if (Progress.Open(i)) AfterNews(again, Journey.Fights[i].freeTeam);
+            else if (Progress.Open(i)) AfterNews(again, Journey.Step(i).freeTeam);
             else OpenChapter();   // Restart or Try again of a fight from before a reset: it is closed now
             return false;
         }
@@ -605,7 +605,7 @@ namespace Heroes.Presentation
         public void PlayChapter(int i, bool easier = false)
         {
             if (!MayStart(i, () => PlayChapter(i, easier))) return;
-            if (Journey.Fights[i].freeTeam) OpenChapterTeam(i, easier); else StartChapterFight(i, easier);
+            if (Journey.Step(i).freeTeam) OpenChapterTeam(i, easier); else StartChapterFight(i, easier);
         }
 
         /// <summary>"Sola takes Dawn's place.", for the team page of the next fight. Null: nobody new was seated since the last fight.</summary>
@@ -643,14 +643,14 @@ namespace Heroes.Presentation
         public void RetryEasier() { if (!InChapterFight) return; Progress.PickSide(chapterAt, chapterSide); StartChapterFight(chapterAt, true); }
 
         /// <summary>The other boss of the fork the last fight was at, or -1.</summary>
-        public int OtherBoss => InChapterFight && chapterSide >= 0 ? Journey.Fights[chapterAt].sides[1 - chapterSide].boss.boss : -1;
+        public int OtherBoss => InChapterFight && chapterSide >= 0 ? Journey.Step(chapterAt).sides[1 - chapterSide].boss.boss : -1;
         /// <summary>The results after a loss at a fork: the team page for the other boss.</summary>
         public void FaceOther() { if (OtherBoss < 0) return; Progress.PickSide(chapterAt, 1 - chapterSide); PlayChapter(chapterAt); }
         /// <summary>One way of a fork was tapped on the path or on its card.</summary>
         public void PickChapterSide(int i, int side) { Progress.PickSide(i, side); chapterPage.Pick(i); }
 
         /// <summary>The results' main button after a win: the next fight, or the path when there is none.</summary>
-        public void NextChapterFight() { if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) { if (Journey.Fights[chapterAt + 1].IsFork) OpenChapter(chapterAt + 1); else PlayChapter(chapterAt + 1); } else OpenChapter(chapterAt); }
+        public void NextChapterFight() { if (Journey.IsSpecial(chapterAt)) OpenChapter(); else if (chapterAt + 1 < Journey.Fights.Count && Progress.Open(chapterAt + 1)) { if (Journey.Fights[chapterAt + 1].IsFork) OpenChapter(chapterAt + 1); else PlayChapter(chapterAt + 1); } else OpenChapter(chapterAt); }
 
         bool forgotten;   // the journey was reset while its fight was on: that fight may be played out, but it writes nothing into the new one
         /// <summary>Forget the journey's stars, lines, won heroes and team (Settings).</summary>

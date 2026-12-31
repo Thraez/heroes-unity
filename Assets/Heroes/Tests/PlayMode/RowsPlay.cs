@@ -41,5 +41,22 @@ namespace Heroes.Tests.PlayMode
             }
             yield return FxCapture.Load(7, 0, Lab, new[] { 1, 1, 1, 1, 1 }); Assert.AreEqual(5, FightLayout.Rows); FxCapture.Shot("rows-5-after");
         }
+
+        [UnityTest]
+        public IEnumerator TheSpecialLevelsStandBesideThePath()
+        {
+            HeroesApp.OpenForTests = false; HeroesApp app = null;
+            try
+            {
+                yield return ChapterFlow.Open(a => app = a); app.OpenChapter(JourneyData.SpecialFrom); yield return FxCapture.Frames(4); Assert.IsFalse(app.ChapterPage.FightButton.Interactable); FxCapture.Shot("special-1-locked");
+                ChapterShots.Win(app, 5); app.StartChapterFight(5, false); yield return FxCapture.Frames(5); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("special-0-opened"); Assert.IsTrue(app.Frame.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("The Narrow Pass is open too"))); app.OpenChapter(); yield return FxCapture.Frames(4); FxCapture.Shot("special-2-open"); ChapterFlow.Press(app, "Face" + JourneyData.SpecialFrom); yield return FxCapture.Frames(4); FxCapture.Shot("special-3-picked");
+                yield return ChapterShots.Shape(1080, 2700, "special-3-picked-narrow"); yield return ChapterShots.Shape(1500, 2400, "special-3-picked-wide");
+                app.StartChapterFight(JourneyData.SpecialFrom, false); yield return FxCapture.Frames(40); Assert.AreEqual(4, app.Host.Game.GR); FxCapture.Shot("special-4-fight"); yield return ChapterFlow.PlayOut(app, true); FxCapture.Shot("special-5-won");
+                Assert.IsTrue(app.Progress.Of(JourneyData.SpecialFrom).Won); ChapterFlow.Press(app, "ResultsPrimary"); yield return FxCapture.Frames(6); Assert.IsTrue(app.ChapterPage.Visible); Assert.AreEqual(6, app.ChapterPage.Picked); FxCapture.Shot("special-6-back");
+                ChapterShots.Win(app, 16); app.OpenChapter(JourneyData.SpecialFrom + 1); yield return FxCapture.Frames(4); FxCapture.Shot("special-7-flood"); app.StartChapterFight(JourneyData.SpecialFrom + 1, false); yield return FxCapture.Frames(40); Assert.AreEqual(6, app.Host.Game.GR);
+                yield return ChapterFlow.PlayOut(app, false); FxCapture.Shot("special-8-lost");
+            }
+            finally { HeroesApp.OpenForTests = true; }
+        }
     }
 }

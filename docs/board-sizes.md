@@ -101,7 +101,7 @@ second boss and gives a reward the path does not.
 1. Heights four and six in Free play behind a switch, to feel them. (This round.)
 2. The owner plays both. If six rows feels better than five, that is a much bigger question than a special level: then the
    normal board is on the table, with every boss number.
-3. Build The Narrow Pass and The Flood. They need no new rules.
+3. Build The Narrow Pass and The Flood. They need no new rules. **Done 31 December:** beside fight 6 of chapters 1 and 2 (`docs/journey.md`).
 4. Try The Missing Friend as a Lab switch: a colour that does not fall until its hero is freed.
 5. Then decide about the vault.
 

@@ -50,6 +50,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: blasts
     name: Loose Sparks
     news: Line up four gems to make a blast.
@@ -84,6 +85,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: prisms
     name: Glass and Veil
     news: Line up five gems to make a prism.
@@ -117,6 +119,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: fusion
     name: Better Together
     news: Swap two special gems together to fuse them.
@@ -152,6 +155,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: pieces
     name: Faces in the Fire
     news: Your heroes join the board. Match a face to use its power.
@@ -192,6 +196,7 @@ MonoBehaviour:
     - wren-gloamweaver
     sides: []
     wayOrder: 0
+    rows: 0
   - id: casts
     name: Your Five
     news: Pick your team. Matches charge each hero's big attack.
@@ -229,6 +234,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: counter
     name: Brace
     news: The boss charges one huge attack. The board shows how to stop it.
@@ -266,6 +272,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: roots
     name: Deep Roots
     news: The Colossus grows roots. Clear them all to stop its huge attack.
@@ -305,6 +312,7 @@ MonoBehaviour:
     - sola-brightstep
     sides: []
     wayOrder: 0
+    rows: 0
   - id: icewall
     name: The Long Winter
     news: The Warden raises a wall of ice. Swap gems across it to break it.
@@ -344,6 +352,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: last
     name: Stone and Snow
     news: Nothing new. Two bosses in a row, and all you have learned.
@@ -391,5 +400,46 @@ MonoBehaviour:
     - mirel-tidecall
     sides: []
     wayOrder: 0
+    rows: 0
   easierAfter: 2
   easierHealth: 0.15
+  special:
+    id: narrowpass
+    name: The Narrow Pass
+    news: Only four rows of gems. Every swap counts, so look before you move.
+    teach: 
+    point: 
+    bosses:
+    - boss: 0
+      hp: 3400
+      dmg: 6
+      pattern:
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - wounded
+    - quickchain
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    held:
+    - nomega
+    - nochill
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 14
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 4
+  specialAfter: 6

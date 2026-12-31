@@ -62,6 +62,7 @@ namespace Heroes.Presentation
                 if (who != null && left.Contains(who)) { o.Win(who); o.Brought[i] = who; }
                 else if (o.PendingFight < 0) { o.PendingFight = i; o.Pending = left.ToArray(); }
             }
+            foreach (int i in j.Specials) total += stars(i);
             foreach (var s in j.starSteps) if (total >= s.stars && Offered(s.hero)) o.Win(s.hero);
             return o;
         }
@@ -87,7 +88,7 @@ namespace Heroes.Presentation
                 return (b.Choice ? "Choice after fight " : "Win fight ") + j.Number(i) + " of chapter " + (j.ChapterOf(i) + 1);
             }
             var s = j.starSteps.Find(x => x.hero == slug); if (s == null) return "";
-            int have = 0; for (int i = 0; i < j.Count; i++) have += stars(i); return s.stars + " stars, you have " + have;
+            int have = 0; for (int i = 0; i < j.Count; i++) have += stars(i); foreach (int i in j.Specials) have += stars(i); return s.stars + " stars, you have " + have;
         }
 
         /// <summary>The next hero that stars bring, or null when there is none left.</summary>

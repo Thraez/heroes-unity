@@ -1,0 +1,43 @@
+using System.Linq;
+using Heroes.Logic;
+using Heroes.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Heroes.Tests.EditMode
+{
+    /// <summary>The special levels beside the path (docs/journey.md).</summary>
+    public class SpecialTests
+    {
+        const string Pre = "test.special."; const int Pass = JourneyData.SpecialFrom, Flood = Pass + 1; JourneyData j;
+        [SetUp] public void Fresh() { Clean(); j = JourneyData.CreateWithCodeDefaults(); }
+        [TearDown] public void Clean() { PlayerPrefs.DeleteKey(Pre + ChapterProgress.Pref); PlayerPrefs.DeleteKey(Pre + ChapterProgress.PrefBroken); }
+        ChapterProgress P() => new ChapterProgress(() => j, Pre);
+
+        [Test]
+        public void ItOpensWithItsFightAndTheWayOnNeverNeedsIt()
+        {
+            var p = P(); CollectionAssert.AreEqual(new[] { Pass, Flood }, j.Specials); Assert.IsFalse(p.Open(Pass));
+            for (int i = 0; i < 5; i++) p.Record(i, true, 1, 20, false); if (p.Owned.PendingFight >= 0) p.Choose(p.Owned.Pending[0]);
+            Assert.IsFalse(p.Open(Pass)); p.Record(5, true, 1, 20, false); Assert.IsTrue(p.CanStart(Pass)); Assert.IsFalse(p.Open(Flood)); Assert.AreEqual(6, p.Next);
+            int stars = p.Stars; var o = p.Record(Pass, true, 3, 12, false); Assert.IsTrue(o.Special && !o.Last && !o.NextOpen && !o.EndsChapter); Assert.AreEqual(6, p.Next, "the way on waits");
+            Assert.AreEqual(stars + 3, p.Stars); Assert.AreEqual(stars + 3, p.StarsOf(0)); Assert.AreEqual(33, p.StarsIn(0)); Assert.AreEqual(30, p.StarsIn(2)); Assert.AreEqual(12, P().Of(Pass).Moves, "it is saved");
+        }
+
+        [Test]
+        public void ItsStarsBringHeroesLikeAnyOthers()
+        {
+            Assert.IsFalse(Ownership.Of(j, i => i < 9 ? 3 : 0, id => null).Has("brann-ashward")); Assert.IsTrue(Ownership.Of(j, i => i < 9 || i == Pass ? 3 : 0, id => null).Has("brann-ashward"));
+        }
+
+        [Test]
+        public void ItsBoardHasItsOwnHeight()
+        {
+            foreach (var (at, rows) in new[] { (Pass, 4), (Flood, 6) })
+            {
+                var f = j.Step(at); Assert.IsFalse(j.Fights.Any(x => x.id == f.id)); var g = Rules.NewGame(j.Chapter(at).Options(f, TeamPick.Picks(new int[5]), false, 5)); Assert.AreEqual(rows, g.GR); Assert.AreEqual(rows * 5, g.gems.Length);
+            }
+            Assert.AreEqual(5, Rules.NewGame(j.Chapter(0).Options(j.Fights[0], null, false, 5)).GR);
+        }
+    }
+}

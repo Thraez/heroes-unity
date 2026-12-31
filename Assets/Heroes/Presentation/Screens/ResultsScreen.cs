@@ -97,7 +97,7 @@ namespace Heroes.Presentation
 
             way = UiParts.RowBox(Card, "Way", 14, TextAnchor.MiddleCenter);
             nextLine = UiParts.Text(Card, "", k.bodyFont, k.ink, align: TextAlignmentOptions.Center);
-            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last)) Leave(app.NextChapterFight, chapter.NextOpen && !app.Journey.Fights[chapter.Index + 1].IsFork && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
+            primary = UiParts.Button(Card, "Fight again", UiStyle.Primary, () => { if (chapter != null && chapter.Won && (chapter.NextOpen || chapter.Last || chapter.Special)) Leave(app.NextChapterFight, chapter.NextOpen && !app.Journey.Fights[chapter.Index + 1].IsFork && app.Journey.Fights[chapter.Index + 1].freeTeam); else Leave(app.FightAgain); }, UiIcon.Play); primary.rt.name = "ResultsPrimary";
             easier = UiParts.Button(Card, "", UiStyle.Secondary, () => app.RetryEasier()); easier.rt.name = "ResultsEasier";
             easierNote = UiParts.Text(Card, ChapterScreen.EasierNote, k.smallFont, k.ink2, align: TextAlignmentOptions.Center);
             other = UiParts.Button(Card, "", UiStyle.Secondary, () => Leave(app.FaceOther, true)); other.rt.name = "ResultsOther";
@@ -255,14 +255,14 @@ namespace Heroes.Presentation
         void ShowChapter(Game g)
         {
             bool on = chapter != null; var o = chapter; var d = on ? app.Journey.Chapter(o.Index) : null; var fights = app.Journey.Fights; var k = K;
-            bool next = on && o.Won && (o.NextOpen || o.Last);
-            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || fights[o.Index].freeTeam); easier.SetActive(on && o.OfferEasier); bool swap = on && !o.Won && app.OtherBoss >= 0; other.SetActive(swap); if (swap) other.SetLabel("Face the " + Data.Bosses[app.OtherBoss].Name.Replace("The ", "") + " instead"); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
+            bool next = on && o.Won && (o.NextOpen || o.Last || o.Special);
+            again.SetActive(next); toChapter.SetActive(on); team.SetActive(!on || app.Journey.Step(o.Index).freeTeam); easier.SetActive(on && o.OfferEasier); bool swap = on && !o.Won && app.OtherBoss >= 0; other.SetActive(swap); if (swap) other.SetLabel("Face the " + Data.Bosses[app.OtherBoss].Name.Replace("The ", "") + " instead"); easierNote.gameObject.SetActive(on && o.OfferEasier); nextLine.gameObject.SetActive(on);
             // the pages of new heroes come before the way on (HeroesApp.AfterNews), so the button names the first of them
             var unmet = on ? app.Progress.Unmet : null;
-            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last ? "See the journey" : o.NextOpen && fights[o.Index + 1].IsFork ? "Choose a boss" : "Next fight");
+            primary.SetLabel(!on ? "Fight again" : !next ? "Try again" : app.Progress.Owned.PendingFight >= 0 ? "Choose a hero" : unmet.Count > 0 ? "Meet " + ChapterScreen.Names(new[] { unmet[0] }, "") : o.Last || o.Special ? "See the journey" : o.NextOpen && fights[o.Index + 1].IsFork ? "Choose a boss" : "Next fight");
             way.gameObject.SetActive(on && o.Won && o.NextOpen); best.gameObject.SetActive(!on); if (!on) return;
-            var f = app.ChapterFightOn ?? fights[o.Index];
-            bossPill.SetText("Fight " + app.Journey.Number(o.Index) + ": " + f.name);
+            var f = app.ChapterFightOn ?? app.Journey.Step(o.Index);
+            bossPill.SetText(o.Special ? "Special level: " + f.name : "Fight " + app.Journey.Number(o.Index) + ": " + f.name);
             dayPill.SetActive(o.WithEasier); dayPill.SetText(o.Won ? "Won on easier" : "Easier");
             if (o.Won && o.WithEasier) { ruleRow.gameObject.SetActive(false); summary.text = "A win on easier counts one star. Win it without for up to three."; }
             else if (o.Won && g.lab.nocasts) summary.text = Rules.Living(g).Count + " of 5 heroes standing.";   // no word of abilities before they are there
@@ -272,7 +272,8 @@ namespace Heroes.Presentation
             string came = o.Choice ? "You can choose a new hero." : o.Joined.Count > 0 ? ChapterScreen.Names(o.Joined, "and") + (o.Joined.Count > 1 ? " join you." : " joins you.") : "";
             bool news = came.Length > 0;    // a hero comes: the next fight's lesson is left to the path and the coach, so two lines are enough
             nextLine.text = !o.Won ? f.news
-                : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + 3 * fights.Count + " stars." : "That was the last fight.")
+                : o.Last ? (app.Progress.Finished ? "That was the last fight. You have " + app.Progress.Stars + " of " + System.Linq.Enumerable.Sum(System.Linq.Enumerable.Range(0, app.Journey.chapters.Count), app.Progress.StarsIn) + " stars." : "That was the last fight.")
+                : o.Special && o.Saved ? "The way on waits where you left it. You have " + app.Progress.Stars + " stars."
                 : !o.NextOpen ? "This fight was not saved."
                 : "Next: " + UiKit.Tint(fights[o.Index + 1].name, fights[o.Index + 1].hard ? Tuning<ChapterTuning>.I.hard : k.gold) + (fights[o.Index + 1].hard ? ", a hard fight. " : ". ") + (news ? "" : fights[o.Index + 1].news);
             if (o.Won && o.NextOpen)
@@ -281,6 +282,9 @@ namespace Heroes.Presentation
                 if (won.Length > 0) { if (news) came += " " + won; else nextLine.text = UiKit.Tint(won, k.gold) + " " + nextLine.text; }
                 FillStrip(o.Index); string who = ChapterScreen.WhoLine(app.Progress.Brings(o.Index + 1)); if (who.Length > 0) nextLine.text += (news ? "" : "\n") + UiKit.Tint(who, k.gold);
             }
+            // the win that opens the special level beside the path says so, until that level is won
+            int beside = JourneyData.SpecialFrom + app.Journey.ChapterOf(o.Index);
+            if (o.Won && o.Saved && !news && app.Journey.IsSpecial(beside) && app.Journey.Opener(beside) == o.Index && !app.Progress.Of(beside).Won) nextLine.text += "\n" + UiKit.Tint(app.Journey.Step(beside).name + " is open too, a special level.", k.gold);
             if (news) nextLine.text = "<b>" + UiKit.Tint(came, k.gold) + "</b>\n" + nextLine.text;
         }
 

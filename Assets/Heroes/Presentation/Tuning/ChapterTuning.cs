@@ -20,6 +20,9 @@ namespace Heroes.Presentation
         [Tooltip("How far the words move up where the way on starts under them, and down where the way here ends over them, so the dots do not run through the stars.")] public Vector2 wordsOff = new Vector2(18, 8);
         public float nameFont = 36;
         public float star = 34;
+        [Tooltip("The special level: how far from the middle of the page, and how far under the fight that opens it; the size of its picture; the dots of its side trail.")] public Vector2 special = new Vector2(330, -20);
+        public float specialFace = 112;
+        public int specialDots = 3;
         [Tooltip("The dots between two fights: their size and the space from one to the next.")] public Vector2 dot = new Vector2(12, 30);
         [Tooltip("Dots of the way already walked, and of the way ahead.")] public Color dotDone = H(0xe9c877);
         public Color dotAhead = H(0x8a7444, 0.55f);

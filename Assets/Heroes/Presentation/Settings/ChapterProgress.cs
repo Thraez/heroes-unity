@@ -27,6 +27,8 @@ namespace Heroes.Presentation
     {
         public int Index, Stars, Losses;
         public bool Won, WithEasier, OfferEasier, Saved, NewStars, Last, NextOpen, JustFinished;
+        /// <summary>It is a special level: no fight comes after it.</summary>
+        public bool Special;
         /// <summary>It is the last fight of its chapter.</summary>
         public bool EndsChapter;
         /// <summary>Slugs of the heroes this win brought, by the fight or by its stars.</summary>
@@ -57,10 +59,10 @@ namespace Heroes.Presentation
         public JourneyData Journey => journey();
         public ChapterRecord Of(int i)
         {
-            var f = Journey.Fights; if (i < 0 || i >= f.Count) return new ChapterRecord(); if (!f[i].IsFork) return Saved(f[i].id);
+            var f = At(i); if (f == null) return new ChapterRecord(); if (!f.IsFork) return Saved(f.id);
             // a fork is one step: the best of its ways, so it counts three stars like any other
             var all = new ChapterRecord();
-            foreach (var s in f[i].sides)
+            foreach (var s in f.sides)
             {
                 var r = Saved(s.id); all.Losses += r.Losses; all.Tries += r.Tries; if (!r.Won) continue;
                 all.Easier = r.Easier && (!all.Won || all.Easier); all.Stars = Mathf.Max(all.Stars, r.Stars); if (r.Moves > 0) all.Moves = all.Moves == 0 ? r.Moves : Mathf.Min(all.Moves, r.Moves);
@@ -69,7 +71,7 @@ namespace Heroes.Presentation
         }
         ChapterRecord Saved(string id) => records.TryGetValue(id, out var r) ? r : new ChapterRecord();
         /// <summary>A fight is open once the one before it is won, over the whole journey. The first is always open.</summary>
-        public bool Open(int i) => i >= 0 && i < Journey.Count && (i == 0 || Of(i - 1).Won || Of(i).Won);
+        public bool Open(int i) => Journey.IsSpecial(i) ? Of(i).Won || Of(Journey.Opener(i)).Won : i >= 0 && i < Journey.Count && (i == 0 || Of(i - 1).Won || Of(i).Won);
         /// <summary>Whether this fight may start now: it is open and no choice of heroes waits. Every start of a journey fight asks here (HeroesApp).</summary>
         public bool CanStart(int i) => Open(i) && Owned.PendingFight < 0 && !NeedsSide(i);
 
@@ -90,7 +92,7 @@ namespace Heroes.Presentation
         public ChapterRecord OfSide(int i, int side) { var f = At(i); return f != null && f.IsFork && side >= 0 && side < f.sides.Count ? Saved(f.sides[side].id) : new ChapterRecord(); }
         /// <summary>The fight as it is played: at a fork the side's own fight (side below 0: the picked one, or the step while none is).</summary>
         public ChapterFight Fight(int i, int side = -1) { var f = At(i); if (f == null) return f; if (!f.IsFork) return Journey.InWayOrder(i, Way); if (side < 0) side = Side(i); return side < 0 ? f : f.Side(side); }
-        ChapterFight At(int i) { var f = Journey.Fights; return i >= 0 && i < f.Count ? f[i] : null; }
+        ChapterFight At(int i) => Journey.Step(i);
         /// <summary>The first fight not won yet; the last fight when all are.</summary>
         public int Next { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return i; return Mathf.Max(0, n - 1); } }
         public bool Finished { get { int n = Journey.Count; for (int i = 0; i < n; i++) if (!Of(i).Won) return false; return n > 0; } }
@@ -98,8 +100,10 @@ namespace Heroes.Presentation
         public bool ChapterOpen(int chapter) => Open(Journey.FirstOf(chapter));
         public bool Started => records.Count > 0;
         /// <summary>Stars over the whole journey.</summary>
-        public int Stars { get { int n = 0, m = Journey.Count; for (int i = 0; i < m; i++) n += Of(i).Stars; return n; } }
-        public int StarsOf(int chapter) { int n = 0, from = Journey.FirstOf(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; return n; }
+        public int Stars { get { int n = 0, m = Journey.Count; for (int i = 0; i < m; i++) n += Of(i).Stars; foreach (int i in Journey.Specials) n += Of(i).Stars; return n; } }
+        public int StarsOf(int chapter) { int n = 0, from = Journey.FirstOf(chapter); for (int i = 0; i < Journey.chapters[chapter].fights.Count; i++) n += Of(from + i).Stars; return n + Of(JourneyData.SpecialFrom + chapter).Stars; }
+        /// <summary>The stars a chapter has to give, its special level included.</summary>
+        public int StarsIn(int chapter) => 3 * (Journey.chapters[chapter].fights.Count + (Journey.chapters[chapter].HasSpecial ? 1 : 0));
         /// <summary>The Easier button shows after ChapterData.easierAfter losses in a row on the same fight, until it is won.</summary>
         public bool OfferEasier(int i) => Of(i).Losses >= Mathf.Max(1, Journey.Chapter(i).easierAfter);
         /// <summary>A boss counts as beaten once a fight with it is won. Free play offers those.</summary>
@@ -153,10 +157,10 @@ namespace Heroes.Presentation
         /// <summary>Writes down a finished fight. save off (a test button was used): nothing is kept, and the outcome says so.</summary>
         public ChapterOutcome Record(int i, bool won, int stars, int moves, bool easier, bool save = true, int side = -1)
         {
-            var o = new ChapterOutcome { Index = i, Won = won, WithEasier = easier, Saved = save, Stars = !won ? 0 : easier ? 1 : Mathf.Clamp(stars, 1, 3), Last = i == Journey.Count - 1, EndsChapter = Journey.EndsChapter(i) };
-            if (save && i >= 0 && i < Journey.Count)
+            var o = new ChapterOutcome { Index = i, Won = won, WithEasier = easier, Saved = save, Stars = !won ? 0 : easier ? 1 : Mathf.Clamp(stars, 1, 3), Last = i == Journey.Count - 1, EndsChapter = Journey.EndsChapter(i), Special = Journey.IsSpecial(i) };
+            if (save && At(i) != null)
             {
-                var step = Journey.Fights[i]; if (step.IsFork && side < 0) side = Mathf.Max(0, Side(i));
+                var step = At(i); if (step.IsFork && side < 0) side = Mathf.Max(0, Side(i));
                 bool before = Finished; string id = step.IsFork ? step.sides[side].id : step.id; var had = Owned; if (!records.TryGetValue(id, out var r)) records[id] = r = new ChapterRecord();
                 r.Tries++;
                 if (!won) r.Losses++;
@@ -171,7 +175,7 @@ namespace Heroes.Presentation
                 foreach (var s in Owned.Won) if (!had.Has(s)) o.Joined.Add(s);
                 o.Choice = Owned.PendingFight >= 0;
             }
-            o.Losses = Of(i).Losses; o.OfferEasier = !won && OfferEasier(i); o.NextOpen = !o.Last && Open(i + 1);
+            o.Losses = Of(i).Losses; o.OfferEasier = !won && OfferEasier(i); o.NextOpen = !o.Last && !o.Special && Open(i + 1);
             return o;
         }
 

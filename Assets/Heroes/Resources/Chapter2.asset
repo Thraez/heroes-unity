@@ -60,6 +60,7 @@ MonoBehaviour:
     - wren-gloamweaver
     sides: []
     wayOrder: 0
+    rows: 0
   - id: daze
     name: Seeing Stars
     news: Fill the daze meter and the boss stops to reel, open to harder hits.
@@ -106,6 +107,7 @@ MonoBehaviour:
     - wren-gloamweaver
     sides: []
     wayOrder: 0
+    rows: 0
   - id: chill
     name: First Frost
     news: The Warden's chill freezes gems between its attacks.
@@ -149,6 +151,7 @@ MonoBehaviour:
     - tamsin-slowfuse
     sides: []
     wayOrder: 0
+    rows: 0
   - id: teamup
     name: All Together
     news: Heroes who attack on the same move hit harder together.
@@ -192,6 +195,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: bosspieces
     name: Hot Coals
     news: Bosses put their own pieces on the board. Match beside them.
@@ -237,6 +241,7 @@ MonoBehaviour:
     - oska-deepfang
     sides: []
     wayOrder: 0
+    rows: 0
   - id: halfheal
     name: Slow to Heal
     news: Heals do half here. Stop the big hits instead of healing them.
@@ -282,6 +287,7 @@ MonoBehaviour:
     - lio-briarshot
     sides: []
     wayOrder: 0
+    rows: 0
   - id: twocolours
     name: Fire and Stone
     news: Two bosses in a row. What hurts one may do little to the other.
@@ -335,6 +341,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: sooner
     name: No Time to Lose
     news: The Warden acts one move sooner, every time.
@@ -380,6 +387,7 @@ MonoBehaviour:
     - quill-marrow
     sides: []
     wayOrder: 0
+    rows: 0
   - id: three
     name: Three in a Row
     news: Nothing new. Three bosses, one after another.
@@ -442,6 +450,7 @@ MonoBehaviour:
     joins: []
     sides: []
     wayOrder: 0
+    rows: 0
   - id: four
     name: The Whole Court
     news: All four bosses, one after another. Bring your best five.
@@ -514,5 +523,53 @@ MonoBehaviour:
     - orrin-stonevow
     sides: []
     wayOrder: 0
+    rows: 0
   easierAfter: 2
   easierHealth: 0.15
+  special:
+    id: flood
+    name: The Flood
+    news: Six rows of gems and a boss who hits very hard. Win fast with long chains.
+    teach: 
+    point: 
+    bosses:
+    - boss: 1
+      hp: 7000
+      dmg: 14
+      pattern:
+      - strike
+      - sweep
+      - strike
+      - sweep
+      rule: 
+    freeTeam: 1
+    team: 0000000000000000000000000000000000000000
+    on:
+    - combo
+    - wounded
+    - quickchain
+    - fusion
+    - fuselink
+    - heropieces
+    - hpstart
+    - chaintaper
+    - counter
+    - roots
+    - icewall
+    - elements
+    - break
+    - teamup
+    - pieces
+    held: []
+    contract: 
+    firstSeed: 0
+    seedFrom: 1
+    seedTo: 999999999
+    starMoves: 11
+    hideTrait: 0
+    hard: 0
+    joins: []
+    sides: []
+    wayOrder: 0
+    rows: 6
+  specialAfter: 6

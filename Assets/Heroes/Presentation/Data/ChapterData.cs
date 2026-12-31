@@ -54,13 +54,15 @@ namespace Heroes.Presentation
 
         [Tooltip("The bosses above come in the order the player chose them at the forks of this chapter; those never chosen come last.")] public bool wayOrder;
 
+        [Range(0, 7), Tooltip("Rows of gems on the board, 4 to 7. 0: five, as always (docs/board-sizes.md).")] public int rows;
+
         public bool IsFork => sides != null && sides.Count > 1;
         /// <summary>One way of a fork as a plain fight: the step's stars and switches, this side's boss. It is saved under the side's own key.</summary>
         public ChapterFight Side(int n)
         {
             var s = sides[n];
             return new ChapterFight { id = s.id, name = name, news = s.ask, teach = teach, point = point, bosses = new[] { s.boss }, freeTeam = freeTeam, team = team, on = on, held = held, contract = s.contract,
-                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard };
+                firstSeed = firstSeed, seedFrom = seedFrom, seedTo = seedTo, starMoves = starMoves, hideTrait = hideTrait, hard = hard, rows = rows };
         }
         /// <summary>Whether a rules switch is on in this fight, for the whole fight or as a boss's own rule.</summary>
         public bool Has(string key) => Array.IndexOf(on, key) >= 0 || Array.Exists(bosses, b => b.rule == key);
@@ -78,6 +80,10 @@ namespace Heroes.Presentation
         public List<ChapterFight> fights = new List<ChapterFight>();
         [Min(1), Tooltip("Losses on one fight before the Easier button shows.")] public int easierAfter = 2;
         [Range(0, 0.5f), Tooltip("How much boss health the Easier button takes off. The same for everyone.")] public float easierHealth = 0.15f;
+
+        [Tooltip("The special level beside the path: a fight with a board of its own. The way on never needs it, and its three stars count like any others. An empty id: none.")] public ChapterFight special = new ChapterFight();
+        [Min(1), Tooltip("The fight of this chapter (1 the first) that opens the special level when it is won. It stands beside that fight.")] public int specialAfter = 6;
+        public bool HasSpecial => special != null && !string.IsNullOrEmpty(special.id);
 
         static ChapterData cached;
         /// <summary>The asset, or the code defaults while there is none.</summary>
@@ -110,7 +116,7 @@ namespace Heroes.Presentation
             double cut = easier ? 1 - Math.Round(easierHealth, 4) : 1;
             return new GameOptions
             {
-                Seed = seed, Mode = "moves", Level = 1, Rank = 0,
+                Seed = seed, Mode = "moves", Level = 1, Rank = 0, Rows = f.rows,
                 Team = f.freeTeam && team != null ? team : TeamPick.Picks(f.team),
                 Lab = Lab.Parse(string.Join(",", f.on.Concat(f.held).Concat(f.bosses.Select(b => b.rule).Where(r => !string.IsNullOrEmpty(r))).Distinct())),
                 Contracts = string.IsNullOrEmpty(f.contract) ? new string[0] : new[] { f.contract },
@@ -130,6 +136,7 @@ namespace Heroes.Presentation
         {
             title = "Chapter " + (number + 1); fights = number == 0 ? CodeFights() : number == 1 ? SecondFights() : ThirdFights();
             subtitle = number == 0 ? "Ten fights. Each one shows you something new." : number == 1 ? "Ten harder fights. The bosses have new tricks." : "The path forks. Choose who you face.";
+            special = CodeSpecial(number); specialAfter = 6;
         }
 
         /// <summary>
@@ -215,6 +222,19 @@ namespace Heroes.Presentation
             Joins("elements", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver"); Joins("daze", "vessa-coalheart", "thorne-mossback", "wren-gloamweaver");
             Joins("chill", "tamsin-slowfuse"); Joins("bosspieces", "oska-deepfang"); Joins("halfheal", "lio-briarshot"); Joins("sooner", "quill-marrow"); Joins("four", "orrin-stonevow");
             return l;
+        }
+
+        /// <summary>
+        /// The special level of a chapter (docs/board-sizes.md): it asks for another plan and says so in its one line. It has the
+        /// switches of the fight that opens it, so it shows nothing the path has not shown.
+        /// </summary>
+        public static ChapterFight CodeSpecial(int number)
+        {
+            ChapterFight Make(List<ChapterFight> path, string id, string name, int rows, int stars, string news, ChapterBoss boss) =>
+                new ChapterFight { id = id, name = name, rows = rows, starMoves = stars, news = news, teach = "", point = "", bosses = new[] { boss }, freeTeam = true, on = path[5].on, held = path[5].held };
+            if (number == 0) return Make(CodeFights(), "narrowpass", "The Narrow Pass", 4, 14, "Only four rows of gems. Every swap counts, so look before you move.", new ChapterBoss { boss = 0, hp = 3400, dmg = 6, pattern = new[] { "strike", "sweep" } });
+            if (number == 1) return Make(SecondFights(), "flood", "The Flood", 6, 11, "Six rows of gems and a boss who hits very hard. Win fast with long chains.", new ChapterBoss { boss = 1, hp = 7000, dmg = 14, pattern = new[] { "strike", "sweep", "strike", "sweep" } });
+            return new ChapterFight();
         }
 
         /// <summary>
