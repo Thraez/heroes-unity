@@ -66,7 +66,7 @@ namespace Heroes.Logic
             g.nCon = g.con.Count; g.score = 0; g.spUsed = false;
             if (g.con.Contains("bench")) { var h = g.team[0]; h.Hp = 0; h.Bench = true; }
             if (lab.friend) CageHero(g);
-            g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0);
+            g.tweaks = o.Tweaks; g.rnd = new Rng(g.seed); InitGems(g); SetBoss(g, single ? fights[0] : 0); if (o.Vault != null) StartVault(g, o.Vault);
             g.fusions = 0; if (g.lab.preview) { g.next = new int[5]; for (int i = 0; i < 5; i++) g.next[i] = GemKind(g); }
             return g;
         }
@@ -92,6 +92,39 @@ namespace Heroes.Logic
             Ev(g, E("piece").Add("op", "crack").Add("k", "cage").Add("j", j).Add("slot", h.Slot)); Ev(g, E("freed").Add("j", j).Add("slot", h.Slot).Add("c", h.C));
             if (g.hpc != null) { if (g.lab.hpstart) { g.hpc[j] = h.Slot; g.hpLow[h.Slot] = j / Gemc == g.GR - 1; } else g.hpq.Add(h.Slot); }
             AddCharge(g, h, h.Need); g.freeT = FreeBeat;
+        }
+
+        // The Sealed Vault (31 Dec): a door stands where the boss would. Nothing attacks and nothing can be hurt; the boss's clock is the
+        // door's. At 0 with a key missing the door shuts and the fight is lost. What delays a boss holds the door open too.
+        static void StartVault(Game g, VaultOpt o)
+        {
+            var v = g.vault = new VaultState { Moves = Math.Max(1, o.Moves), Keys = Math.Max(1, o.Keys), Rnd = new Rng(g.seed * 37 + 11) }; g.par = o.Par > 0 ? o.Par : 3 * v.Keys;
+            var b = g.boss; b.Kind = "door"; b.Alt = b.Pk = null; b.Frost = b.Marks = null; b.Target = -1; b.Timer = v.Moves;
+            MarkArea(g);
+        }
+        // Never the same place twice in a row.
+        static void MarkArea(Game g)
+        {
+            var v = g.vault; int at, rows = g.GR - VaultSide + 1, cols = Gemc - VaultSide + 1; do at = (int)(v.Rnd.Next() * rows) * Gemc + (int)(v.Rnd.Next() * cols); while (at == v.At);
+            v.At = at; v.Area = new List<int>(); for (int r = 0; r < VaultSide; r++) for (int c = 0; c < VaultSide; c++) v.Area.Add(at + r * Gemc + c);
+            Ev(g, E("vault").Add("op", "area").Add("at", at));
+        }
+        // One link of a chain: what it cleared counts for the marked area. The next area is marked at once, but this link's squares do not count for it.
+        static void VaultClear(Game g, bool[] gone) => VaultHit(g, g.vault.Area.Where(j => gone[j]).ToList(), "gem");
+        static void VaultHit(Game g, List<int> hit, string why)
+        {
+            var v = g.vault; if (hit.Count == 0 || g.over) return;
+            v.Area.RemoveAll(hit.Contains); Ev(g, E("vault").Add("op", "clear").Add("cells", hit).Add("left", v.Area.Count).Add("why", why));
+            if (v.Area.Count > 0) return;
+            v.Got++; Ev(g, E("vault").Add("op", "key").Add("n", v.Got)); if (v.Got >= v.Keys) { EndFight(g, true); return; }
+            g.boss.Timer = v.Moves + (g.pendTick > 0 || g.res != null && g.res.Swap ? 1 : 0); MarkArea(g);   // the move that found the key still has to tick
+        }
+        // Nobody is there to hurt, so an ability strikes the marked area: some of its squares count as cleared.
+        static void VaultCast(Game g)
+        {
+            var v = g.vault; if (v == null || g.over) return; var l = v.Area.ToList(); var hit = new List<int>();
+            while (hit.Count < VaultStrike && l.Count > 0) { int i = (int)(v.Rnd.Next() * l.Count); hit.Add(l[i]); l.RemoveAt(i); }
+            VaultHit(g, hit, "cast");
         }
 
         public static List<Hero> Living(Game g) { var l = new List<Hero>(5); foreach (var h in g.team) if (h.Hp > 0) l.Add(h); return l; }
@@ -767,7 +800,7 @@ namespace Heroes.Logic
         public static bool PuzzleSolved(BossState b) => b.Kind == "mega" && b.Broken && (b.Wall >= 0 || b.Swarm >= 0 || b.Curtain != 0 || b.Pages != null);
         static void AddBreak(Game g, double amt)
         {
-            var b = g.boss; if (g.over || !g.lab.@break) return; b.Brk += amt;
+            var b = g.boss; if (g.over || !g.lab.@break || g.vault != null) return; b.Brk += amt;
             if (b.Brk >= b.BrkMax)
             {
                 b.Brk = 0; g.vuln = BrkMoves + 1; g.breaks++;
@@ -800,6 +833,7 @@ namespace Heroes.Logic
         static double HitBoss(Game g, double d, int c, bool big, int slot, bool ab = false, bool fin = false, bool echo = false)
         {
             if (g.over) return 0;
+            if (g.vault != null) { g.dealt += d; if (slot >= 0) g.mv[slot] += d; return 0; }   // nobody there to hurt
             double pot = -1, raw = d;
             if (!fin) { d = Lands(g, d, c); if (g.lab.combo && !ab && g.res != null) { pot = d / g.potMul; g.potBase += pot; g.potDealt += d; g.potSlot = slot; g.potC = c; } }
             if (g.lab.countswap && !fin && !ab && g.res != null) { g.res.Raw += raw / g.potMul; g.res.RawBy = slot; }
@@ -1411,7 +1445,7 @@ namespace Heroes.Logic
             if (g.cine != null)
             {
                 var k = g.cine; k.T -= dt;
-                if (!k.Hit && k.T <= CineHit) { k.Hit = true; if (!g.over) DoSpecial(g, g.team[k.Slot]); }
+                if (!k.Hit && k.T <= CineHit) { k.Hit = true; if (!g.over) { DoSpecial(g, g.team[k.Slot]); VaultCast(g); } }
                 if (k.T <= 0) g.cine = null;
                 return;
             }
@@ -1450,6 +1484,7 @@ namespace Heroes.Logic
             foreach (var h in g.team) if (h.Hush > 0 && --h.Hush == 0) Ev(g, E("unhush").Add("c", h.C).Add("slot", h.Slot));
             bool thawed = false; for (int j = 0; j < g.ice.Length; j++) if (g.ice[j] > 0 && --g.ice[j] == 0) thawed = true;
             if (thawed) Ev(g, E("thaw"));
+            if (g.vault != null) { if (--g.boss.Timer <= 0) { Ev(g, E("vault").Add("op", "shut")); EndFight(g, false); } else EnsurePlay(g); return; }
             if (g.lab.pieces) { PieceTick(g); if (g.over) return; }
             // a burn that beats a boss in a run ends that boss's burns (NextBoss clears them): the rest of the copy stops there
             int stage = g.stage;
@@ -1933,6 +1968,7 @@ namespace Heroes.Logic
                         var ce = E("piece").Add("op", "clear").Add("k", p.K).Add("j", j); Ev(g, p.K == "ember" ? Doused(g, ce, cast) : ce);
                     }
             }
+            if (g.vault != null) { VaultClear(g, gone); if (g.over) return; }
             for (int j = 0; j < G.Length; j++) if (gone[j]) { G[j] = -1; S[j] = 0; g.ice[j] = 0; }
             foreach (var (j, k, kind) in born) { G[j] = k; S[j] = kind; Ev(g, E("born").Add("j", j).Add("kind", kind)); }
             if (chain > 1) Ev(g, E("chain").Add("n", chain));

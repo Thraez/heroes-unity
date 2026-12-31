@@ -116,6 +116,20 @@ namespace Heroes.Logic
         public BossTweak[] Tweaks;
         // Rows of the board, Data.RowsLeast to Data.RowsMost; 0: five. It is always five columns wide, one under each hero.
         public int Rows;
+        // A level without a boss: a door to open before it shuts for good. Null: a fight. See Rules.StartVault.
+        public VaultOpt Vault;
+    }
+
+    /// <summary>The Sealed Vault. Keys marked 3x3 areas, one after another: every square of one has to be cleared once, in any order. Each
+    /// area gets Moves moves. Par is what the third star allows (0: Keys times three).</summary>
+    public sealed class VaultOpt { public int Moves = 7, Keys = 5, Par; }
+
+    public sealed class VaultState
+    {
+        public int Moves, Keys, Got;
+        public List<int> Area;    // the squares still to clear
+        public int At = -1;       // the top left square of the marked area
+        public Rng Rnd;
     }
 
     /// <summary>One boss's numbers for one fight, in place of its data. 0 and null keep the data's. Par is the moves its part of the third star allows.</summary>
@@ -236,6 +250,7 @@ namespace Heroes.Logic
         public List<int> queue = new List<int>();
         public int GR = 5;
         public int friend = -1, freed = -1;   // Lab 'friend': the slot still in the cage, and the move that let it out (-1: none)
+        public VaultState vault;               // a level without a boss
         public double freeT;                   // the beat after the cage breaks: nothing moves on while the hero steps out
         public int[] gems, sg, ice;
         public bool[] prime;    // specials set off but waiting their turn: one fires per resolve step

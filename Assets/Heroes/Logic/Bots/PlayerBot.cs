@@ -32,6 +32,7 @@ namespace Heroes.Logic.Bots
             o.cine = C(g.cine); o.queue = L(g.queue); o.gems = A(g.gems); o.sg = A(g.sg); o.ice = A(g.ice); o.prime = A(g.prime); o.next = A(g.next);
             o.piece = A(g.piece); for (int j = 0; j < o.piece.Length; j++) o.piece[j] = C(o.piece[j]);
             o.boss = C(g.boss); o.boss.Frost = L(g.boss.Frost); o.boss.Marks = L(g.boss.Marks); o.boss.Fires = L(g.boss.Fires); o.boss.Pages = L(g.boss.Pages); o.boss.PageOf = L(g.boss.PageOf);
+            o.vault = C(g.vault); if (o.vault != null) { o.vault.Area = L(g.vault.Area); o.vault.Rnd = new Rng(g.vault.Rnd.State); }
             o.burns = g.burns.Select(C).ToList(); o.ramps = g.ramps.Select(r => { var x = C(r); x.H = H(r.H); x.Got = A(r.Got); return x; }).ToList();
             o.sun = C(g.sun); o.ban = C(g.ban); o.own = A(g.own); o.mv = A(g.mv); o.hist = g.hist.Select(A).ToList();
             o.offer = A(g.offer); o.boosts = L(g.boosts); o.hurtNow = L(g.hurtNow);
@@ -82,6 +83,9 @@ namespace Heroes.Logic.Bots
         public double Ahead = 0.5;
         /// <summary>How much stopping a mega counts, 0 to ignore it (for testing whether stopping it is skill or luck: see Tests/EditMode/TryingNowTests.MegaStopBotReport).</summary>
         public double MegaCare = 1;
+        public VaultOpt Vault;
+        /// <summary>How much opening the vault counts, 0 to play as if no vault were there.</summary>
+        public double VaultCare = 1;
         /// <summary>Two swaps as one plan while the first is free (Sola's Double Step and Light Feet): this many of the best first swaps are
         /// each judged by the best swap that can follow. 0, the default: one swap at a time, as every report before 29 Dec was made.</summary>
         public int Pair;
@@ -131,7 +135,7 @@ namespace Heroes.Logic.Bots
 
         double Value(Game g)
         {
-            if (g.over) return g.won ? 1e6 - 100 * g.made : -1e6 + g.dealt;
+            if (g.over && !(g.vault != null && VaultCare == 0)) return g.won ? 1e6 - 100 * g.made : -1e6 + g.dealt;
             double v = g.dealt;
             foreach (var h in g.team)
             {
@@ -196,8 +200,16 @@ namespace Heroes.Logic.Bots
             if (spread) v -= MegaCare * CounterStop * SpreadHit * (Rules.EmberCount(g) + 0.5 * Rules.Sparks(g).Count);
             if (g.piece != null) foreach (var p in g.piece) if (p != null && !(spread && p.K == "ember")) v -= p.K == "cage" ? CageCare * p.N : p.K == "spike" || p.K == "ember" ? 60 : p.K == "eye" ? 60 : 20;
             if (g.hpc != null) v += Pieces(g);
+            if (g.vault != null) v += VaultCare * Keys(g);
             return v + Ahead * Offers(g);
         }
+
+        // The Sealed Vault: a key, and how near the next one is.
+        static double Keys(Game g)
+        {
+            var w = g.vault; return KeyWorth * (w.Got + 0.9 * (1 - w.Area.Count / (double)(VaultSide * VaultSide)));
+        }
+        const double KeyWorth = 3000;
 
         // Lab 'names': the gem this page wants is one step away.
         static bool PageNear(Game g, int j)
@@ -339,7 +351,7 @@ namespace Heroes.Logic.Bots
         public BotResult Run(int seed, TeamPick[] team, int maxMoves = 600)
         {
             brng = new Rng(seed ^ 0x5bd1e995);
-            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Tweaks = Tweaks, Level = Level, Rank = Rank, Rows = Rows, Abilities = Abilities, Pieces = PiecePicks });
+            var g = Rules.NewGame(new GameOptions { Seed = seed, Team = team, Mode = "moves", Lab = Lab, Contracts = Contracts, Boss = Boss, Bosses = Bosses, Tweaks = Tweaks, Level = Level, Rank = Rank, Rows = Rows, Vault = Vault, Abilities = Abilities, Pieces = PiecePicks });
             double next = 0; int it = 0;
             while (!g.over && g.made < maxMoves && it++ < 2000000)
             {
